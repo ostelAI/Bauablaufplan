@@ -19,10 +19,16 @@ Aufgaben hinzufügen, abhaken, nach Gewerken sortieren, den Fortschritt sehen un
 - Umbenannt von „Hausausbau“ in **Bauablaufplan**, in der Oberfläche überall „Gewerke“ statt „Kategorien“
   (der `localStorage`-Schlüssel bleibt `hausausbau-v1`)
 - 10.12.2026: Repo angelegt, App läuft über GitHub Pages
+- 10.12.2026: **Abgleich zwischen Rechner und iPhone über Supabase.** Wunsch: nur für Rechner und
+  iPhone, kein Firebase („haben wir sonst auch nicht“), als eigene App, nicht im Haushaltsbuch.
+  Umsetzung: dasselbe Supabase-Projekt und derselbe Login wie Haushaltsbuch/Familienplaner,
+  eigene Tabellen `bau_gewerke`/`bau_aufgaben` (`schema.sql`). Offline wird weitergearbeitet,
+  und die Änderungen werden nachgeholt. Oben steht ein Status („Synchron“, „Offline“, „Nur lokal“), der Login
+  liegt in den Einstellungen unter „Abgleich“. Ohne Anmeldung läuft die App weiter nur lokal.
 
 ## Offen / Ideen
 
-- Sync zwischen Geräten bzw. mit der Familie
+- Gewerke evtl. später mit den Kosten im Haushaltsbuch (`ausbau_gewerke`) verknüpfen
 - Fotos zu Aufgaben (z. B. Leitungen vor dem Verputzen)
 - Kosten / Budget je Aufgabe und Gewerk
 - Reihenfolge und Abhängigkeiten („erst Estrich, dann Parkett“), Termine

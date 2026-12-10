@@ -85,15 +85,33 @@ label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
 .dlg.show{display:grid}
 .dlg>div{background:var(--card);border-radius:16px;padding:18px;max-width:360px;width:100%}
 .dlg p{margin:0 0 6px}
+.hright{display:flex;align-items:center;gap:4px}
+.syncpill{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card);color:var(--muted);border-radius:99px;padding:5px 10px;font-size:13px;cursor:pointer;white-space:nowrap}
+.syncpill i{width:8px;height:8px;border-radius:50%;background:var(--muted)}
+.syncpill.ok i{background:var(--ok)}
+.syncpill.warn i{background:var(--accent)}
+.syncpill.err i{background:var(--danger)}
+.banner{background:var(--accent-soft);border-radius:var(--radius);padding:12px 14px;margin:8px 0 0;font-size:14px;display:flex;gap:12px;align-items:center}
+.banner[hidden]{display:none}
+.banner button{flex:0 0 auto;border:0;border-radius:10px;background:var(--accent);color:#fff;font-weight:600;padding:9px 12px;font-size:14px;cursor:pointer}
+.msg{font-size:13px;margin-top:8px;color:var(--muted)}
+.msg.err{color:var(--danger)}
 </style>
 </head>
 <body>
 <header>
   <h1>🏠 Bauablaufplan</h1>
-  <button class="iconbtn" id="btnSettings" aria-label="Einstellungen">⚙️</button>
+  <div class="hright">
+    <button class="syncpill" id="syncPill" type="button"><i></i><span>Nur lokal</span></button>
+    <button class="iconbtn" id="btnSettings" aria-label="Einstellungen">⚙️</button>
+  </div>
 </header>
 
 <div class="wrap">
+  <div class="banner" id="loginBanner" hidden>
+    <div>Gerade nur auf diesem Gerät gespeichert. Melde dich mit deinem Haushaltsbuch-Login an, dann sind Rechner und iPhone immer gleich.</div>
+    <button type="button" id="bannerLogin">Anmelden</button>
+  </div>
   <div class="hero">
     <div class="sub">Gesamtfortschritt</div>
     <div class="big" id="pct">0 %</div>
@@ -150,11 +168,13 @@ label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
 <!-- Einstellungen -->
 <div class="sheet" id="setSheet">
   <h2>Einstellungen</h2>
-  <div class="section" style="margin-top:0">Gewerke</div>
+  <div class="section" style="margin-top:0">Abgleich</div>
+  <div id="syncBox"></div>
+  <div class="section">Gewerke</div>
   <div id="catEdit"></div>
   <button class="btn" id="addCat" style="width:100%">+ Gewerk</button>
   <div class="section">Daten</div>
-  <p class="small">Daten liegen nur auf diesem Gerät. Ab und zu sichern!</p>
+  <p class="small" id="dataHint">Daten liegen nur auf diesem Gerät. Ab und zu sichern!</p>
   <div class="btns" style="margin-top:6px">
     <button class="btn" id="exportBtn">Backup speichern</button>
     <button class="btn" id="importBtn">Backup laden</button>
@@ -169,8 +189,18 @@ label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
 
 <div class="dlg" id="dlg"><div><p id="dlgText"></p><div class="btns"><button class="btn" id="dlgNo">Abbrechen</button><button class="btn primary" id="dlgYes">OK</button></div></div></div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const KEY = 'hausausbau-v1'; // Schlüssel bewusst unverändert, damit vorhandene Daten bleiben
+
+// Supabase: dasselbe Projekt wie Haushaltsbuch und Familienplaner (gleicher Login, gleicher Haushalt).
+// Der publishable Key darf öffentlich sein; geschützt wird über die Zugriffsregeln in schema.sql.
+const SB_URL = 'https://hdmcflojfeoruhqbpppy.supabase.co';
+const SB_KEY = 'sb_publishable_5UdjmwVF1kpIAc_r8N2RyQ_Nkvb-yde';
+const LS_PENDING = 'bauablaufplan.pending';   // Änderungen, die noch nicht in der Cloud sind
+const LS_SYNCED  = 'bauablaufplan.synced';    // Haushalt, mit dem dieses Gerät schon abgeglichen ist
+const LS_BACKUP  = 'bauablaufplan.vor-sync';  // lokaler Stand, bevor er durch die Cloud ersetzt wurde
+const LS_HH      = 'haushaltsbuch.household'; // gleiche Haushaltswahl wie im Haushaltsbuch
 
 const DEFAULT_CATS = [
   'Abriss & Rückbau','Elektrik','Heizung & Sanitär','Fußboden & Estrich',
@@ -195,14 +225,21 @@ const SEED = [
   ['Bodenbeläge','Parkett verlegen','Wohnzimmer','selbst',0],
 ];
 
-const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+// IDs sind UUIDs, damit sie direkt in Supabase passen.
+const uid = () => (crypto.randomUUID ? crypto.randomUUID() :
+  '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, c => (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16)));
+const isUuid = s => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(s));
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const lsGet = k => { try { return localStorage.getItem(k); } catch(e){ return null; } };
+const lsSet = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch(e){} };
 
 // Eigener Dialog statt confirm()/alert() (funktioniert auch eingebettet)
-function ask(text, onlyOk){
+function ask(text, onlyOk, yesLabel, noLabel){
   return new Promise(res => {
     $('#dlgText').textContent = text;
+    $('#dlgYes').textContent = yesLabel || 'OK';
+    $('#dlgNo').textContent = noLabel || 'Abbrechen';
     $('#dlgNo').style.display = onlyOk ? 'none' : '';
     $('#dlg').classList.add('show');
     const done = v => { $('#dlg').classList.remove('show'); res(v); };
@@ -214,17 +251,36 @@ function ask(text, onlyOk){
 let state = load();
 let ui = { cat: 'all', status: 'open', q: '', editId: null, who: 'selbst', prio: 0 };
 
-function load(){
-  try { const d = JSON.parse(localStorage.getItem(KEY)); if (d && d.tasks) return d; } catch(e){}
+function seedState(withTasks){
   const cats = DEFAULT_CATS.map(name => ({ id: uid(), name }));
   const byName = Object.fromEntries(cats.map(c => [c.name, c.id]));
   const now = Date.now();
-  const tasks = SEED.map(([cat,title,room,who,prio], i) => ({
+  const tasks = withTasks ? SEED.map(([cat,title,room,who,prio], i) => ({
     id: uid(), title, cat: byName[cat], room, who, prio, notes:'', done:false, createdAt: now + i, doneAt:null
-  }));
+  })) : [];
   return { version: 1, cats, tasks };
 }
-function save(){ try { localStorage.setItem(KEY, JSON.stringify(state)); } catch(e){} }
+function load(){
+  let d = null;
+  try { d = JSON.parse(lsGet(KEY)); } catch(e){}
+  if (!(d && Array.isArray(d.tasks) && Array.isArray(d.cats))) d = seedState(true);
+  fixIds(d);
+  return d;
+}
+function save(){ lsSet(KEY, JSON.stringify(state)); }
+
+// Alte IDs (aus der ersten Fassung) in UUIDs umwandeln; Aufgaben ohne gültiges Gewerk bekommen keins.
+function fixIds(d){
+  const map = {};
+  d.cats.forEach(c => { if (!isUuid(c.id)) { map[c.id] = uid(); c.id = map[c.id]; } });
+  const catIds = new Set(d.cats.map(c => c.id));
+  d.tasks.forEach(t => {
+    if (map[t.cat]) t.cat = map[t.cat];
+    if (!catIds.has(t.cat)) t.cat = null;
+    if (!isUuid(t.id)) t.id = uid();
+  });
+  return map;
+}
 
 function catName(id){ return state.cats.find(c => c.id === id)?.name || 'Ohne Gewerk'; }
 function stats(tasks){ const d = tasks.filter(t => t.done).length; return { d, n: tasks.length, p: tasks.length ? Math.round(d / tasks.length * 100) : 0 }; }
@@ -235,6 +291,8 @@ function render(){
   $('#pct').textContent = all.p + ' %';
   $('#pctSub').textContent = `${all.d} von ${all.n} erledigt · ${all.n - all.d} offen`;
   $('#pctBar').style.width = all.p + '%';
+
+  if (ui.cat !== 'all' && !state.cats.some(c => c.id === ui.cat)) ui.cat = 'all';
 
   // Chips
   const chip = (id, label, count) => `<button class="chip ${ui.cat===id?'on':''}" data-cat="${id}">${esc(label)}<small>${count}</small></button>`;
@@ -286,6 +344,273 @@ function render(){
   $('#roomList').innerHTML = rooms.map(r => `<option value="${esc(r)}">`).join('');
 }
 
+/* ============================== Abgleich (Supabase) ==============================
+   Lokal bleibt immer eine vollständige Kopie (localStorage), damit die App auch ohne
+   Netz läuft. Jede Änderung kommt als Eintrag in "pending" (nur Art + ID) und wird
+   so bald wie möglich hochgeladen. Neu geladen wird erst, wenn nichts mehr offen ist,
+   damit eigene, noch nicht hochgeladene Änderungen nie überschrieben werden. */
+
+let sb = null, user = null, hid = null, channel = null;
+let sync = { s: 'local', err: '' };
+let pending = (() => { try { return JSON.parse(lsGet(LS_PENDING)) || {}; } catch(e){ return {}; } })();
+let flushing = false, flushTimer = null, pullTimer = null, needPull = false, needFirst = false;
+
+function savePending(){ lsSet(LS_PENDING, JSON.stringify(pending)); }
+function queue(t, op, id){
+  state.dirty = true;
+  if (!hid) return;                      // ohne Anmeldung: nur lokal
+  pending[t + ':' + id] = { t, op, id };
+  savePending(); scheduleFlush();
+}
+const touchTask = id => queue('a', 'up', id);
+const dropTask  = id => queue('a', 'del', id);
+const touchCat  = id => queue('g', 'up', id);
+const dropCat   = id => queue('g', 'del', id);
+function queueAll(){ state.cats.forEach(c => touchCat(c.id)); state.tasks.forEach(t => touchTask(t.id)); }
+// Kompletter Austausch (Backup laden, Alles löschen): Altes löschen, Neues hochladen.
+function replaceState(next){
+  const old = state;
+  fixIds(next);
+  next.dirty = true;
+  state = next;
+  old.tasks.forEach(t => dropTask(t.id));
+  old.cats.forEach(c => dropCat(c.id));
+  queueAll();
+  save();
+}
+
+const iso = ms => ms ? new Date(ms).toISOString() : null;
+const rowG = c => ({ id: c.id, household_id: hid, name: c.name, position: state.cats.indexOf(c), updated_at: new Date().toISOString() });
+const rowA = t => ({ id: t.id, household_id: hid, gewerk_id: t.cat || null, title: t.title, room: t.room || '',
+  who: t.who === 'firma' ? 'firma' : 'selbst', prio: t.prio ? 1 : 0, notes: t.notes || '', done: !!t.done,
+  done_at: t.done ? iso(t.doneAt || Date.now()) : null, created_at: iso(t.createdAt || Date.now()), updated_at: new Date().toISOString() });
+const fromRows = (g, a) => ({
+  version: 1,
+  cats: g.slice().sort((x,y) => x.position - y.position).map(r => ({ id: r.id, name: r.name })),
+  tasks: a.map(r => ({ id: r.id, title: r.title, cat: r.gewerk_id, room: r.room || '', who: r.who, prio: r.prio,
+    notes: r.notes || '', done: r.done, createdAt: Date.parse(r.created_at), doneAt: r.done_at ? Date.parse(r.done_at) : null }))
+});
+function chk(r){ if (r.error) throw r.error; return r.data; }
+
+function errText(e){
+  const m = String(e?.message || e || '');
+  if (/bau_(gewerke|aufgaben)/.test(m) && /(does not exist|could not find|schema cache)/i.test(m))
+    return 'Die Tabellen fehlen noch in Supabase: schema.sql im SQL Editor ausführen.';
+  if (/invalid login credentials/i.test(m)) return 'E-Mail oder Passwort falsch.';
+  if (/failed to fetch|network|load failed/i.test(m)) return 'Keine Verbindung.';
+  return m || 'Unbekannter Fehler';
+}
+
+function setSync(s, err){
+  sync = { s, err: err ? errText(err) : '' };
+  if (s === 'error' && /Keine Verbindung/.test(sync.err)) sync.s = 'offline';
+  const L = { nolib:['Nur lokal',''], local:['Nur lokal',''], nohh:['Kein Haushalt','err'], syncing:['Gleicht ab …','warn'],
+              ok:['Synchron','ok'], offline:['Offline','warn'], error:['Fehler','err'] }[sync.s];
+  const pill = $('#syncPill');
+  pill.className = 'syncpill ' + L[1];
+  pill.querySelector('span').textContent = L[0];
+  $('#loginBanner').hidden = !(sb && !user);
+  $('#dataHint').textContent = hid
+    ? 'Daten liegen in der Cloud (Supabase) und als Kopie auf diesem Gerät.'
+    : 'Daten liegen nur auf diesem Gerät. Ab und zu sichern!';
+  renderSyncBox();
+}
+
+function renderSyncBox(){
+  const box = $('#syncBox');
+  if (box.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return; // nicht beim Tippen stören
+  if (!sb) { box.innerHTML = `<p class="small">Abgleich nicht verfügbar: Die Supabase-Bibliothek wurde nicht geladen. Internetverbindung prüfen und neu laden.</p>`; return; }
+  if (!user) {
+    box.innerHTML = `
+      <p class="small" style="margin:0 0 4px">Mit deinem Haushaltsbuch-Login anmelden. Dann sind Rechner und iPhone immer gleich.</p>
+      <input id="authEmail" type="email" autocomplete="username" placeholder="E-Mail" style="margin-top:6px">
+      <input id="authPass" type="password" autocomplete="current-password" placeholder="Passwort" style="margin-top:8px">
+      <button class="btn primary" id="authBtn" style="width:100%;margin-top:10px">Anmelden</button>
+      <div class="msg" id="authMsg"></div>`;
+    $('#authBtn').onclick = signIn;
+    $('#authPass').onkeydown = e => { if (e.key === 'Enter') signIn(); };
+    return;
+  }
+  const status = { syncing:'gleicht gerade ab …', ok:'alles synchron', offline:'offline – Änderungen werden nachgeholt',
+                   error:'Fehler', nohh:'kein Haushalt' }[sync.s] || '';
+  const open = Object.keys(pending).length;
+  box.innerHTML = `
+    <p class="small" style="margin:0">Angemeldet als <b>${esc(user.email)}</b><br>Status: ${esc(status)}${open ? ` · ${open} Änderung(en) offen` : ''}</p>
+    ${sync.s === 'nohh' ? '<p class="msg err">Dein Login gehört noch zu keinem Haushalt. Leg im Haushaltsbuch einen an oder tritt einem bei.</p>' : ''}
+    ${sync.err ? `<p class="msg err">${esc(sync.err)}</p>` : ''}
+    <div class="btns" style="margin-top:8px">
+      <button class="btn" id="syncNow">Jetzt abgleichen</button>
+      <button class="btn" id="signOutBtn">Abmelden</button>
+    </div>
+    <p class="small" style="margin-top:6px">Abmelden meldet dich auf diesem Gerät auch im Haushaltsbuch ab.</p>`;
+  $('#syncNow').onclick = () => retry();
+  $('#signOutBtn').onclick = async () => {
+    if (!await ask('Abmelden? Die Aufgaben bleiben als Kopie auf diesem Gerät.')) return;
+    await sb.auth.signOut();
+  };
+}
+
+async function signIn(){
+  const email = $('#authEmail').value.trim(), pass = $('#authPass').value;
+  if (!email || !pass) { $('#authMsg').textContent = 'E-Mail und Passwort eingeben.'; return; }
+  $('#authBtn').disabled = true; $('#authMsg').className = 'msg'; $('#authMsg').textContent = 'Wird geprüft …';
+  const { data, error } = await sb.auth.signInWithPassword({ email, password: pass });
+  if (error) { $('#authBtn').disabled = false; $('#authMsg').className = 'msg err'; $('#authMsg').textContent = errText(error); return; }
+  user = data.user;
+  document.activeElement?.blur();
+  await afterLogin();
+}
+
+function disconnect(){
+  if (channel && sb) sb.removeChannel(channel);
+  channel = null; user = null; hid = null; needFirst = false;
+  pending = {}; savePending(); lsSet(LS_SYNCED, null);
+  setSync('local');
+}
+
+async function afterLogin(){
+  setSync('syncing');
+  let ids;
+  try {
+    ids = chk(await sb.from('household_members').select('household_id, joined_at').order('joined_at')).map(x => x.household_id);
+  } catch(e) {
+    // Offline beim Start: mit dem zuletzt abgeglichenen Haushalt weiterarbeiten.
+    const last = lsGet(LS_SYNCED);
+    if (last) { hid = last; needPull = true; }
+    setSync('error', e); return;
+  }
+  if (!ids.length) { setSync('nohh'); return; }
+  const pick = lsGet(LS_HH);
+  hid = ids.includes(pick) ? pick : ids[0];
+  await firstSync();
+  subscribe();
+}
+
+// Beim ersten Abgleich eines Geräts entscheiden, welcher Stand gilt.
+async function firstSync(){
+  if (lsGet(LS_SYNCED) === hid) { needFirst = false; return pull(); }
+  needFirst = true;
+  setSync('syncing');
+  let g, a;
+  try {
+    [g, a] = await Promise.all([
+      sb.from('bau_gewerke').select('*').eq('household_id', hid),
+      sb.from('bau_aufgaben').select('*').eq('household_id', hid)
+    ]).then(([x, y]) => [chk(x), chk(y)]);
+  } catch(e) { setSync('error', e); return; }
+
+  let takeCloud = g.length + a.length > 0;
+  if (takeCloud && state.dirty && state.tasks.length) {
+    takeCloud = await ask(`In der Cloud liegen schon ${a.length} Aufgaben, auf diesem Gerät ${state.tasks.length}. ` +
+      `Welcher Stand soll gelten? Der andere wird ersetzt.`, false, 'Cloud', 'Dieses Gerät');
+  }
+  try {
+    if (takeCloud) {
+      lsSet(LS_BACKUP, JSON.stringify(state));
+      state = fromRows(g, a); save();
+    } else {
+      if (g.length + a.length) {
+        chk(await sb.from('bau_aufgaben').delete().eq('household_id', hid));
+        chk(await sb.from('bau_gewerke').delete().eq('household_id', hid));
+      }
+      queueAll();
+    }
+  } catch(e) { setSync('error', e); return; }
+  needFirst = false;
+  lsSet(LS_SYNCED, hid);
+  render(); refreshSettings();
+  await flush();
+}
+
+function scheduleFlush(ms){ clearTimeout(flushTimer); flushTimer = setTimeout(flush, ms ?? 500); }
+
+async function flush(){
+  if (!sb || !hid || needFirst || flushing) return false;
+  const snap = { ...pending };
+  const P = Object.values(snap);
+  if (!P.length) { setSync('ok'); if (needPull) pull(); return true; }
+  flushing = true; setSync('syncing');
+  try {
+    const sel = (t, op) => P.filter(p => p.t === t && p.op === op);
+    const gUp = sel('g','up').map(p => state.cats.find(c => c.id === p.id)).filter(Boolean);
+    const aUp = sel('a','up').map(p => state.tasks.find(t => t.id === p.id)).filter(Boolean);
+    const aDel = sel('a','del').map(p => p.id), gDel = sel('g','del').map(p => p.id);
+    if (gUp.length)  chk(await sb.from('bau_gewerke').upsert(gUp.map(rowG)));
+    if (aUp.length)  chk(await sb.from('bau_aufgaben').upsert(aUp.map(rowA)));
+    if (aDel.length) chk(await sb.from('bau_aufgaben').delete().in('id', aDel));
+    if (gDel.length) chk(await sb.from('bau_gewerke').delete().in('id', gDel));
+    for (const k in snap) if (pending[k] === snap[k]) delete pending[k]; // während des Hochladens Geändertes bleibt offen
+    savePending();
+    flushing = false;
+    if (Object.keys(pending).length) return flush();
+    setSync('ok');
+    if (needPull) pull();
+    return true;
+  } catch(e) {
+    flushing = false; setSync('error', e); return false;
+  }
+}
+
+async function pull(){
+  if (!sb || !hid) return;
+  if (needFirst) return firstSync();
+  needPull = true;
+  if (Object.keys(pending).length) { await flush(); return; } // flush ruft pull danach selbst auf
+  try {
+    const [g, a] = await Promise.all([
+      sb.from('bau_gewerke').select('*').eq('household_id', hid),
+      sb.from('bau_aufgaben').select('*').eq('household_id', hid)
+    ]).then(([x, y]) => [chk(x), chk(y)]);
+    if (Object.keys(pending).length) { scheduleFlush(0); return; } // inzwischen lokal geändert: erst hochladen
+    needPull = false;
+    const dirty = state.dirty;
+    state = fromRows(g, a); state.dirty = dirty; save();
+    render(); refreshSettings();
+    setSync('ok');
+  } catch(e) { setSync('error', e); }
+}
+function schedulePull(ms){ clearTimeout(pullTimer); pullTimer = setTimeout(pull, ms ?? 300); }
+
+function subscribe(){
+  if (channel) sb.removeChannel(channel);
+  const filter = 'household_id=eq.' + hid;
+  channel = sb.channel('bau-' + hid)
+    .on('postgres_changes', { event:'*', schema:'public', table:'bau_gewerke',  filter }, () => schedulePull())
+    .on('postgres_changes', { event:'*', schema:'public', table:'bau_aufgaben', filter }, () => schedulePull())
+    .subscribe();
+}
+
+function retry(){
+  if (!sb) return;
+  if (user && !hid) return afterLogin();
+  if (!hid) return;
+  if (needFirst) return firstSync();
+  if (!channel) subscribe();
+  needPull = true; flush();
+}
+// Löschungen kommen per Live-Update nicht immer an: beim Zurückkehren zur App und regelmäßig nachladen.
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') retry(); });
+window.addEventListener('online', retry);
+setInterval(() => { if (document.visibilityState === 'visible' && hid) retry(); }, 60000);
+
+function refreshSettings(){
+  if (!$('#setSheet').classList.contains('show')) return;
+  if ($('#catEdit').contains(document.activeElement)) return; // beim Umbenennen nicht dazwischenfunken
+  renderCatEdit();
+}
+
+async function boot(){
+  render();
+  if (!window.supabase || !window.supabase.createClient) { setSync('nolib'); return; }
+  sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
+  sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT' && user) disconnect(); });
+  let session = null;
+  try { session = (await sb.auth.getSession()).data.session; } catch(e){}
+  if (!session) { setSync('local'); return; }
+  user = session.user;
+  await afterLogin();
+}
+
 /* Events Liste */
 document.addEventListener('click', e => {
   const c = e.target.closest('[data-cat]');
@@ -293,9 +618,10 @@ document.addEventListener('click', e => {
   const tg = e.target.closest('[data-toggle]');
   if (tg) {
     const t = state.tasks.find(x => x.id === tg.dataset.toggle);
+    if (!t) return;
     t.done = !t.done; t.doneAt = t.done ? Date.now() : null;
     if (navigator.vibrate) navigator.vibrate(15);
-    save(); render(); return;
+    touchTask(t.id); save(); render(); return;
   }
   const ed = e.target.closest('[data-edit]');
   if (ed) openTask(ed.dataset.edit);
@@ -332,15 +658,17 @@ $('#fCancel').onclick = closeSheets;
 $('#fSave').onclick = () => {
   const title = $('#fTitle').value.trim();
   if (!title) { $('#fTitle').focus(); return; }
-  const data = { title, cat: $('#fCat').value, room: $('#fRoom').value.trim(), who: ui.who, prio: ui.prio, notes: $('#fNotes').value.trim() };
-  if (ui.editId) Object.assign(state.tasks.find(t => t.id === ui.editId), data);
-  else state.tasks.push({ id: uid(), ...data, done:false, createdAt: Date.now(), doneAt:null });
+  const data = { title, cat: $('#fCat').value || null, room: $('#fRoom').value.trim(), who: ui.who, prio: ui.prio, notes: $('#fNotes').value.trim() };
+  const t = ui.editId && state.tasks.find(x => x.id === ui.editId);
+  if (t) { Object.assign(t, data); touchTask(t.id); }
+  else { const n = { id: uid(), ...data, done:false, createdAt: Date.now(), doneAt:null }; state.tasks.push(n); touchTask(n.id); }
   save(); closeSheets(); render();
 };
 $('#fTitle').addEventListener('keydown', e => { if (e.key === 'Enter') $('#fSave').click(); });
 $('#fDelete').onclick = async () => {
   if (!await ask('Aufgabe löschen?')) return;
   state.tasks = state.tasks.filter(t => t.id !== ui.editId);
+  dropTask(ui.editId);
   save(); closeSheets(); render();
 };
 
@@ -350,35 +678,43 @@ function renderCatEdit(){
     <div class="catrow"><input value="${esc(c.name)}" data-catname="${c.id}">
     <button data-catdel="${c.id}" aria-label="löschen">🗑</button></div>`).join('');
 }
-$('#btnSettings').onclick = () => { renderCatEdit(); openSheet('#setSheet'); };
+const openSettings = () => { renderCatEdit(); renderSyncBox(); openSheet('#setSheet'); };
+$('#btnSettings').onclick = openSettings;
+$('#syncPill').onclick = openSettings;
+$('#bannerLogin').onclick = () => { openSettings(); setTimeout(() => $('#authEmail')?.focus(), 250); };
 $('#catEdit').addEventListener('input', e => {
   const id = e.target.dataset.catname; if (!id) return;
-  state.cats.find(c => c.id === id).name = e.target.value; save(); render();
+  const c = state.cats.find(c => c.id === id); if (!c) return;
+  c.name = e.target.value; touchCat(id); save(); render();
 });
 $('#catEdit').addEventListener('click', async e => {
   const id = e.target.dataset.catdel; if (!id) return;
   const n = state.tasks.filter(t => t.cat === id).length;
   if (n && !await ask(`Gewerk hat ${n} Aufgabe(n). Die werden mit gelöscht. Weiter?`)) return;
+  state.tasks.filter(t => t.cat === id).forEach(t => dropTask(t.id));
   state.cats = state.cats.filter(c => c.id !== id);
   state.tasks = state.tasks.filter(t => t.cat !== id);
+  dropCat(id);
   if (ui.cat === id) ui.cat = 'all';
   save(); renderCatEdit(); render();
 });
 $('#addCat').onclick = () => {
-  state.cats.push({ id: uid(), name: 'Neues Gewerk' }); save(); renderCatEdit(); render();
+  const c = { id: uid(), name: 'Neues Gewerk' };
+  state.cats.push(c); touchCat(c.id); save(); renderCatEdit(); render();
   const inputs = $('#catEdit').querySelectorAll('input'); inputs[inputs.length-1].select();
 };
 $('#setClose').onclick = closeSheets;
 
+const backupJson = pretty => JSON.stringify({ version: state.version, cats: state.cats, tasks: state.tasks }, null, pretty ? 2 : 0);
 $('#exportBtn').onclick = () => {
-  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+  const blob = new Blob([backupJson(true)], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   a.download = `bauablaufplan-backup-${new Date().toISOString().slice(0,10)}.json`;
   a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 };
 $('#copyBtn').onclick = async () => {
-  try { await navigator.clipboard.writeText(JSON.stringify(state)); $('#copyBtn').textContent = 'Kopiert ✓'; }
+  try { await navigator.clipboard.writeText(backupJson(false)); $('#copyBtn').textContent = 'Kopiert ✓'; }
   catch { $('#copyBtn').textContent = 'Kopieren nicht möglich'; }
   setTimeout(() => $('#copyBtn').textContent = 'Backup in Zwischenablage kopieren', 2000);
 };
@@ -388,18 +724,18 @@ $('#importFile').onchange = async e => {
   try {
     const d = JSON.parse(await f.text());
     if (!Array.isArray(d.tasks) || !Array.isArray(d.cats)) throw 0;
-    if (!await ask(`Backup mit ${d.tasks.length} Aufgaben laden? Aktuelle Daten werden ersetzt.`)) return;
-    state = d; save(); ui.cat = 'all'; renderCatEdit(); render();
+    if (!await ask(`Backup mit ${d.tasks.length} Aufgaben laden? Aktuelle Daten werden ersetzt${hid ? ', auch in der Cloud' : ''}.`)) return;
+    replaceState({ version: 1, cats: d.cats, tasks: d.tasks }); ui.cat = 'all'; renderCatEdit(); render();
   } catch { ask('Datei ist kein gültiges Backup.', true); }
   e.target.value = '';
 };
 $('#resetBtn').onclick = async () => {
-  if (!await ask('Wirklich ALLE Aufgaben und Gewerke löschen?')) return;
-  state = { version: 1, cats: DEFAULT_CATS.map(name => ({ id: uid(), name })), tasks: [] };
-  ui.cat = 'all'; save(); renderCatEdit(); render();
+  if (!await ask(`Wirklich ALLE Aufgaben und Gewerke löschen${hid ? ', auch in der Cloud' : ''}?`)) return;
+  replaceState(seedState(false));
+  ui.cat = 'all'; renderCatEdit(); render();
 };
 
-render();
+boot();
 </script>
 </body>
 </html>

@@ -11,6 +11,28 @@ Aufgaben werden nach **Gewerken** sortiert, abgehakt, und der Fortschritt wird a
   **Den Schlüssel nicht umbenennen**, sonst verschwinden die schon eingetragenen Daten.
   Wenn sich das Datenmodell ändert: `version` hochzählen und beim Laden migrieren.
 
+## Abgleich (Supabase)
+
+- **Dasselbe Supabase-Projekt wie Haushaltsbuch und Familienplaner** (gleicher Login, gleicher
+  Haushalt über `household_members` / `is_member`). Kein Firebase.
+- Eigene Tabellen `bau_gewerke` und `bau_aufgaben` (siehe `schema.sql`), bewusst getrennt von
+  `ausbau_gewerke` im Haushaltsbuch.
+- Datenbankänderungen als Nachtrag ans Ende von `schema.sql` (idempotent) und Christian sagen,
+  dass er sie im SQL Editor von Supabase ausführen muss.
+- Gleiche Domain wie das Haushaltsbuch (`ostelai.github.io`): Die Supabase-Sitzung und
+  `haushaltsbuch.household` werden geteilt. Wer dort angemeldet ist, ist es hier auch, und Abmelden
+  wirkt in beiden Apps.
+- Ablauf: Lokal liegt immer eine vollständige Kopie. Jede Änderung ruft `touchTask/dropTask/touchCat/dropCat`
+  auf. Das legt einen Eintrag in `pending` an (`bauablaufplan.pending`), und `flush()` lädt ihn hoch.
+  `pull()` holt den Cloud-Stand erst, wenn `pending` leer ist. Live-Updates kommen per Realtime,
+  dazu wird beim Zurückkehren zur App und jede Minute nachgeladen.
+- Erster Abgleich eines Geräts (`firstSync`): Ist die Cloud leer, werden die lokalen Daten
+  hochgeladen. Hat nur die Cloud Daten (oder ist der lokale Stand unverändert), gilt die Cloud.
+  Haben beide eigene Daten, wird gefragt. Der ersetzte lokale Stand bleibt unter `bauablaufplan.vor-sync`.
+- IDs sind UUIDs (`uid()`); alte Kurz-IDs wandelt `fixIds()` beim Laden um.
+- **Bei jeder neuen Änderung an Daten den passenden `touch…/drop…`-Aufruf nicht vergessen**, sonst
+  bleibt sie nur lokal.
+
 ## Datenmodell
 
 ```js
