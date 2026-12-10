@@ -8,6 +8,9 @@
 <meta name="apple-mobile-web-app-title" content="Bauablaufplan">
 <meta name="theme-color" content="#1c1f24">
 <title>Bauablaufplan</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <style>
 :root{
   --bg:#f4f2ee;--card:#fff;--text:#1c1f24;--muted:#6b6f76;--line:#e3e0da;
@@ -46,6 +49,11 @@ h1{font-size:26px;margin:0}
 .tools select{flex:0 0 auto}
 .list{display:flex;flex-direction:column;gap:8px}
 .task{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;gap:12px;align-items:flex-start}
+.task{transition:transform .15s}
+.task.dragging{transition:none;position:relative;z-index:5;box-shadow:0 10px 28px rgba(0,0,0,.28);border-color:var(--accent)}
+.grip{flex:0 0 44px;align-self:stretch;display:flex;align-items:center;justify-content:center;touch-action:none;cursor:grab;color:var(--muted);font-size:20px;letter-spacing:-3px;margin:-12px -12px -12px -4px;
+  user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.task.dragging .grip{cursor:grabbing;color:var(--accent)}
 .check{flex:0 0 26px;height:26px;border-radius:50%;border:2px solid var(--muted);background:none;cursor:pointer;display:grid;place-items:center;color:#fff;font-size:15px;margin-top:1px}
 .task.done .check{background:var(--ok);border-color:var(--ok)}
 .task .body{flex:1;min-width:0;cursor:pointer}
@@ -282,6 +290,8 @@ function fixIds(d){
   return map;
 }
 
+const byOrder = (a, b) => ((a.pos || 0) - (b.pos || 0)) || (b.prio - a.prio) || (a.createdAt - b.createdAt);
+const nextPos = cat => Math.max(-1, ...state.tasks.filter(t => t.cat === cat).map(t => t.pos || 0)) + 1;
 function catName(id){ return state.cats.find(c => c.id === id)?.name || 'Ohne Gewerk'; }
 function stats(tasks){ const d = tasks.filter(t => t.done).length; return { d, n: tasks.length, p: tasks.length ? Math.round(d / tasks.length * 100) : 0 }; }
 
@@ -319,11 +329,14 @@ function render(){
     (ui.status === 'all' || (ui.status === 'done' ? t.done : !t.done)) &&
     (!q || (t.title + ' ' + t.room + ' ' + t.notes).toLowerCase().includes(q))
   );
-  list.sort((a,b) => (a.done - b.done) || (b.prio - a.prio) ||
-    (a.done ? (b.doneAt - a.doneAt) : (a.createdAt - b.createdAt)));
+  // Im Gewerk gilt die eigene Reihenfolge (per Ziehen). In "Alle": Wichtiges zuerst, dann nach Gewerk und Reihenfolge.
+  const catPos = Object.fromEntries(state.cats.map((c, i) => [c.id, i]));
+  list.sort((a,b) => (a.done - b.done) || (a.done ? (b.doneAt - a.doneAt) :
+    ui.cat === 'all' ? ((b.prio - a.prio) || ((catPos[a.cat] ?? 999) - (catPos[b.cat] ?? 999)) || byOrder(a, b)) : byOrder(a, b)));
+  const canDrag = ui.cat !== 'all' && !q && ui.status !== 'done';
 
   $('#list').innerHTML = list.length ? list.map(t => `
-    <div class="task ${t.done?'done':''}">
+    <div class="task ${t.done?'done':''}" data-id="${t.id}" ${!t.done && canDrag ? 'data-open' : ''}>
       <button class="check" data-toggle="${t.id}" aria-label="abhaken">${t.done?'✓':''}</button>
       <div class="body" data-edit="${t.id}">
         <div class="t">${esc(t.title)}</div>
@@ -336,6 +349,7 @@ function render(){
         </div>
         ${t.notes ? `<div class="notes">${esc(t.notes)}</div>` : ''}
       </div>
+      ${!t.done && canDrag ? `<span class="grip" data-grip="${t.id}" aria-label="ziehen zum Sortieren">⋮⋮</span>` : ''}
     </div>`).join('')
     : `<div class="empty">${ui.status==='open' && !q ? 'Nichts offen hier 🎉' : 'Keine Aufgaben gefunden'}</div>`;
 
@@ -382,18 +396,20 @@ function replaceState(next){
 const iso = ms => ms ? new Date(ms).toISOString() : null;
 const rowG = c => ({ id: c.id, household_id: hid, name: c.name, position: state.cats.indexOf(c), updated_at: new Date().toISOString() });
 const rowA = t => ({ id: t.id, household_id: hid, gewerk_id: t.cat || null, title: t.title, room: t.room || '',
-  who: t.who === 'firma' ? 'firma' : 'selbst', prio: t.prio ? 1 : 0, notes: t.notes || '', done: !!t.done,
+  who: t.who === 'firma' ? 'firma' : 'selbst', prio: t.prio ? 1 : 0, position: t.pos || 0, notes: t.notes || '', done: !!t.done,
   done_at: t.done ? iso(t.doneAt || Date.now()) : null, created_at: iso(t.createdAt || Date.now()), updated_at: new Date().toISOString() });
 const fromRows = (g, a) => ({
   version: 1,
   cats: g.slice().sort((x,y) => x.position - y.position).map(r => ({ id: r.id, name: r.name })),
-  tasks: a.map(r => ({ id: r.id, title: r.title, cat: r.gewerk_id, room: r.room || '', who: r.who, prio: r.prio,
+  tasks: a.map(r => ({ id: r.id, title: r.title, cat: r.gewerk_id, room: r.room || '', who: r.who, prio: r.prio, pos: r.position || 0,
     notes: r.notes || '', done: r.done, createdAt: Date.parse(r.created_at), doneAt: r.done_at ? Date.parse(r.done_at) : null }))
 });
 function chk(r){ if (r.error) throw r.error; return r.data; }
 
 function errText(e){
   const m = String(e?.message || e || '');
+  if (/position/.test(m) && /(column|schema cache)/i.test(m))
+    return 'In Supabase fehlt noch die Spalte für die Reihenfolge: den Nachtrag aus schema.sql im SQL Editor ausführen.';
   if (/bau_(gewerke|aufgaben)/.test(m) && /(does not exist|could not find|schema cache)/i.test(m))
     return 'Die Tabellen fehlen noch in Supabase: schema.sql im SQL Editor ausführen.';
   if (/invalid login credentials/i.test(m)) return 'E-Mail oder Passwort falsch.';
@@ -626,6 +642,51 @@ document.addEventListener('click', e => {
   const ed = e.target.closest('[data-edit]');
   if (ed) openTask(ed.dataset.edit);
 });
+/* Sortieren per Ziehen am Griff ⋮⋮ (nur innerhalb eines Gewerks, nur offene Aufgaben) */
+let drag = null;
+$('#list').addEventListener('pointerdown', e => {
+  const g = e.target.closest('[data-grip]'); if (!g) return;
+  e.preventDefault();
+  const items = [...$('#list').querySelectorAll('.task[data-open]')];
+  const el = g.closest('.task');
+  const rects = items.map(i => i.getBoundingClientRect());
+  const gap = items.length > 1 ? rects[1].top - rects[0].bottom : 8;
+  const idx = items.indexOf(el);
+  drag = { el, items, rects, gap, idx, to: idx, y0: e.clientY, sy0: window.scrollY, pid: e.pointerId };
+  try { g.setPointerCapture(e.pointerId); } catch(_){}
+  el.classList.add('dragging');
+  if (navigator.vibrate) navigator.vibrate(10);
+});
+$('#list').addEventListener('pointermove', e => {
+  if (!drag || e.pointerId !== drag.pid) return;
+  const { el, items, rects, gap, idx } = drag;
+  const dy = e.clientY - drag.y0 + (window.scrollY - drag.sy0);
+  el.style.transform = `translateY(${dy}px)`;
+  const mid = rects[idx].top + rects[idx].height / 2 + dy;
+  let to = 0;
+  rects.forEach((r, i) => { if (i !== idx && r.top + r.height / 2 < mid) to++; });
+  drag.to = to;
+  const h = rects[idx].height + gap;
+  items.forEach((it, i) => {
+    if (i === idx) return;
+    const s = (idx < to && i > idx && i <= to) ? -h : (to < idx && i >= to && i < idx) ? h : 0;
+    it.style.transform = s ? `translateY(${s}px)` : '';
+  });
+  if (e.clientY < 70) window.scrollBy(0, -10); else if (e.clientY > innerHeight - 70) window.scrollBy(0, 10);
+});
+function endDrag(e){
+  if (!drag || e.pointerId !== drag.pid) return;
+  const { items, idx, to } = drag; drag = null;
+  items.forEach(it => { it.style.transform = ''; it.classList.remove('dragging'); });
+  if (idx === to) return;
+  const ids = items.map(i => i.dataset.id);
+  ids.splice(to, 0, ids.splice(idx, 1)[0]);
+  ids.forEach((id, i) => { const t = state.tasks.find(x => x.id === id); if (t && t.pos !== i) { t.pos = i; touchTask(id); } });
+  save(); render();
+}
+$('#list').addEventListener('pointerup', endDrag);
+$('#list').addEventListener('pointercancel', endDrag);
+
 $('#search').addEventListener('input', e => { ui.q = e.target.value; render(); });
 $('#statusFilter').addEventListener('change', e => { ui.status = e.target.value; render(); });
 
@@ -660,8 +721,8 @@ $('#fSave').onclick = () => {
   if (!title) { $('#fTitle').focus(); return; }
   const data = { title, cat: $('#fCat').value || null, room: $('#fRoom').value.trim(), who: ui.who, prio: ui.prio, notes: $('#fNotes').value.trim() };
   const t = ui.editId && state.tasks.find(x => x.id === ui.editId);
-  if (t) { Object.assign(t, data); touchTask(t.id); }
-  else { const n = { id: uid(), ...data, done:false, createdAt: Date.now(), doneAt:null }; state.tasks.push(n); touchTask(n.id); }
+  if (t) { if (t.cat !== data.cat) data.pos = nextPos(data.cat); Object.assign(t, data); touchTask(t.id); }
+  else { const n = { id: uid(), ...data, pos: nextPos(data.cat), done:false, createdAt: Date.now(), doneAt:null }; state.tasks.push(n); touchTask(n.id); }
   save(); closeSheets(); render();
 };
 $('#fTitle').addEventListener('keydown', e => { if (e.key === 'Enter') $('#fSave').click(); });

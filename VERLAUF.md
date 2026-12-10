@@ -26,10 +26,18 @@ Aufgaben hinzufügen, abhaken, nach Gewerken sortieren, den Fortschritt sehen un
   und die Änderungen werden nachgeholt. Oben steht ein Status („Synchron“, „Offline“, „Nur lokal“), der Login
   liegt in den Einstellungen unter „Abgleich“. Ohne Anmeldung läuft die App weiter nur lokal.
 
+- 10.12.2026: **Reihenfolge per Ziehen.** Wunsch: Die Aufgaben innerhalb eines Gewerks nach Priorität
+  verschieben können, nicht nur „Wichtig“ setzen. Umsetzung: Griff ⋮⋮ rechts an jeder offenen Aufgabe,
+  sichtbar in der Ansicht eines Gewerks (nicht in „Alle“, nicht bei Suche). Im Gewerk gilt nur die
+  eigene Reihenfolge, „Wichtig“ bleibt als Markierung. In „Alle“ stehen wichtige Aufgaben zuerst,
+  danach geht es nach Gewerk und Reihenfolge. Neue Aufgaben kommen ans Ende ihres Gewerks.
+  Supabase: neue Spalte `bau_aufgaben.position` (Nachtrag in `schema.sql`).
+- 10.12.2026: **App-Icon**: oranges Haus mit Haken und Fortschrittsbalken auf dunklem Grund
+  (`icons/`, `manifest.json`), für den Home-Bildschirm und als Favicon.
+
 ## Offen / Ideen
 
 - Gewerke evtl. später mit den Kosten im Haushaltsbuch (`ausbau_gewerke`) verknüpfen
 - Fotos zu Aufgaben (z. B. Leitungen vor dem Verputzen)
 - Kosten / Budget je Aufgabe und Gewerk
 - Reihenfolge und Abhängigkeiten („erst Estrich, dann Parkett“), Termine
-- App-Icon und Manifest für „Zum Home-Bildschirm“

@@ -5,7 +5,8 @@ Aufgaben werden nach **Gewerken** sortiert, abgehakt, und der Fortschritt wird a
 
 ## Aufbau
 
-- Alles steckt in **einer Datei**: `index.html` (HTML, CSS und JS inline, kein Build, keine Abhängigkeiten).
+- Alles steckt in **einer Datei**: `index.html` (HTML, CSS und JS inline, kein Build). Einzige externe
+  Abhängigkeit: `supabase-js` vom CDN. Dazu kommen `manifest.json` und `icons/` (App-Icon).
 - Gehostet über **GitHub Pages** (Branch `main`, Ordner `/`).
 - Daten liegen im `localStorage` des Geräts, unter dem Schlüssel `hausausbau-v1`.
   **Den Schlüssel nicht umbenennen**, sonst verschwinden die schon eingetragenen Daten.
@@ -44,7 +45,8 @@ Aufgaben werden nach **Gewerken** sortiert, abgehakt, und der Fortschritt wird a
     cat,        // id eines Gewerks
     room,       // freier Text, optional ("" = kein Raum)
     who,        // 'selbst' | 'firma' (Handwerker)
-    prio,       // 0 = normal, 1 = wichtig
+    prio,       // 0 = normal, 1 = wichtig (nur Markierung; im Gewerk zählt pos)
+    pos,        // Reihenfolge im Gewerk (per Ziehen), DB-Spalte position
     notes,      // freier Text
     done,       // bool
     createdAt,  // ms-Zeitstempel

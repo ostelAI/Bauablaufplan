@@ -64,3 +64,7 @@ begin
     end if;
   end loop;
 end $$;
+
+-- ================================ Nachtrag: Reihenfolge (10.12.2026) ======
+-- Eigene Reihenfolge der Aufgaben innerhalb eines Gewerks (per Ziehen in der App).
+alter table public.bau_aufgaben add column if not exists position integer not null default 0;
