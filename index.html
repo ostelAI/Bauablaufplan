@@ -65,7 +65,7 @@ h1{font-size:clamp(20px,6vw,26px);margin:0;white-space:nowrap;cursor:pointer;use
 /* Als Nächstes */
 .nextcard{background:var(--card);border:2px solid var(--accent);border-radius:var(--radius);padding:12px;margin:0 0 14px}
 .nextcard[hidden]{display:none}
-.nexthead{display:flex;align-items:baseline;justify-content:space-between;margin:0 2px 10px}
+.nexthead{display:flex;align-items:center;gap:8px;margin:0 2px 10px}
 .nexthead h3{margin:0;font-size:18px}
 .nextcard .task{background:var(--bg)}
 .nextcard .empty{padding:10px;line-height:1.5}
@@ -87,10 +87,6 @@ h1{font-size:clamp(20px,6vw,26px);margin:0;white-space:nowrap;cursor:pointer;use
 .list{display:flex;flex-direction:column;gap:8px}
 .task{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;gap:12px;align-items:flex-start}
 .task{transition:transform .15s}
-.task.dragging{transition:none;position:relative;z-index:5;box-shadow:0 10px 28px rgba(0,0,0,.28);border-color:var(--accent)}
-.grip{flex:0 0 44px;align-self:stretch;display:flex;align-items:center;justify-content:center;touch-action:none;cursor:grab;color:var(--muted);font-size:20px;letter-spacing:-3px;margin:-12px -12px -12px -4px;
-  user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-.task.dragging .grip{cursor:grabbing;color:var(--accent)}
 .check{flex:0 0 26px;height:26px;border-radius:50%;border:2px solid var(--muted);background:none;cursor:pointer;display:grid;place-items:center;color:#fff;font-size:15px;margin-top:1px}
 .task.done .check{background:var(--ok);border-color:var(--ok)}
 .task .body{flex:1;min-width:0;cursor:pointer}
@@ -99,6 +95,15 @@ h1{font-size:clamp(20px,6vw,26px);margin:0;white-space:nowrap;cursor:pointer;use
 .meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:5px}
 .tag{font-size:12px;padding:2px 8px;border-radius:99px;background:var(--line);color:var(--muted)}
 .tag.prio{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.tag.next{background:var(--accent);color:#fff;font-weight:600}
+[hidden]{display:none!important}
+/* Sortiermodus */
+.sortbtn{flex:0 0 auto;margin-left:auto;border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:99px;padding:7px 12px;font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap}
+.sortbtn.on{background:var(--ok);border-color:var(--ok);color:#fff}
+.task.sorting{align-items:center;border-style:dashed}
+.moves{display:flex;flex-direction:column;gap:6px;flex:0 0 auto}
+.mv{width:52px;height:40px;border-radius:10px;border:0;background:var(--accent);color:#fff;font-size:18px;cursor:pointer}
+.mv:disabled{background:var(--line);color:var(--muted);cursor:default}
 .tag.firm{background:var(--accent-soft);color:var(--accent)}
 .notes{font-size:13px;color:var(--muted);margin-top:4px;white-space:pre-wrap}
 .empty{text-align:center;color:var(--muted);padding:30px 10px}
@@ -160,6 +165,7 @@ label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
   <div class="gwbar" id="gwBar" hidden>
     <button type="button" class="back" id="backBtn">‹ Übersicht</button>
     <h2 id="gwName"></h2>
+    <button type="button" class="sortbtn" data-sortmode="pos">↕ Reihenfolge</button>
   </div>
   <div class="hero">
     <div class="sub" id="pctLabel">Gesamtfortschritt</div>
@@ -169,9 +175,9 @@ label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
   </div>
 
   <div class="nextcard" id="nextCard">
-    <div class="nexthead"><h3>⭐ Als Nächstes</h3><span class="small" id="nextCount"></span></div>
-    <div class="list" id="nextList" data-sort="npos"></div>
-    <button type="button" class="linkbtn" id="nextMore" hidden></button>
+    <div class="nexthead"><h3>⭐ Als Nächstes <span class="small" id="nextCount"></span></h3>
+      <button type="button" class="sortbtn" data-sortmode="npos">↕ Reihenfolge</button></div>
+    <div class="list" id="nextList"></div>
   </div>
 
   <div class="grid" id="catGrid"></div>
@@ -214,6 +220,7 @@ label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
   <div class="seg" id="fPrio">
     <button data-v="0">Normal</button>
     <button data-v="1">Wichtig</button>
+    <button data-v="2">⭐ Als Nächstes</button>
   </div>
   <label>Notizen</label>
   <textarea id="fNotes" placeholder="Material, Maße, Kontakt …"></textarea>
@@ -251,7 +258,7 @@ label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 // Bei jeder Änderung hochzählen – und version.json auf denselben Wert setzen!
-const APP_VERSION = '1.0.2';
+const APP_VERSION = '1.0.3';
 const KEY = 'hausausbau-v1'; // Schlüssel bewusst unverändert, damit vorhandene Daten bleiben
 
 // Supabase: dasselbe Projekt wie Haushaltsbuch und Familienplaner (gleicher Login, gleicher Haushalt).
@@ -310,7 +317,7 @@ function ask(text, onlyOk, yesLabel, noLabel){
 }
 
 let state = load();
-let ui = { cat: 'all', status: 'open', q: '', editId: null, who: 'selbst', prio: 0 };
+let ui = { cat: 'all', status: 'open', q: '', editId: null, who: 'selbst', prio: 0, sort: null };
 
 function seedState(withTasks){
   const cats = DEFAULT_CATS.map(name => ({ id: uid(), name }));
@@ -347,7 +354,8 @@ const byOrder = (a, b) => ((a.pos || 0) - (b.pos || 0)) || (b.prio - a.prio) || 
 const nextPos = cat => Math.max(-1, ...state.tasks.filter(t => t.cat === cat).map(t => t.pos || 0)) + 1;
 // „Als Nächstes“: alle offenen wichtigen Aufgaben, eigene Reihenfolge über alle Gewerke (npos)
 const byNext = (a, b) => ((a.npos || 0) - (b.npos || 0)) || (a.createdAt - b.createdAt);
-const nextTasks = () => state.tasks.filter(t => !t.done && t.prio).sort(byNext);
+// Stufen: prio 0 = Normal, 1 = Wichtig, 2 = Als Nächstes (zählt auch als wichtig)
+const nextTasks = () => state.tasks.filter(t => !t.done && t.prio === 2).sort(byNext);
 const nextNpos = () => Math.max(-1, ...nextTasks().map(t => t.npos || 0)) + 1;
 
 // Fristen als 'YYYY-MM-DD' (lokales Datum), damit Vergleiche einfach als Text gehen
@@ -361,14 +369,15 @@ function dueTag(t){
   if (t.due === td) return '<span class="tag soon">📅 heute fällig</span>';
   return `<span class="tag">📅 ${fmtDate(t.due)}</span>`;
 }
-function taskHtml(t, showCat, drag){
+// sort: im Sortiermodus statt Abhaken/Bearbeiten die Pfeile ▲▼ (Feld = 'pos' oder 'npos')
+function taskHtml(t, showCat, sort, first, last){
   return `
-    <div class="task ${t.done?'done':''} ${isLate(t)?'late':''}" data-id="${t.id}" ${!t.done && drag ? 'data-open' : ''}>
-      <button class="check" data-toggle="${t.id}" aria-label="abhaken">${t.done?'✓':''}</button>
-      <div class="body" data-edit="${t.id}">
+    <div class="task ${t.done?'done':''} ${isLate(t)?'late':''} ${sort?'sorting':''}" data-id="${t.id}">
+      ${sort ? '' : `<button class="check" data-toggle="${t.id}" aria-label="abhaken">${t.done?'✓':''}</button>`}
+      <div class="body" ${sort ? '' : `data-edit="${t.id}"`}>
         <div class="t">${esc(t.title)}</div>
         <div class="meta">
-          ${t.prio ? '<span class="tag prio">Wichtig</span>' : ''}
+          ${t.prio === 2 && !showCat ? '<span class="tag next">⭐ Als Nächstes</span>' : t.prio === 1 ? '<span class="tag prio">Wichtig</span>' : ''}
           ${showCat ? `<span class="tag">${esc(catName(t.cat))}</span>` : ''}
           ${dueTag(t)}
           ${t.waiting && !t.done ? `<span class="tag wait">⏳ wartet: ${esc(t.waiting)}</span>` : ''}
@@ -378,7 +387,10 @@ function taskHtml(t, showCat, drag){
         </div>
         ${t.notes ? `<div class="notes">${esc(t.notes)}</div>` : ''}
       </div>
-      ${!t.done && drag ? `<span class="grip" data-grip="${t.id}" aria-label="ziehen zum Sortieren">⋮⋮</span>` : ''}
+      ${sort ? `<div class="moves">
+        <button type="button" class="mv" data-move="${t.id}" data-dir="-1" data-field="${sort}" ${first?'disabled':''} aria-label="nach oben">▲</button>
+        <button type="button" class="mv" data-move="${t.id}" data-dir="1" data-field="${sort}" ${last?'disabled':''} aria-label="nach unten">▼</button>
+      </div>` : ''}
     </div>`;
 }
 function catName(id){ return state.cats.find(c => c.id === id)?.name || 'Ohne Gewerk'; }
@@ -401,16 +413,24 @@ function render(){
 
   const q = ui.q.trim().toLowerCase();
 
-  // „Als Nächstes“ (nur in der Übersicht, nicht beim Suchen): wichtige offene Aufgaben, per Ziehen sortierbar
+  $('#fab').hidden = !!ui.sort; // im Sortiermodus würde „+“ den untersten Pfeil verdecken
+  // Sortiermodus-Knöpfe: „↕ Reihenfolge“ bzw. „Fertig“
+  document.querySelectorAll('[data-sortmode]').forEach(b => {
+    const on = ui.sort === b.dataset.sortmode;
+    b.classList.toggle('on', on);
+    b.textContent = on ? '✓ Fertig' : '↕ Reihenfolge';
+  });
+
+  // „Als Nächstes“ (nur in der Übersicht, nicht beim Suchen): nur Aufgaben mit Stufe „Als Nächstes“
   $('#nextCard').hidden = inCat || !!q;
   if (!inCat && !q) {
     const nx = nextTasks();
-    const shown = ui.nextAll ? nx : nx.slice(0, 5);
-    $('#nextCount').textContent = nx.length ? `${nx.length} wichtig` : '';
-    $('#nextList').innerHTML = shown.length ? shown.map(t => taskHtml(t, true, nx.length > 1)).join('')
-      : '<div class="empty small">Nichts Wichtiges offen 🎉<br>Markierst du eine Aufgabe als „Wichtig“, steht sie hier. Mit ⋮⋮ legst du die Reihenfolge fest.</div>';
-    $('#nextMore').hidden = nx.length <= 5;
-    $('#nextMore').textContent = ui.nextAll ? 'Weniger anzeigen' : `Alle ${nx.length} anzeigen`;
+    const sortNx = ui.sort === 'npos' && nx.length > 1;
+    $('#nextCount').textContent = nx.length ? `· ${nx.length}` : '';
+    $('#nextCard').querySelector('.sortbtn').hidden = nx.length < 2;
+    $('#nextList').innerHTML = nx.length
+      ? nx.map((t, i) => taskHtml(t, true, sortNx && 'npos', i === 0, i === nx.length - 1)).join('')
+      : '<div class="empty small">Noch nichts eingeplant.<br>Stell bei einer Aufgabe die Stufe auf „⭐ Als Nächstes“, dann steht sie hier.</div>';
   }
 
   // Gewerk-Kacheln (nur in der Übersicht)
@@ -418,7 +438,7 @@ function render(){
     $('#catGrid').style.display = '';
     $('#catGrid').innerHTML = state.cats.map(c => {
       const s = stats(state.tasks.filter(t => t.cat === c.id));
-      const imp = open.filter(t => t.cat === c.id && t.prio).length;
+      const imp = open.filter(t => t.cat === c.id && t.prio >= 1).length;
       const late = open.filter(t => t.cat === c.id && isLate(t)).length;
       return `<div class="cat ${s.n && s.d===s.n?'done':''} ${imp?'imp':''} ${late?'lates':''}" data-cat="${c.id}">
         ${imp ? `<span class="alarm" title="${imp} wichtige Aufgabe(n) offen">!</span>` : ''}
@@ -432,18 +452,20 @@ function render(){
 
   // Liste: im Gewerk immer, in der Übersicht nur als Suchergebnis
   $('#list').hidden = !inCat && !q;
+  const sortCat = inCat && ui.sort === 'pos';   // Sortiermodus im Gewerk: nur offene, ohne Suche/Filter
+  $('.tools').hidden = sortCat;
   let list = state.tasks.filter(t =>
     (ui.cat === 'all' || t.cat === ui.cat) &&
-    (ui.status === 'all' || (ui.status === 'done' ? t.done : !t.done)) &&
-    (!q || (t.title + ' ' + t.room + ' ' + t.notes + ' ' + (t.waiting || '')).toLowerCase().includes(q))
+    (sortCat ? !t.done : (ui.status === 'all' || (ui.status === 'done' ? t.done : !t.done)) &&
+    (!q || (t.title + ' ' + t.room + ' ' + t.notes + ' ' + (t.waiting || '')).toLowerCase().includes(q)))
   );
   // Im Gewerk gilt die eigene Reihenfolge (per Ziehen). In "Alle": Wichtiges zuerst, dann nach Gewerk und Reihenfolge.
   const catPos = Object.fromEntries(state.cats.map((c, i) => [c.id, i]));
   list.sort((a,b) => (a.done - b.done) || (a.done ? (b.doneAt - a.doneAt) :
     ui.cat === 'all' ? ((b.prio - a.prio) || ((catPos[a.cat] ?? 999) - (catPos[b.cat] ?? 999)) || byOrder(a, b)) : byOrder(a, b)));
-  const canDrag = ui.cat !== 'all' && !q && ui.status !== 'done';
+  $('#gwBar').querySelector('.sortbtn').hidden = open.filter(t => t.cat === ui.cat).length < 2;
 
-  $('#list').innerHTML = list.length ? list.map(t => taskHtml(t, ui.cat === 'all', canDrag)).join('')
+  $('#list').innerHTML = list.length ? list.map((t, i) => taskHtml(t, ui.cat === 'all', sortCat && 'pos', i === 0, i === list.length - 1)).join('')
     : `<div class="empty">${ui.status==='open' && !q ? 'Nichts offen hier 🎉' : 'Keine Aufgaben gefunden'}</div>`;
 
   // Räume für Vorschläge
@@ -489,7 +511,7 @@ function replaceState(next){
 const iso = ms => ms ? new Date(ms).toISOString() : null;
 const rowG = c => ({ id: c.id, household_id: hid, name: c.name, position: state.cats.indexOf(c), updated_at: new Date().toISOString() });
 const rowA = t => ({ id: t.id, household_id: hid, gewerk_id: t.cat || null, title: t.title, room: t.room || '',
-  who: t.who === 'firma' ? 'firma' : 'selbst', prio: t.prio ? 1 : 0, position: t.pos || 0, next_pos: t.npos || 0,
+  who: t.who === 'firma' ? 'firma' : 'selbst', prio: Math.min(2, Math.max(0, +t.prio || 0)), position: t.pos || 0, next_pos: t.npos || 0,
   due: t.due || null, waiting: t.waiting || '', notes: t.notes || '', done: !!t.done,
   done_at: t.done ? iso(t.doneAt || Date.now()) : null, created_at: iso(t.createdAt || Date.now()), updated_at: new Date().toISOString() });
 const fromRows = (g, a) => ({
@@ -756,59 +778,32 @@ document.addEventListener('click', e => {
   const ed = e.target.closest('[data-edit]');
   if (ed) openTask(ed.dataset.edit);
 });
-/* Sortieren per Ziehen am Griff ⋮⋮. Zwei Listen: im Gewerk (Feld pos) und „Als Nächstes“ (Feld npos). */
-let drag = null;
-document.addEventListener('pointerdown', e => {
-  const g = e.target.closest('[data-grip]'); if (!g) return;
-  const box = g.closest('[data-sort]'); if (!box) return;
-  e.preventDefault();
-  const items = [...box.querySelectorAll('.task[data-open]')];
-  const el = g.closest('.task');
-  const rects = items.map(i => i.getBoundingClientRect());
-  const gap = items.length > 1 ? rects[1].top - rects[0].bottom : 8;
-  const idx = items.indexOf(el);
-  drag = { el, items, rects, gap, idx, to: idx, y0: e.clientY, sy0: window.scrollY, pid: e.pointerId, field: box.dataset.sort };
-  try { g.setPointerCapture(e.pointerId); } catch(_){}
-  el.classList.add('dragging');
-  if (navigator.vibrate) navigator.vibrate(10);
-});
-document.addEventListener('pointermove', e => {
-  if (!drag || e.pointerId !== drag.pid) return;
-  const { el, items, rects, gap, idx } = drag;
-  const dy = e.clientY - drag.y0 + (window.scrollY - drag.sy0);
-  el.style.transform = `translateY(${dy}px)`;
-  const mid = rects[idx].top + rects[idx].height / 2 + dy;
-  let to = 0;
-  rects.forEach((r, i) => { if (i !== idx && r.top + r.height / 2 < mid) to++; });
-  drag.to = to;
-  const h = rects[idx].height + gap;
-  items.forEach((it, i) => {
-    if (i === idx) return;
-    const s = (idx < to && i > idx && i <= to) ? -h : (to < idx && i >= to && i < idx) ? h : 0;
-    it.style.transform = s ? `translateY(${s}px)` : '';
-  });
-  if (e.clientY < 70) window.scrollBy(0, -10); else if (e.clientY > innerHeight - 70) window.scrollBy(0, 10);
-});
-function endDrag(e){
-  if (!drag || e.pointerId !== drag.pid) return;
-  const { items, idx, to, field } = drag; drag = null;
-  items.forEach(it => { it.style.transform = ''; it.classList.remove('dragging'); });
-  if (idx === to) return;
-  let ids = items.map(i => i.dataset.id);
-  ids.splice(to, 0, ids.splice(idx, 1)[0]);
-  // „Als Nächstes“ zeigt evtl. nur die ersten 5: die übrigen behalten ihre Reihenfolge dahinter
-  if (field === 'npos') ids = ids.concat(nextTasks().map(t => t.id).filter(id => !ids.includes(id)));
-  ids.forEach((id, i) => { const t = state.tasks.find(x => x.id === id); if (t && t[field] !== i) { t[field] = i; touchTask(id); } });
+/* Reihenfolge ändern: nur im Sortiermodus („↕ Reihenfolge“), mit ▲▼ statt Ziehen –
+   so kann beim Scrollen mit dem Daumen nichts versehentlich verrutschen.
+   Zwei Reihenfolgen: im Gewerk (Feld pos) und „Als Nächstes“ (Feld npos). */
+document.addEventListener('click', e => {
+  const sb = e.target.closest('[data-sortmode]');
+  if (sb) { ui.sort = ui.sort === sb.dataset.sortmode ? null : sb.dataset.sortmode; render(); return; }
+  const mv = e.target.closest('[data-move]');
+  if (!mv || mv.disabled) return;
+  const field = mv.dataset.field, dir = +mv.dataset.dir;
+  const ids = field === 'npos' ? nextTasks().map(t => t.id)
+    : state.tasks.filter(t => t.cat === ui.cat && !t.done).sort(byOrder).map(t => t.id);
+  const i = ids.indexOf(mv.dataset.move), j = i + dir;
+  if (i < 0 || j < 0 || j >= ids.length) return;
+  [ids[i], ids[j]] = [ids[j], ids[i]];
+  ids.forEach((id, k) => { const t = state.tasks.find(x => x.id === id); if (t && t[field] !== k) { t[field] = k; touchTask(id); } });
+  if (navigator.vibrate) navigator.vibrate(8);
   save(); render();
-}
-document.addEventListener('pointerup', endDrag);
-document.addEventListener('pointercancel', endDrag);
-$('#nextMore').onclick = () => { ui.nextAll = !ui.nextAll; render(); };
+  // Die verschobene Aufgabe bleibt unter dem Finger sichtbar
+  document.querySelector(`.task[data-id="${mv.dataset.move}"]`)?.scrollIntoView({ block: 'nearest' });
+});
 
 /* Navigation: Kachel öffnet ein Gewerk. Zurück zur Übersicht über das Haus im Titel, den Knopf
    „‹ Übersicht“, die Zurück-Geste am iPhone oder die Zurück-Taste (über den Browser-Verlauf). */
 function showView(cat){
   ui.cat = cat || 'all';
+  ui.sort = null;
   ui.q = ''; $('#search').value = '';
   render(); window.scrollTo(0, 0);
 }
@@ -863,7 +858,7 @@ $('#fSave').onclick = () => {
   const data = { title, cat: $('#fCat').value || null, room: $('#fRoom').value.trim(), who: ui.who, prio: ui.prio,
     due: $('#fDue').value || '', waiting: $('#fWait').value.trim(), notes: $('#fNotes').value.trim() };
   const t = ui.editId && state.tasks.find(x => x.id === ui.editId);
-  if (data.prio && !(t && t.prio)) data.npos = nextNpos(); // neu wichtig: ans Ende von „Als Nächstes“
+  if (data.prio === 2 && !(t && t.prio === 2)) data.npos = nextNpos(); // neu „Als Nächstes“: ans Ende der Karte
   if (t) { if (t.cat !== data.cat) data.pos = nextPos(data.cat); Object.assign(t, data); touchTask(t.id); }
   else { const n = { id: uid(), ...data, pos: nextPos(data.cat), done:false, createdAt: Date.now(), doneAt:null }; state.tasks.push(n); touchTask(n.id); }
   save(); closeSheets(); render();

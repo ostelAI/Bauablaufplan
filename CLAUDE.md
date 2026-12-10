@@ -45,9 +45,9 @@ Aufgaben werden nach **Gewerken** sortiert, abgehakt, und der Fortschritt wird a
     cat,        // id eines Gewerks
     room,       // freier Text, optional ("" = kein Raum)
     who,        // 'selbst' | 'firma' (Handwerker)
-    prio,       // 0 = normal, 1 = wichtig (nur Markierung; im Gewerk zählt pos)
-    pos,        // Reihenfolge im Gewerk (per Ziehen), DB-Spalte position
-    npos,       // Reihenfolge in „Als Nächstes“ (wichtige Aufgaben, alle Gewerke), DB next_pos
+    prio,       // 0 = Normal, 1 = Wichtig, 2 = Als Nächstes (Karte oben); im Gewerk zählt pos
+    pos,        // Reihenfolge im Gewerk (Sortiermodus ▲▼), DB-Spalte position
+    npos,       // Reihenfolge in „Als Nächstes“ (prio 2, alle Gewerke), DB next_pos
     due,        // Frist 'YYYY-MM-DD' oder '' (DB date/null)
     waiting,    // „Wartet auf …“, freier Text oder ''
     notes,      // freier Text

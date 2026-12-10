@@ -63,6 +63,17 @@ Aufgaben hinzufügen, abhaken, nach Gewerken sortieren, den Fortschritt sehen un
   - Liste: „📅 Fr., 12.12.“, „📅 heute fällig“ (orange), „⏰ überfällig“ (rot, Karte mit rotem Rand), „⏳ wartet: …“ (blau).
   - Kachel: roter Rahmen + „⏰ N überfällig“, wenn im Gewerk etwas überfällig ist.
 
+- 10.12.2026: **1.0.3 – Sortiermodus statt Ziehen, Stufe „Als Nächstes“.** Problem am Handy: Beim
+  Scrollen mit dem Daumen rechts hat man aus Versehen Aufgaben gezogen. Außerdem lief „Als Nächstes“ voll,
+  weil jede wichtige Aufgabe darin landete, auch solche, die erst später dran sind.
+  Umsetzung:
+  - Kein Ziehen mehr. Knopf „↕ Reihenfolge“ (an der Karte und im Gewerk) schaltet den Sortiermodus ein:
+    große Pfeile ▲▼ rechts, kein Abhaken/Bearbeiten, kein „+“, keine Suche. „✓ Fertig“ beendet ihn,
+    ebenso das Verlassen der Ansicht.
+  - Drei Stufen: Normal · Wichtig · ⭐ Als Nächstes (`prio` 0/1/2). In der Karte stehen nur Aufgaben mit
+    Stufe 2, ohne Begrenzung auf 5. Wichtig (1) und Als Nächstes (2) lösen beide das „!“ an der Kachel aus.
+  - Beim Update bleiben die bisher wichtigen Aufgaben auf „Wichtig“. Die Karte füllt Christian selbst.
+
 ## Offen / Ideen
 
 - Abhängigkeiten („erst Estrich, dann Parkett“)
