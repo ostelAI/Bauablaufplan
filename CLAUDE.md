@@ -63,7 +63,8 @@ Das Backup (JSON-Export/-Import) ist genau dieses Objekt. Ältere Backups müsse
 ## Regeln
 
 - **Bei jeder Änderung die Version hochzählen**: `APP_VERSION` in `index.html` **und** `version.json`
-  auf denselben Wert (kleine Änderung/Fix: 1.0.0 → 1.0.1, neue Funktion: → 1.1.0). Die App holt
+  auf denselben Wert. **Christians Vorgabe: immer nur die letzte Zahl hochzählen** (1.0.2 → 1.0.3 →
+  1.0.4 …), auch bei neuen Funktionen. Die App holt
   `version.json` frisch und lädt sich neu, wenn sie veraltet ist. Ohne das Hochzählen bleibt das
   Handy auf dem alten Stand. Die Version steht oben unter dem Titel.
 
