@@ -41,6 +41,11 @@ Aufgaben hinzufügen, abhaken, nach Gewerken sortieren, den Fortschritt sehen un
   „⚠ 1 wichtige Aufgabe offen“. In der Gewerk-Leiste oben steht ein kleines „!“. Ist die Aufgabe
   erledigt, verschwindet alles wieder.
 
+- 10.12.2026: **Version 1.0.0 + Update-Prüfung.** Wunsch: Versionsnummer oben, um Handy und Laptop
+  zu vergleichen (am Handy lief noch der alte Stand). Umsetzung: „Version x.y.z“ unter dem Titel.
+  Die App fragt `version.json` ohne Cache ab, beim Start und bei jeder Rückkehr zur App. Ist sie neuer,
+  lädt die App sich einmal selbst neu (`?v=…` umgeht den Cache), sonst steht oben „Update laden“.
+
 ## Offen / Ideen
 
 - Gewerke evtl. später mit den Kosten im Haushaltsbuch (`ausbau_gewerke`) verknüpfen
