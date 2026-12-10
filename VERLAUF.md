@@ -80,6 +80,9 @@ Aufgaben hinzufügen, abhaken, nach Gewerken sortieren, den Fortschritt sehen un
   Umsetzung: Die Karte zeigt Platz 1–5 der Rangliste, darunter steht „+ N weitere in der Rangliste“. Ist eine
   erledigt, rückt die nächste nach. Im Sortiermodus stehen alle mit Platznummer (1–5 orange) und einer
   Trennlinie nach Platz 5, dazu ein grüner Knopf „ganz nach oben“ neben ▲▼ (auch im Gewerk).
+  Außerdem: **Favoritenstern ☆/★** rechts an jeder offenen Aufgabe (im Gewerk und in der Karte). Ein Tipp
+  nimmt sie in „Als Nächstes“ auf (ans Ende der Rangliste), ein zweiter nimmt sie heraus (Stufe → „Wichtig“).
+  So muss man nicht mehr extra das Formular öffnen.
 
 ## Offen / Ideen
 
