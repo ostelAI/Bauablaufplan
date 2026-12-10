@@ -46,6 +46,12 @@ Aufgaben hinzufügen, abhaken, nach Gewerken sortieren, den Fortschritt sehen un
   Die App fragt `version.json` ohne Cache ab, beim Start und bei jeder Rückkehr zur App. Ist sie neuer,
   lädt die App sich einmal selbst neu (`?v=…` umgeht den Cache), sonst steht oben „Update laden“.
 
+- 10.12.2026: **1.0.1 – einfachere Navigation.** Wunsch: Tippen aufs Haus führt zurück zur Übersicht.
+  Die Reiter-Leiste (Alle, Abriss …) und die komplette Liste unter den Kacheln braucht es nicht, die
+  Kacheln reichen. Umsetzung: Übersicht = Gesamtfortschritt + Kacheln (Liste nur als Suchergebnis).
+  Im Gewerk oben „‹ Übersicht“ + Name des Gewerks, der Fortschritt gilt dann für dieses Gewerk.
+  Zurück geht über das Haus, den Knopf, die Zurück-Geste am iPhone oder die Zurück-Taste (Browser-Verlauf).
+
 ## Offen / Ideen
 
 - Gewerke evtl. später mit den Kosten im Haushaltsbuch (`ausbau_gewerke`) verknüpfen
