@@ -74,6 +74,13 @@ Aufgaben hinzufügen, abhaken, nach Gewerken sortieren, den Fortschritt sehen un
     Stufe 2, ohne Begrenzung auf 5. Wichtig (1) und Als Nächstes (2) lösen beide das „!“ an der Kachel aus.
   - Beim Update bleiben die bisher wichtigen Aufgaben auf „Wichtig“. Die Karte füllt Christian selbst.
 
+- 10.12.2026: **1.0.4 – Top 5 + Rangliste.** Wunsch: In der Übersicht sollen immer 5 Aufgaben sichtbar sein.
+  Als Nächstes sollen sich aber beliebig viele markieren lassen (auch 50). Beim Sortieren sollen alle
+  erscheinen, damit man auswählen kann, welche in die sichtbaren 5 kommen.
+  Umsetzung: Die Karte zeigt Platz 1–5 der Rangliste, darunter steht „+ N weitere in der Rangliste“. Ist eine
+  erledigt, rückt die nächste nach. Im Sortiermodus stehen alle mit Platznummer (1–5 orange) und einer
+  Trennlinie nach Platz 5, dazu ein grüner Knopf „ganz nach oben“ neben ▲▼ (auch im Gewerk).
+
 ## Offen / Ideen
 
 - Abhängigkeiten („erst Estrich, dann Parkett“)
