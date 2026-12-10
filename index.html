@@ -60,6 +60,23 @@ h1{font-size:clamp(20px,6vw,26px);margin:0;white-space:nowrap;cursor:pointer;use
   animation:schweben 1.6s ease-in-out infinite}
 .alarm::after{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid var(--accent);animation:welle 1.6s ease-out infinite}
 .impline{font-size:12px;font-weight:700;color:var(--accent);margin-top:4px}
+.lateline{font-size:12px;font-weight:700;color:var(--danger);margin-top:4px}
+.cat.lates{border:2px solid var(--danger)}
+/* Als Nächstes */
+.nextcard{background:var(--card);border:2px solid var(--accent);border-radius:var(--radius);padding:12px;margin:0 0 14px}
+.nextcard[hidden]{display:none}
+.nexthead{display:flex;align-items:baseline;justify-content:space-between;margin:0 2px 10px}
+.nexthead h3{margin:0;font-size:18px}
+.nextcard .task{background:var(--bg)}
+.nextcard .empty{padding:10px;line-height:1.5}
+.linkbtn{display:block;width:100%;margin-top:8px;border:0;background:none;color:var(--accent);font-weight:600;font-size:14px;padding:8px;cursor:pointer}
+.linkbtn[hidden]{display:none}
+/* Frist / Wartet */
+.tag.late{background:var(--danger);color:#fff;font-weight:600}
+.tag.soon{background:var(--accent);color:#fff;font-weight:600}
+.tag.wait{background:#2f6fb0;color:#fff}
+.task.late{border-color:var(--danger)}
+.sheet input[type=date]{min-height:44px;-webkit-appearance:none;appearance:none}
 .chipalarm{display:inline-block;width:18px;height:18px;line-height:18px;border-radius:50%;background:var(--accent);color:#fff;font-size:12px;text-align:center;margin-right:6px}
 @keyframes schweben{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
 @keyframes welle{0%{transform:scale(1);opacity:.8}100%{transform:scale(1.8);opacity:0}}
@@ -151,6 +168,12 @@ label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
     <div class="bar"><i id="pctBar" style="width:0"></i></div>
   </div>
 
+  <div class="nextcard" id="nextCard">
+    <div class="nexthead"><h3>⭐ Als Nächstes</h3><span class="small" id="nextCount"></span></div>
+    <div class="list" id="nextList" data-sort="npos"></div>
+    <button type="button" class="linkbtn" id="nextMore" hidden></button>
+  </div>
+
   <div class="grid" id="catGrid"></div>
 
   <div class="tools">
@@ -161,7 +184,7 @@ label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
       <option value="all">Alle</option>
     </select>
   </div>
-  <div class="list" id="list"></div>
+  <div class="list" id="list" data-sort="pos"></div>
 </div>
 
 <button class="fab" id="fab" aria-label="Aufgabe hinzufügen">+</button>
@@ -176,6 +199,11 @@ label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
   <div class="row">
     <div><label>Gewerk</label><select id="fCat"></select></div>
     <div><label>Raum (optional)</label><input id="fRoom" list="roomList" placeholder="z. B. Küche"><datalist id="roomList"></datalist></div>
+  </div>
+  <div class="row">
+    <div><label>Frist (optional)</label><input id="fDue" type="date"></div>
+    <div><label>Wartet auf (optional)</label><input id="fWait" list="waitList" placeholder="z. B. Trocknung">
+      <datalist id="waitList"><option value="Trocknung"><option value="Handwerker"><option value="Material"><option value="Entscheidung"><option value="Lieferung"></datalist></div>
   </div>
   <label>Wer macht's?</label>
   <div class="seg" id="fWho">
@@ -223,7 +251,7 @@ label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 // Bei jeder Änderung hochzählen – und version.json auf denselben Wert setzen!
-const APP_VERSION = '1.0.1';
+const APP_VERSION = '1.0.2';
 const KEY = 'hausausbau-v1'; // Schlüssel bewusst unverändert, damit vorhandene Daten bleiben
 
 // Supabase: dasselbe Projekt wie Haushaltsbuch und Familienplaner (gleicher Login, gleicher Haushalt).
@@ -317,6 +345,42 @@ function fixIds(d){
 
 const byOrder = (a, b) => ((a.pos || 0) - (b.pos || 0)) || (b.prio - a.prio) || (a.createdAt - b.createdAt);
 const nextPos = cat => Math.max(-1, ...state.tasks.filter(t => t.cat === cat).map(t => t.pos || 0)) + 1;
+// „Als Nächstes“: alle offenen wichtigen Aufgaben, eigene Reihenfolge über alle Gewerke (npos)
+const byNext = (a, b) => ((a.npos || 0) - (b.npos || 0)) || (a.createdAt - b.createdAt);
+const nextTasks = () => state.tasks.filter(t => !t.done && t.prio).sort(byNext);
+const nextNpos = () => Math.max(-1, ...nextTasks().map(t => t.npos || 0)) + 1;
+
+// Fristen als 'YYYY-MM-DD' (lokales Datum), damit Vergleiche einfach als Text gehen
+const todayStr = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
+const fmtDate = s => new Date(s + 'T00:00').toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit' });
+const isLate = t => !t.done && t.due && t.due < todayStr();
+function dueTag(t){
+  if (!t.due || t.done) return '';
+  const td = todayStr();
+  if (t.due < td) return `<span class="tag late">⏰ überfällig · ${fmtDate(t.due)}</span>`;
+  if (t.due === td) return '<span class="tag soon">📅 heute fällig</span>';
+  return `<span class="tag">📅 ${fmtDate(t.due)}</span>`;
+}
+function taskHtml(t, showCat, drag){
+  return `
+    <div class="task ${t.done?'done':''} ${isLate(t)?'late':''}" data-id="${t.id}" ${!t.done && drag ? 'data-open' : ''}>
+      <button class="check" data-toggle="${t.id}" aria-label="abhaken">${t.done?'✓':''}</button>
+      <div class="body" data-edit="${t.id}">
+        <div class="t">${esc(t.title)}</div>
+        <div class="meta">
+          ${t.prio ? '<span class="tag prio">Wichtig</span>' : ''}
+          ${showCat ? `<span class="tag">${esc(catName(t.cat))}</span>` : ''}
+          ${dueTag(t)}
+          ${t.waiting && !t.done ? `<span class="tag wait">⏳ wartet: ${esc(t.waiting)}</span>` : ''}
+          ${t.room ? `<span class="tag">📍 ${esc(t.room)}</span>` : ''}
+          ${t.who === 'firma' ? '<span class="tag firm">🔧 Handwerker</span>' : ''}
+          ${t.done && t.doneAt ? `<span class="tag">✓ ${new Date(t.doneAt).toLocaleDateString('de-DE')}</span>` : ''}
+        </div>
+        ${t.notes ? `<div class="notes">${esc(t.notes)}</div>` : ''}
+      </div>
+      ${!t.done && drag ? `<span class="grip" data-grip="${t.id}" aria-label="ziehen zum Sortieren">⋮⋮</span>` : ''}
+    </div>`;
+}
 function catName(id){ return state.cats.find(c => c.id === id)?.name || 'Ohne Gewerk'; }
 function stats(tasks){ const d = tasks.filter(t => t.done).length; return { d, n: tasks.length, p: tasks.length ? Math.round(d / tasks.length * 100) : 0 }; }
 
@@ -335,28 +399,43 @@ function render(){
   $('#pctBar').style.width = all.p + '%';
   $('#search').placeholder = inCat ? 'Im Gewerk suchen …' : 'In allen Gewerken suchen …';
 
+  const q = ui.q.trim().toLowerCase();
+
+  // „Als Nächstes“ (nur in der Übersicht, nicht beim Suchen): wichtige offene Aufgaben, per Ziehen sortierbar
+  $('#nextCard').hidden = inCat || !!q;
+  if (!inCat && !q) {
+    const nx = nextTasks();
+    const shown = ui.nextAll ? nx : nx.slice(0, 5);
+    $('#nextCount').textContent = nx.length ? `${nx.length} wichtig` : '';
+    $('#nextList').innerHTML = shown.length ? shown.map(t => taskHtml(t, true, nx.length > 1)).join('')
+      : '<div class="empty small">Nichts Wichtiges offen 🎉<br>Markierst du eine Aufgabe als „Wichtig“, steht sie hier. Mit ⋮⋮ legst du die Reihenfolge fest.</div>';
+    $('#nextMore').hidden = nx.length <= 5;
+    $('#nextMore').textContent = ui.nextAll ? 'Weniger anzeigen' : `Alle ${nx.length} anzeigen`;
+  }
+
   // Gewerk-Kacheln (nur in der Übersicht)
   if (!inCat) {
     $('#catGrid').style.display = '';
     $('#catGrid').innerHTML = state.cats.map(c => {
       const s = stats(state.tasks.filter(t => t.cat === c.id));
       const imp = open.filter(t => t.cat === c.id && t.prio).length;
-      return `<div class="cat ${s.n && s.d===s.n?'done':''} ${imp?'imp':''}" data-cat="${c.id}">
+      const late = open.filter(t => t.cat === c.id && isLate(t)).length;
+      return `<div class="cat ${s.n && s.d===s.n?'done':''} ${imp?'imp':''} ${late?'lates':''}" data-cat="${c.id}">
         ${imp ? `<span class="alarm" title="${imp} wichtige Aufgabe(n) offen">!</span>` : ''}
         <div class="n">${esc(c.name)}</div>
         <div class="c">${s.n ? `${s.d}/${s.n} · ${s.p} %` : 'noch leer'}</div>
+        ${late ? `<div class="lateline">⏰ ${late} überfällig</div>` : ''}
         ${imp ? `<div class="impline">⚠ ${imp === 1 ? '1 wichtige Aufgabe offen' : imp + ' wichtige Aufgaben offen'}</div>` : ''}
         <div class="bar"><i style="width:${s.p}%"></i></div></div>`;
     }).join('');
   } else $('#catGrid').style.display = 'none';
 
   // Liste: im Gewerk immer, in der Übersicht nur als Suchergebnis
-  const q = ui.q.trim().toLowerCase();
   $('#list').hidden = !inCat && !q;
   let list = state.tasks.filter(t =>
     (ui.cat === 'all' || t.cat === ui.cat) &&
     (ui.status === 'all' || (ui.status === 'done' ? t.done : !t.done)) &&
-    (!q || (t.title + ' ' + t.room + ' ' + t.notes).toLowerCase().includes(q))
+    (!q || (t.title + ' ' + t.room + ' ' + t.notes + ' ' + (t.waiting || '')).toLowerCase().includes(q))
   );
   // Im Gewerk gilt die eigene Reihenfolge (per Ziehen). In "Alle": Wichtiges zuerst, dann nach Gewerk und Reihenfolge.
   const catPos = Object.fromEntries(state.cats.map((c, i) => [c.id, i]));
@@ -364,22 +443,7 @@ function render(){
     ui.cat === 'all' ? ((b.prio - a.prio) || ((catPos[a.cat] ?? 999) - (catPos[b.cat] ?? 999)) || byOrder(a, b)) : byOrder(a, b)));
   const canDrag = ui.cat !== 'all' && !q && ui.status !== 'done';
 
-  $('#list').innerHTML = list.length ? list.map(t => `
-    <div class="task ${t.done?'done':''}" data-id="${t.id}" ${!t.done && canDrag ? 'data-open' : ''}>
-      <button class="check" data-toggle="${t.id}" aria-label="abhaken">${t.done?'✓':''}</button>
-      <div class="body" data-edit="${t.id}">
-        <div class="t">${esc(t.title)}</div>
-        <div class="meta">
-          ${t.prio ? '<span class="tag prio">Wichtig</span>' : ''}
-          ${ui.cat === 'all' ? `<span class="tag">${esc(catName(t.cat))}</span>` : ''}
-          ${t.room ? `<span class="tag">📍 ${esc(t.room)}</span>` : ''}
-          ${t.who === 'firma' ? '<span class="tag firm">🔧 Handwerker</span>' : ''}
-          ${t.done && t.doneAt ? `<span class="tag">✓ ${new Date(t.doneAt).toLocaleDateString('de-DE')}</span>` : ''}
-        </div>
-        ${t.notes ? `<div class="notes">${esc(t.notes)}</div>` : ''}
-      </div>
-      ${!t.done && canDrag ? `<span class="grip" data-grip="${t.id}" aria-label="ziehen zum Sortieren">⋮⋮</span>` : ''}
-    </div>`).join('')
+  $('#list').innerHTML = list.length ? list.map(t => taskHtml(t, ui.cat === 'all', canDrag)).join('')
     : `<div class="empty">${ui.status==='open' && !q ? 'Nichts offen hier 🎉' : 'Keine Aufgaben gefunden'}</div>`;
 
   // Räume für Vorschläge
@@ -425,20 +489,22 @@ function replaceState(next){
 const iso = ms => ms ? new Date(ms).toISOString() : null;
 const rowG = c => ({ id: c.id, household_id: hid, name: c.name, position: state.cats.indexOf(c), updated_at: new Date().toISOString() });
 const rowA = t => ({ id: t.id, household_id: hid, gewerk_id: t.cat || null, title: t.title, room: t.room || '',
-  who: t.who === 'firma' ? 'firma' : 'selbst', prio: t.prio ? 1 : 0, position: t.pos || 0, notes: t.notes || '', done: !!t.done,
+  who: t.who === 'firma' ? 'firma' : 'selbst', prio: t.prio ? 1 : 0, position: t.pos || 0, next_pos: t.npos || 0,
+  due: t.due || null, waiting: t.waiting || '', notes: t.notes || '', done: !!t.done,
   done_at: t.done ? iso(t.doneAt || Date.now()) : null, created_at: iso(t.createdAt || Date.now()), updated_at: new Date().toISOString() });
 const fromRows = (g, a) => ({
   version: 1,
   cats: g.slice().sort((x,y) => x.position - y.position).map(r => ({ id: r.id, name: r.name })),
-  tasks: a.map(r => ({ id: r.id, title: r.title, cat: r.gewerk_id, room: r.room || '', who: r.who, prio: r.prio, pos: r.position || 0,
+  tasks: a.map(r => ({ id: r.id, title: r.title, cat: r.gewerk_id, room: r.room || '', who: r.who, prio: r.prio, pos: r.position || 0, npos: r.next_pos || 0,
+    due: r.due || '', waiting: r.waiting || '',
     notes: r.notes || '', done: r.done, createdAt: Date.parse(r.created_at), doneAt: r.done_at ? Date.parse(r.done_at) : null }))
 });
 function chk(r){ if (r.error) throw r.error; return r.data; }
 
 function errText(e){
   const m = String(e?.message || e || '');
-  if (/position/.test(m) && /(column|schema cache)/i.test(m))
-    return 'In Supabase fehlt noch die Spalte für die Reihenfolge: den Nachtrag aus schema.sql im SQL Editor ausführen.';
+  if (/(position|next_pos|waiting|'due'|"due")/.test(m) && /(column|schema cache)/i.test(m))
+    return 'In Supabase fehlen noch Spalten: den neuesten Nachtrag aus schema.sql im SQL Editor ausführen.';
   if (/bau_(gewerke|aufgaben)/.test(m) && /(does not exist|could not find|schema cache)/i.test(m))
     return 'Die Tabellen fehlen noch in Supabase: schema.sql im SQL Editor ausführen.';
   if (/invalid login credentials/i.test(m)) return 'E-Mail oder Passwort falsch.';
@@ -690,22 +756,23 @@ document.addEventListener('click', e => {
   const ed = e.target.closest('[data-edit]');
   if (ed) openTask(ed.dataset.edit);
 });
-/* Sortieren per Ziehen am Griff ⋮⋮ (nur innerhalb eines Gewerks, nur offene Aufgaben) */
+/* Sortieren per Ziehen am Griff ⋮⋮. Zwei Listen: im Gewerk (Feld pos) und „Als Nächstes“ (Feld npos). */
 let drag = null;
-$('#list').addEventListener('pointerdown', e => {
+document.addEventListener('pointerdown', e => {
   const g = e.target.closest('[data-grip]'); if (!g) return;
+  const box = g.closest('[data-sort]'); if (!box) return;
   e.preventDefault();
-  const items = [...$('#list').querySelectorAll('.task[data-open]')];
+  const items = [...box.querySelectorAll('.task[data-open]')];
   const el = g.closest('.task');
   const rects = items.map(i => i.getBoundingClientRect());
   const gap = items.length > 1 ? rects[1].top - rects[0].bottom : 8;
   const idx = items.indexOf(el);
-  drag = { el, items, rects, gap, idx, to: idx, y0: e.clientY, sy0: window.scrollY, pid: e.pointerId };
+  drag = { el, items, rects, gap, idx, to: idx, y0: e.clientY, sy0: window.scrollY, pid: e.pointerId, field: box.dataset.sort };
   try { g.setPointerCapture(e.pointerId); } catch(_){}
   el.classList.add('dragging');
   if (navigator.vibrate) navigator.vibrate(10);
 });
-$('#list').addEventListener('pointermove', e => {
+document.addEventListener('pointermove', e => {
   if (!drag || e.pointerId !== drag.pid) return;
   const { el, items, rects, gap, idx } = drag;
   const dy = e.clientY - drag.y0 + (window.scrollY - drag.sy0);
@@ -724,16 +791,19 @@ $('#list').addEventListener('pointermove', e => {
 });
 function endDrag(e){
   if (!drag || e.pointerId !== drag.pid) return;
-  const { items, idx, to } = drag; drag = null;
+  const { items, idx, to, field } = drag; drag = null;
   items.forEach(it => { it.style.transform = ''; it.classList.remove('dragging'); });
   if (idx === to) return;
-  const ids = items.map(i => i.dataset.id);
+  let ids = items.map(i => i.dataset.id);
   ids.splice(to, 0, ids.splice(idx, 1)[0]);
-  ids.forEach((id, i) => { const t = state.tasks.find(x => x.id === id); if (t && t.pos !== i) { t.pos = i; touchTask(id); } });
+  // „Als Nächstes“ zeigt evtl. nur die ersten 5: die übrigen behalten ihre Reihenfolge dahinter
+  if (field === 'npos') ids = ids.concat(nextTasks().map(t => t.id).filter(id => !ids.includes(id)));
+  ids.forEach((id, i) => { const t = state.tasks.find(x => x.id === id); if (t && t[field] !== i) { t[field] = i; touchTask(id); } });
   save(); render();
 }
-$('#list').addEventListener('pointerup', endDrag);
-$('#list').addEventListener('pointercancel', endDrag);
+document.addEventListener('pointerup', endDrag);
+document.addEventListener('pointercancel', endDrag);
+$('#nextMore').onclick = () => { ui.nextAll = !ui.nextAll; render(); };
 
 /* Navigation: Kachel öffnet ein Gewerk. Zurück zur Übersicht über das Haus im Titel, den Knopf
    „‹ Übersicht“, die Zurück-Geste am iPhone oder die Zurück-Taste (über den Browser-Verlauf). */
@@ -776,6 +846,8 @@ function openTask(id){
   $('#fTitle').value = t?.title || '';
   $('#fCat').value = t?.cat || (ui.cat !== 'all' ? ui.cat : state.cats[0]?.id);
   $('#fRoom').value = t?.room || '';
+  $('#fDue').value = t?.due || '';
+  $('#fWait').value = t?.waiting || '';
   $('#fNotes').value = t?.notes || '';
   ui.who = t?.who || 'selbst'; ui.prio = t?.prio || 0;
   setSeg('#fWho', ui.who); setSeg('#fPrio', ui.prio);
@@ -788,8 +860,10 @@ $('#fCancel').onclick = closeSheets;
 $('#fSave').onclick = () => {
   const title = $('#fTitle').value.trim();
   if (!title) { $('#fTitle').focus(); return; }
-  const data = { title, cat: $('#fCat').value || null, room: $('#fRoom').value.trim(), who: ui.who, prio: ui.prio, notes: $('#fNotes').value.trim() };
+  const data = { title, cat: $('#fCat').value || null, room: $('#fRoom').value.trim(), who: ui.who, prio: ui.prio,
+    due: $('#fDue').value || '', waiting: $('#fWait').value.trim(), notes: $('#fNotes').value.trim() };
   const t = ui.editId && state.tasks.find(x => x.id === ui.editId);
+  if (data.prio && !(t && t.prio)) data.npos = nextNpos(); // neu wichtig: ans Ende von „Als Nächstes“
   if (t) { if (t.cat !== data.cat) data.pos = nextPos(data.cat); Object.assign(t, data); touchTask(t.id); }
   else { const n = { id: uid(), ...data, pos: nextPos(data.cat), done:false, createdAt: Date.now(), doneAt:null }; state.tasks.push(n); touchTask(n.id); }
   save(); closeSheets(); render();

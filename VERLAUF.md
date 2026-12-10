@@ -52,9 +52,18 @@ Aufgaben hinzufügen, abhaken, nach Gewerken sortieren, den Fortschritt sehen un
   Im Gewerk oben „‹ Übersicht“ + Name des Gewerks, der Fortschritt gilt dann für dieses Gewerk.
   Zurück geht über das Haus, den Knopf, die Zurück-Geste am iPhone oder die Zurück-Taste (Browser-Verlauf).
 
+- 10.12.2026: **1.0.2 – Als Nächstes, Wartet auf, Fristen.** Wunsch: in der Übersicht sehen, was als
+  Nächstes dran ist, und diese Liste nach Priorität verschieben können. Dazu „wartet auf …“ und Fristen
+  mit Rot bei Überfälligem. (Fotos und Kosten ausdrücklich nicht, Kosten macht Christian im Haushaltsbuch.)
+  Umsetzung:
+  - Karte „⭐ Als Nächstes“ oben in der Übersicht. Sie enthält alle offenen „Wichtig“-Aufgaben über alle Gewerke,
+    mit eigener Reihenfolge per Ziehen (Feld `npos`, DB `next_pos`). Sie zeigt 5, „Alle N anzeigen“ klappt
+    den Rest auf. Neu als wichtig markierte Aufgaben kommen ans Ende.
+  - Formular: „Frist“ (Datum, DB `due`) und „Wartet auf“ (Text mit Vorschlägen, DB `waiting`).
+  - Liste: „📅 Fr., 12.12.“, „📅 heute fällig“ (orange), „⏰ überfällig“ (rot, Karte mit rotem Rand), „⏳ wartet: …“ (blau).
+  - Kachel: roter Rahmen + „⏰ N überfällig“, wenn im Gewerk etwas überfällig ist.
+
 ## Offen / Ideen
 
-- Gewerke evtl. später mit den Kosten im Haushaltsbuch (`ausbau_gewerke`) verknüpfen
-- Fotos zu Aufgaben (z. B. Leitungen vor dem Verputzen)
-- Kosten / Budget je Aufgabe und Gewerk
-- Reihenfolge und Abhängigkeiten („erst Estrich, dann Parkett“), Termine
+- Abhängigkeiten („erst Estrich, dann Parkett“)
+- Nicht gewünscht (10.12.2026): Fotos zu Aufgaben, Kosten im Bauablaufplan (läuft im Haushaltsbuch)

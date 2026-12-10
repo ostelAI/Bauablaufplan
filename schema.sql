@@ -68,3 +68,9 @@ end $$;
 -- ================================ Nachtrag: Reihenfolge (10.12.2026) ======
 -- Eigene Reihenfolge der Aufgaben innerhalb eines Gewerks (per Ziehen in der App).
 alter table public.bau_aufgaben add column if not exists position integer not null default 0;
+
+-- ================================ Nachtrag: 1.0.2 (10.12.2026) ============
+-- Frist, „Wartet auf …“ und die eigene Reihenfolge der Karte „Als Nächstes“.
+alter table public.bau_aufgaben add column if not exists due      date;
+alter table public.bau_aufgaben add column if not exists waiting  text not null default '';
+alter table public.bau_aufgaben add column if not exists next_pos integer not null default 0;

@@ -47,6 +47,9 @@ Aufgaben werden nach **Gewerken** sortiert, abgehakt, und der Fortschritt wird a
     who,        // 'selbst' | 'firma' (Handwerker)
     prio,       // 0 = normal, 1 = wichtig (nur Markierung; im Gewerk zählt pos)
     pos,        // Reihenfolge im Gewerk (per Ziehen), DB-Spalte position
+    npos,       // Reihenfolge in „Als Nächstes“ (wichtige Aufgaben, alle Gewerke), DB next_pos
+    due,        // Frist 'YYYY-MM-DD' oder '' (DB date/null)
+    waiting,    // „Wartet auf …“, freier Text oder ''
     notes,      // freier Text
     done,       // bool
     createdAt,  // ms-Zeitstempel
