@@ -44,6 +44,19 @@ h1{font-size:26px;margin:0}
 .cat .c{color:var(--muted);font-size:13px;margin-top:2px}
 .cat .bar{height:6px;margin-top:8px}
 .cat.done .bar>i{background:var(--ok)}
+/* Wichtige offene Aufgaben im Gewerk: schwebendes Ausrufezeichen */
+.cat{position:relative}
+.cat.imp{border:2px solid var(--accent);background:linear-gradient(var(--accent-soft),var(--card) 70%)}
+.cat.imp .n{padding-right:30px}
+.alarm{position:absolute;top:-12px;right:-8px;width:34px;height:34px;border-radius:50%;background:var(--accent);color:#fff;
+  font-weight:900;font-size:22px;line-height:34px;text-align:center;box-shadow:0 4px 14px rgba(217,130,43,.55);
+  animation:schweben 1.6s ease-in-out infinite}
+.alarm::after{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid var(--accent);animation:welle 1.6s ease-out infinite}
+.impline{font-size:12px;font-weight:700;color:var(--accent);margin-top:4px}
+.chipalarm{display:inline-block;width:18px;height:18px;line-height:18px;border-radius:50%;background:var(--accent);color:#fff;font-size:12px;text-align:center;margin-right:6px}
+@keyframes schweben{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@keyframes welle{0%{transform:scale(1);opacity:.8}100%{transform:scale(1.8);opacity:0}}
+@media (prefers-reduced-motion:reduce){.alarm,.alarm::after{animation:none}}
 .tools{display:flex;gap:8px;margin-bottom:10px}
 .tools input,.tools select{flex:1;min-width:0;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--text);font-size:15px}
 .tools select{flex:0 0 auto}
@@ -305,19 +318,22 @@ function render(){
   if (ui.cat !== 'all' && !state.cats.some(c => c.id === ui.cat)) ui.cat = 'all';
 
   // Chips
-  const chip = (id, label, count) => `<button class="chip ${ui.cat===id?'on':''}" data-cat="${id}">${esc(label)}<small>${count}</small></button>`;
+  const chip = (id, label, count, imp) => `<button class="chip ${ui.cat===id?'on':''}" data-cat="${id}">${imp ? '<b class="chipalarm">!</b>' : ''}${esc(label)}<small>${count}</small></button>`;
   const open = state.tasks.filter(t => !t.done);
   $('#chips').innerHTML = chip('all','Alle', open.length) +
-    state.cats.map(c => chip(c.id, c.name, open.filter(t => t.cat === c.id).length)).join('');
+    state.cats.map(c => chip(c.id, c.name, open.filter(t => t.cat === c.id).length, open.some(t => t.cat === c.id && t.prio))).join('');
 
   // Gewerk-Kacheln (nur in "Alle")
   if (ui.cat === 'all') {
     $('#catGrid').style.display = '';
     $('#catGrid').innerHTML = state.cats.map(c => {
       const s = stats(state.tasks.filter(t => t.cat === c.id));
-      return `<div class="cat ${s.n && s.d===s.n?'done':''}" data-cat="${c.id}">
+      const imp = open.filter(t => t.cat === c.id && t.prio).length;
+      return `<div class="cat ${s.n && s.d===s.n?'done':''} ${imp?'imp':''}" data-cat="${c.id}">
+        ${imp ? `<span class="alarm" title="${imp} wichtige Aufgabe(n) offen">!</span>` : ''}
         <div class="n">${esc(c.name)}</div>
         <div class="c">${s.n ? `${s.d}/${s.n} · ${s.p} %` : 'noch leer'}</div>
+        ${imp ? `<div class="impline">⚠ ${imp === 1 ? '1 wichtige Aufgabe offen' : imp + ' wichtige Aufgaben offen'}</div>` : ''}
         <div class="bar"><i style="width:${s.p}%"></i></div></div>`;
     }).join('');
   } else $('#catGrid').style.display = 'none';

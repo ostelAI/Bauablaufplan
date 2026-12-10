@@ -35,6 +35,12 @@ Aufgaben hinzufügen, abhaken, nach Gewerken sortieren, den Fortschritt sehen un
 - 10.12.2026: **App-Icon**: oranges Haus mit Haken und Fortschrittsbalken auf dunklem Grund
   (`icons/`, `manifest.json`), für den Home-Bildschirm und als Favicon.
 
+- 10.12.2026: **Wichtiges fällt in der Hauptansicht auf.** Wunsch: Hat ein Gewerk eine wichtige offene
+  Aufgabe, soll man das in der Übersicht sofort sehen, mit einem großen, schwebenden Ausrufezeichen.
+  Umsetzung: Die Kachel bekommt einen orangen Rahmen, oben rechts ein pulsierendes „!“ und die Zeile
+  „⚠ 1 wichtige Aufgabe offen“. In der Gewerk-Leiste oben steht ein kleines „!“. Ist die Aufgabe
+  erledigt, verschwindet alles wieder.
+
 ## Offen / Ideen
 
 - Gewerke evtl. später mit den Kosten im Haushaltsbuch (`ausbau_gewerke`) verknüpfen
