@@ -74,3 +74,32 @@ alter table public.bau_aufgaben add column if not exists position integer not nu
 alter table public.bau_aufgaben add column if not exists due      date;
 alter table public.bau_aufgaben add column if not exists waiting  text not null default '';
 alter table public.bau_aufgaben add column if not exists next_pos integer not null default 0;
+
+-- ================================ Nachtrag: 1.0.5 (16.12.2026) ============
+-- Reiter „Notizen“: schnelle Merk- und Einkaufsliste (z. B. Schrauben, Holzfaserplatten).
+create table if not exists public.bau_notizen (
+  id           uuid primary key,
+  household_id uuid not null references public.households(id) on delete cascade,
+  text         text not null default '',
+  done         boolean not null default false,
+  done_at      timestamptz,
+  created_at   timestamptz not null default now(),
+  updated_at   timestamptz not null default now(),
+  created_by   uuid default auth.uid()
+);
+create index if not exists bau_notizen_hh_idx on public.bau_notizen (household_id);
+
+alter table public.bau_notizen enable row level security;
+drop policy if exists bau_notizen_all on public.bau_notizen;
+create policy bau_notizen_all on public.bau_notizen
+  for all to authenticated using (public.is_member(household_id)) with check (public.is_member(household_id));
+
+do $$
+begin
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'bau_notizen'
+  ) then
+    alter publication supabase_realtime add table public.bau_notizen;
+  end if;
+end $$;

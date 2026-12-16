@@ -157,6 +157,20 @@ label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
 .banner button{flex:0 0 auto;border:0;border-radius:10px;background:var(--accent);color:#fff;font-weight:600;padding:9px 12px;font-size:14px;cursor:pointer}
 .msg{font-size:13px;margin-top:8px;color:var(--muted)}
 .msg.err{color:var(--danger)}
+/* Reiter unten: Aufgaben / Notizen */
+body{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
+.fab{bottom:calc(84px + env(safe-area-inset-bottom))}
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;background:var(--card);border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
+.tabbar button{flex:1;border:0;background:none;color:var(--muted);font-size:13px;padding:6px 4px;border-radius:10px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:48px}
+.tabbar button b{font-size:20px;font-weight:400;line-height:1.1;position:relative}
+.tabbar button.on{color:var(--accent);font-weight:600}
+.badge{position:absolute;top:-4px;left:18px;background:var(--accent);color:#fff;font-size:11px;font-weight:700;border-radius:99px;padding:0 6px;line-height:17px}
+.addnote{display:flex;gap:8px;margin:10px 0 8px}
+.addnote input{flex:1;min-width:0;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--text);font-size:16px}
+.addnote button{flex:0 0 auto;border:0;border-radius:12px;background:var(--accent);color:#fff;font-size:16px;font-weight:600;padding:0 18px;cursor:pointer}
+.note .t{white-space:pre-wrap}
+.sechead{display:flex;justify-content:space-between;align-items:center}
+.sechead .linkbtn{width:auto;margin:0;padding:8px 2px}
 </style>
 </head>
 <body>
@@ -168,7 +182,7 @@ label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
   </div>
 </header>
 
-<div class="wrap">
+<div class="wrap" id="viewTasks">
   <div class="banner" id="loginBanner" hidden>
     <div>Gerade nur auf diesem Gerät gespeichert. Melde dich mit deinem Haushaltsbuch-Login an, dann sind Rechner und iPhone immer gleich.</div>
     <button type="button" id="bannerLogin">Anmelden</button>
@@ -204,7 +218,38 @@ label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
   <div class="list" id="list" data-sort="pos"></div>
 </div>
 
+<!-- Notizen: schnelle Merk- und Einkaufsliste -->
+<div class="wrap" id="viewNotes" hidden>
+  <h2 style="margin:8px 2px 0;font-size:22px">📝 Notizen</h2>
+  <p class="small" style="margin:4px 2px 0">Schnell aufschreiben, was du dir nicht merken kannst: Material, Einkauf, Ideen. Abhaken, wenn's erledigt oder gekauft ist.</p>
+  <form class="addnote" id="noteForm">
+    <input id="noteInput" placeholder="z. B. Schrauben 5×60, Holzfaserplatten" enterkeyhint="done" autocomplete="off">
+    <button type="submit">Merken</button>
+  </form>
+  <div class="tools"><input id="noteSearch" type="search" placeholder="Notizen durchsuchen …"></div>
+  <div class="section">Offen</div>
+  <div class="list" id="noteOpen"></div>
+  <div class="sechead" id="noteDoneHead"><div class="section">Erledigt</div><button type="button" class="linkbtn" id="noteClear">Erledigte löschen</button></div>
+  <div class="list" id="noteDone"></div>
+</div>
+
 <button class="fab" id="fab" aria-label="Aufgabe hinzufügen">+</button>
+
+<nav class="tabbar">
+  <button type="button" id="tabTasks" class="on"><b>✅</b>Aufgaben</button>
+  <button type="button" id="tabNotes"><b>📝<span class="badge" id="noteBadge" hidden></span></b>Notizen</button>
+</nav>
+
+<!-- Notiz bearbeiten -->
+<div class="sheet" id="noteSheet">
+  <h2>Notiz bearbeiten</h2>
+  <textarea id="nText"></textarea>
+  <div class="btns">
+    <button class="btn danger" id="nDelete">Löschen</button>
+    <button class="btn" id="nToTask">→ Aufgabe</button>
+    <button class="btn primary" id="nSave">Speichern</button>
+  </div>
+</div>
 
 <div class="backdrop" id="backdrop"></div>
 
@@ -269,7 +314,7 @@ label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 // Bei jeder Änderung hochzählen – und version.json auf denselben Wert setzen!
-const APP_VERSION = '1.0.4';
+const APP_VERSION = '1.0.5';
 const KEY = 'hausausbau-v1'; // Schlüssel bewusst unverändert, damit vorhandene Daten bleiben
 
 // Supabase: dasselbe Projekt wie Haushaltsbuch und Familienplaner (gleicher Login, gleicher Haushalt).
@@ -280,6 +325,7 @@ const LS_PENDING = 'bauablaufplan.pending';   // Änderungen, die noch nicht in 
 const LS_SYNCED  = 'bauablaufplan.synced';    // Haushalt, mit dem dieses Gerät schon abgeglichen ist
 const LS_BACKUP  = 'bauablaufplan.vor-sync';  // lokaler Stand, bevor er durch die Cloud ersetzt wurde
 const LS_HH      = 'haushaltsbuch.household'; // gleiche Haushaltswahl wie im Haushaltsbuch
+const LS_TAB     = 'bauablaufplan.tab';       // zuletzt offener Reiter (Aufgaben/Notizen)
 
 const DEFAULT_CATS = [
   'Abriss & Rückbau','Elektrik','Heizung & Sanitär','Fußboden & Estrich',
@@ -328,7 +374,7 @@ function ask(text, onlyOk, yesLabel, noLabel){
 }
 
 let state = load();
-let ui = { cat: 'all', status: 'open', q: '', editId: null, who: 'selbst', prio: 0, sort: null };
+let ui = { cat: 'all', status: 'open', q: '', editId: null, who: 'selbst', prio: 0, sort: null, tab: 'tasks', nq: '', noteId: null };
 
 function seedState(withTasks){
   const cats = DEFAULT_CATS.map(name => ({ id: uid(), name }));
@@ -337,12 +383,13 @@ function seedState(withTasks){
   const tasks = withTasks ? SEED.map(([cat,title,room,who,prio], i) => ({
     id: uid(), title, cat: byName[cat], room, who, prio, notes:'', done:false, createdAt: now + i, doneAt:null
   })) : [];
-  return { version: 1, cats, tasks };
+  return { version: 1, cats, tasks, notes: [] };
 }
 function load(){
   let d = null;
   try { d = JSON.parse(lsGet(KEY)); } catch(e){}
   if (!(d && Array.isArray(d.tasks) && Array.isArray(d.cats))) d = seedState(true);
+  if (!Array.isArray(d.notes)) d.notes = [];   // Notizen gibt es seit 1.0.5
   fixIds(d);
   return d;
 }
@@ -358,6 +405,9 @@ function fixIds(d){
     if (!catIds.has(t.cat)) t.cat = null;
     if (!isUuid(t.id)) t.id = uid();
   });
+  if (!Array.isArray(d.notes)) d.notes = [];
+  d.notes = d.notes.filter(n => n && typeof n.text === 'string');
+  d.notes.forEach(n => { if (!isUuid(n.id)) n.id = uid(); n.done = !!n.done; n.createdAt = n.createdAt || Date.now(); n.doneAt = n.doneAt || null; });
   return map;
 }
 
@@ -427,7 +477,7 @@ function render(){
 
   const q = ui.q.trim().toLowerCase();
 
-  $('#fab').hidden = !!ui.sort; // im Sortiermodus würde „+“ den untersten Pfeil verdecken
+  $('#fab').hidden = !!ui.sort || ui.tab === 'notes'; // im Sortiermodus würde „+“ den untersten Pfeil verdecken
   // Sortiermodus-Knöpfe: „↕ Reihenfolge“ bzw. „Fertig“
   document.querySelectorAll('[data-sortmode]').forEach(b => {
     const on = ui.sort === b.dataset.sortmode;
@@ -488,6 +538,8 @@ function render(){
   $('#list').innerHTML = list.length ? list.map((t, i) => taskHtml(t, ui.cat === 'all', sortCat && 'pos', i === 0, i === list.length - 1)).join('')
     : `<div class="empty">${ui.status==='open' && !q ? 'Nichts offen hier 🎉' : 'Keine Aufgaben gefunden'}</div>`;
 
+  renderNotes();
+
   // Räume für Vorschläge
   const rooms = [...new Set(state.tasks.map(t => t.room).filter(Boolean))].sort();
   $('#roomList').innerHTML = rooms.map(r => `<option value="${esc(r)}">`).join('');
@@ -515,7 +567,9 @@ const touchTask = id => queue('a', 'up', id);
 const dropTask  = id => queue('a', 'del', id);
 const touchCat  = id => queue('g', 'up', id);
 const dropCat   = id => queue('g', 'del', id);
-function queueAll(){ state.cats.forEach(c => touchCat(c.id)); state.tasks.forEach(t => touchTask(t.id)); }
+const touchNote = id => queue('n', 'up', id);
+const dropNote  = id => queue('n', 'del', id);
+function queueAll(){ state.cats.forEach(c => touchCat(c.id)); state.tasks.forEach(t => touchTask(t.id)); state.notes.forEach(n => touchNote(n.id)); }
 // Kompletter Austausch (Backup laden, Alles löschen): Altes löschen, Neues hochladen.
 function replaceState(next){
   const old = state;
@@ -524,6 +578,7 @@ function replaceState(next){
   state = next;
   old.tasks.forEach(t => dropTask(t.id));
   old.cats.forEach(c => dropCat(c.id));
+  (old.notes || []).forEach(n => dropNote(n.id));
   queueAll();
   save();
 }
@@ -534,6 +589,18 @@ const rowA = t => ({ id: t.id, household_id: hid, gewerk_id: t.cat || null, titl
   who: t.who === 'firma' ? 'firma' : 'selbst', prio: Math.min(2, Math.max(0, +t.prio || 0)), position: t.pos || 0, next_pos: t.npos || 0,
   due: t.due || null, waiting: t.waiting || '', notes: t.notes || '', done: !!t.done,
   done_at: t.done ? iso(t.doneAt || Date.now()) : null, created_at: iso(t.createdAt || Date.now()), updated_at: new Date().toISOString() });
+const rowN = n => ({ id: n.id, household_id: hid, text: n.text, done: !!n.done,
+  done_at: n.done ? iso(n.doneAt || Date.now()) : null, created_at: iso(n.createdAt || Date.now()), updated_at: new Date().toISOString() });
+const notesFromRows = n => n.map(r => ({ id: r.id, text: r.text || '', done: !!r.done, createdAt: Date.parse(r.created_at), doneAt: r.done_at ? Date.parse(r.done_at) : null }));
+/* Notizen liegen in einer eigenen Tabelle (bau_notizen). Fehlt sie in Supabase noch (Nachtrag aus schema.sql
+   nicht ausgeführt), laufen Aufgaben trotzdem normal weiter und die Notizen bleiben solange nur auf dem Gerät. */
+let notesMissing = false;
+const isNotesMissing = e => /bau_notizen/.test(String(e?.message || e || '')) && /(does not exist|could not find|schema cache)/i.test(String(e?.message || e || ''));
+async function fetchNotes(){
+  const r = await sb.from('bau_notizen').select('*').eq('household_id', hid);
+  if (r.error) { if (isNotesMissing(r.error)) { notesMissing = true; return null; } throw r.error; }
+  notesMissing = false; return r.data;
+}
 const fromRows = (g, a) => ({
   version: 1,
   cats: g.slice().sort((x,y) => x.position - y.position).map(r => ({ id: r.id, name: r.name })),
@@ -547,6 +614,8 @@ function errText(e){
   const m = String(e?.message || e || '');
   if (/(position|next_pos|waiting|'due'|"due")/.test(m) && /(column|schema cache)/i.test(m))
     return 'In Supabase fehlen noch Spalten: den neuesten Nachtrag aus schema.sql im SQL Editor ausführen.';
+  if (/bau_notizen/.test(m) && /(does not exist|could not find|schema cache)/i.test(m))
+    return 'Für die Notizen fehlt noch die Tabelle in Supabase: den Nachtrag 1.0.5 aus schema.sql im SQL Editor ausführen.';
   if (/bau_(gewerke|aufgaben)/.test(m) && /(does not exist|could not find|schema cache)/i.test(m))
     return 'Die Tabellen fehlen noch in Supabase: schema.sql im SQL Editor ausführen.';
   if (/invalid login credentials/i.test(m)) return 'E-Mail oder Passwort falsch.';
@@ -591,6 +660,7 @@ function renderSyncBox(){
     <p class="small" style="margin:0">Angemeldet als <b>${esc(user.email)}</b><br>Status: ${esc(status)}${open ? ` · ${open} Änderung(en) offen` : ''}</p>
     ${sync.s === 'nohh' ? '<p class="msg err">Dein Login gehört noch zu keinem Haushalt. Leg im Haushaltsbuch einen an oder tritt einem bei.</p>' : ''}
     ${sync.err ? `<p class="msg err">${esc(sync.err)}</p>` : ''}
+    ${notesMissing ? '<p class="msg err">Notizen werden noch nicht abgeglichen (nur auf diesem Gerät): den Nachtrag 1.0.5 aus schema.sql im SQL Editor von Supabase ausführen.</p>' : ''}
     <div class="btns" style="margin-top:8px">
       <button class="btn" id="syncNow">Jetzt abgleichen</button>
       <button class="btn" id="signOutBtn">Abmelden</button>
@@ -616,7 +686,8 @@ async function signIn(){
 
 function disconnect(){
   if (channel && sb) sb.removeChannel(channel);
-  channel = null; user = null; hid = null; needFirst = false;
+  if (noteChannel && sb) sb.removeChannel(noteChannel);
+  channel = null; noteChannel = null; user = null; hid = null; needFirst = false;
   pending = {}; savePending(); lsSet(LS_SYNCED, null);
   setSync('local');
 }
@@ -644,12 +715,13 @@ async function firstSync(){
   if (lsGet(LS_SYNCED) === hid) { needFirst = false; return pull(); }
   needFirst = true;
   setSync('syncing');
-  let g, a;
+  let g, a, n;
   try {
-    [g, a] = await Promise.all([
+    [g, a, n] = await Promise.all([
       sb.from('bau_gewerke').select('*').eq('household_id', hid),
-      sb.from('bau_aufgaben').select('*').eq('household_id', hid)
-    ]).then(([x, y]) => [chk(x), chk(y)]);
+      sb.from('bau_aufgaben').select('*').eq('household_id', hid),
+      fetchNotes()
+    ]).then(([x, y, z]) => [chk(x), chk(y), z]);
   } catch(e) { setSync('error', e); return; }
 
   let takeCloud = g.length + a.length > 0;
@@ -660,8 +732,16 @@ async function firstSync(){
   try {
     if (takeCloud) {
       lsSet(LS_BACKUP, JSON.stringify(state));
-      state = fromRows(g, a); save();
+      const localNotes = state.notes || [];
+      state = fromRows(g, a);
+      // Notizen: Cloud-Stand, dazu lokale, die es in der Cloud noch nicht gibt (die werden hochgeladen)
+      const cloudNotes = n ? notesFromRows(n) : [];
+      const ids = new Set(cloudNotes.map(x => x.id));
+      state.notes = cloudNotes.concat(localNotes.filter(x => !ids.has(x.id)));
+      state.notes.filter(x => !ids.has(x.id)).forEach(x => touchNote(x.id));
+      save();
     } else {
+      if (n && n.length) chk(await sb.from('bau_notizen').delete().eq('household_id', hid));
       if (g.length + a.length) {
         chk(await sb.from('bau_aufgaben').delete().eq('household_id', hid));
         chk(await sb.from('bau_gewerke').delete().eq('household_id', hid));
@@ -682,20 +762,32 @@ async function flush(){
   const snap = { ...pending };
   const P = Object.values(snap);
   if (!P.length) { setSync('ok'); if (needPull) pull(); return true; }
+  if (notesMissing && P.every(p => p.t === 'n') && flush.lastTry && Date.now() - flush.lastTry < 30000) {
+    setSync('ok'); if (needPull) pull(); return true;   // nur Notizen offen, Tabelle fehlt: höchstens alle 30 s neu versuchen
+  }
+  flush.lastTry = Date.now();
   flushing = true; setSync('syncing');
   try {
     const sel = (t, op) => P.filter(p => p.t === t && p.op === op);
     const gUp = sel('g','up').map(p => state.cats.find(c => c.id === p.id)).filter(Boolean);
     const aUp = sel('a','up').map(p => state.tasks.find(t => t.id === p.id)).filter(Boolean);
     const aDel = sel('a','del').map(p => p.id), gDel = sel('g','del').map(p => p.id);
+    const nUp = sel('n','up').map(p => state.notes.find(x => x.id === p.id)).filter(Boolean), nDel = sel('n','del').map(p => p.id);
     if (gUp.length)  chk(await sb.from('bau_gewerke').upsert(gUp.map(rowG)));
     if (aUp.length)  chk(await sb.from('bau_aufgaben').upsert(aUp.map(rowA)));
     if (aDel.length) chk(await sb.from('bau_aufgaben').delete().in('id', aDel));
     if (gDel.length) chk(await sb.from('bau_gewerke').delete().in('id', gDel));
-    for (const k in snap) if (pending[k] === snap[k]) delete pending[k]; // während des Hochladens Geändertes bleibt offen
+    let notesOk = true;
+    try {
+      if (nUp.length)  chk(await sb.from('bau_notizen').upsert(nUp.map(rowN)));
+      if (nDel.length) chk(await sb.from('bau_notizen').delete().in('id', nDel));
+      if (nUp.length || nDel.length) notesMissing = false;
+    } catch(e) { if (!isNotesMissing(e)) throw e; notesMissing = true; notesOk = false; }
+    for (const k in snap) if (pending[k] === snap[k] && (notesOk || snap[k].t !== 'n')) delete pending[k]; // während des Hochladens Geändertes bleibt offen
     savePending();
     flushing = false;
-    if (Object.keys(pending).length) return flush();
+    // Notizen ohne Tabelle bleiben offen, bis der Nachtrag ausgeführt ist – deshalb hier nicht endlos wiederholen.
+    if (Object.keys(pending).some(k => notesOk || !k.startsWith('n:'))) return flush();
     setSync('ok');
     if (needPull) pull();
     return true;
@@ -708,24 +800,35 @@ async function pull(){
   if (!sb || !hid) return;
   if (needFirst) return firstSync();
   needPull = true;
-  if (Object.keys(pending).length) { await flush(); return; } // flush ruft pull danach selbst auf
+  // flush ruft pull danach selbst auf. Offene Notizen ohne Tabelle (Nachtrag fehlt) halten das Laden nicht auf.
+  if (Object.keys(pending).some(k => !(notesMissing && k.startsWith('n:')))) { await flush(); return; }
   try {
-    const [g, a] = await Promise.all([
+    const [g, a, n] = await Promise.all([
       sb.from('bau_gewerke').select('*').eq('household_id', hid),
-      sb.from('bau_aufgaben').select('*').eq('household_id', hid)
-    ]).then(([x, y]) => [chk(x), chk(y)]);
-    if (Object.keys(pending).length) { scheduleFlush(0); return; } // inzwischen lokal geändert: erst hochladen
+      sb.from('bau_aufgaben').select('*').eq('household_id', hid),
+      fetchNotes()
+    ]).then(([x, y, z]) => [chk(x), chk(y), z]);
+    const openKeys = Object.keys(pending);
+    if (openKeys.some(k => !(notesMissing && k.startsWith('n:')))) { scheduleFlush(0); return; } // inzwischen lokal geändert: erst hochladen
     needPull = false;
-    const dirty = state.dirty;
-    state = fromRows(g, a); state.dirty = dirty; save();
+    const dirty = state.dirty, localNotes = state.notes || [];
+    state = fromRows(g, a); state.dirty = dirty;
+    state.notes = n ? notesFromRows(n) : localNotes;   // ohne Tabelle: Notizen bleiben lokal
+    save();
     render(); refreshSettings();
     setSync('ok');
   } catch(e) { setSync('error', e); }
 }
 function schedulePull(ms){ clearTimeout(pullTimer); pullTimer = setTimeout(pull, ms ?? 300); }
 
+let noteChannel = null;
 function subscribe(){
   if (channel) sb.removeChannel(channel);
+  if (noteChannel) sb.removeChannel(noteChannel);
+  // Eigener Kanal für Notizen: Fehlt die Tabelle noch, stört das die Aufgaben nicht.
+  noteChannel = sb.channel('bau-notizen-' + hid)
+    .on('postgres_changes', { event:'*', schema:'public', table:'bau_notizen', filter: 'household_id=eq.' + hid }, () => schedulePull())
+    .subscribe();
   const filter = 'household_id=eq.' + hid;
   channel = sb.channel('bau-' + hid)
     .on('postgres_changes', { event:'*', schema:'public', table:'bau_gewerke',  filter }, () => schedulePull())
@@ -847,6 +950,7 @@ function openCat(id){
   showView(id);
 }
 function goHome(){
+  if (ui.tab === 'notes') { showTab('tasks'); return; }
   if (ui.cat === 'all') { if (ui.q) showView('all'); return; }
   if (history.state && history.state.cat) history.back(); else showView('all');
 }
@@ -938,7 +1042,7 @@ $('#addCat').onclick = () => {
 };
 $('#setClose').onclick = closeSheets;
 
-const backupJson = pretty => JSON.stringify({ version: state.version, cats: state.cats, tasks: state.tasks }, null, pretty ? 2 : 0);
+const backupJson = pretty => JSON.stringify({ version: state.version, cats: state.cats, tasks: state.tasks, notes: state.notes }, null, pretty ? 2 : 0);
 $('#exportBtn').onclick = () => {
   const blob = new Blob([backupJson(true)], { type: 'application/json' });
   const a = document.createElement('a');
@@ -958,15 +1062,105 @@ $('#importFile').onchange = async e => {
     const d = JSON.parse(await f.text());
     if (!Array.isArray(d.tasks) || !Array.isArray(d.cats)) throw 0;
     if (!await ask(`Backup mit ${d.tasks.length} Aufgaben laden? Aktuelle Daten werden ersetzt${hid ? ', auch in der Cloud' : ''}.`)) return;
-    replaceState({ version: 1, cats: d.cats, tasks: d.tasks }); ui.cat = 'all'; renderCatEdit(); render();
+    replaceState({ version: 1, cats: d.cats, tasks: d.tasks, notes: Array.isArray(d.notes) ? d.notes : [] }); ui.cat = 'all'; renderCatEdit(); render();
   } catch { ask('Datei ist kein gültiges Backup.', true); }
   e.target.value = '';
 };
 $('#resetBtn').onclick = async () => {
-  if (!await ask(`Wirklich ALLE Aufgaben und Gewerke löschen${hid ? ', auch in der Cloud' : ''}?`)) return;
+  if (!await ask(`Wirklich ALLE Aufgaben, Gewerke und Notizen löschen${hid ? ', auch in der Cloud' : ''}?`)) return;
   replaceState(seedState(false));
   ui.cat = 'all'; renderCatEdit(); render();
 };
+
+/* ============================== Notizen ==============================
+   Schnelle Merkliste (Material, Einkauf, Ideen). Neu oben, abhaken = erledigt/gekauft. */
+function renderNotes(){
+  const q = ui.nq.trim().toLowerCase();
+  const match = n => !q || n.text.toLowerCase().includes(q);
+  const item = n => `
+    <div class="task note ${n.done?'done':''}">
+      <button class="check" data-ntoggle="${n.id}" aria-label="abhaken">${n.done?'✓':''}</button>
+      <div class="body" data-nedit="${n.id}">
+        <div class="t">${esc(n.text)}</div>
+        <div class="meta"><span class="tag">${n.done && n.doneAt ? '✓ ' + new Date(n.doneAt).toLocaleDateString('de-DE') : new Date(n.createdAt).toLocaleDateString('de-DE')}</span></div>
+      </div>
+    </div>`;
+  const open = state.notes.filter(n => !n.done && match(n)).sort((a,b) => b.createdAt - a.createdAt);
+  const done = state.notes.filter(n => n.done && match(n)).sort((a,b) => (b.doneAt||0) - (a.doneAt||0));
+  $('#noteOpen').innerHTML = open.length ? open.map(item).join('')
+    : `<div class="empty">${q ? 'Nichts gefunden' : 'Nichts offen – alles im Kopf 👍'}</div>`;
+  $('#noteDone').innerHTML = done.map(item).join('');
+  $('#noteDoneHead').hidden = !done.length;
+  const cnt = state.notes.filter(n => !n.done).length;
+  $('#noteBadge').hidden = !cnt; $('#noteBadge').textContent = cnt;
+}
+function showTab(tab){
+  ui.tab = tab === 'notes' ? 'notes' : 'tasks';
+  const notes = ui.tab === 'notes';
+  $('#viewNotes').hidden = !notes;
+  $('#viewTasks').hidden = notes;
+  $('#tabNotes').classList.toggle('on', notes);
+  $('#tabTasks').classList.toggle('on', !notes);
+  if (notes) ui.sort = null;
+  lsSet(LS_TAB, ui.tab);
+  render(); window.scrollTo(0, 0);
+}
+$('#tabTasks').onclick = () => showTab('tasks');
+$('#tabNotes').onclick = () => showTab('notes');
+$('#noteForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const text = $('#noteInput').value.trim(); if (!text) return;
+  const n = { id: uid(), text, done: false, createdAt: Date.now(), doneAt: null };
+  state.notes.push(n); touchNote(n.id);
+  $('#noteInput').value = ''; save(); renderNotes(); $('#noteInput').focus();
+});
+$('#noteSearch').addEventListener('input', e => { ui.nq = e.target.value; renderNotes(); });
+document.addEventListener('click', e => {
+  const tg = e.target.closest('[data-ntoggle]');
+  if (tg) {
+    const n = state.notes.find(x => x.id === tg.dataset.ntoggle); if (!n) return;
+    n.done = !n.done; n.doneAt = n.done ? Date.now() : null;
+    if (navigator.vibrate) navigator.vibrate(15);
+    touchNote(n.id); save(); renderNotes(); return;
+  }
+  const ed = e.target.closest('[data-nedit]');
+  if (ed) {
+    const n = state.notes.find(x => x.id === ed.dataset.nedit); if (!n) return;
+    ui.noteId = n.id; $('#nText').value = n.text; openSheet('#noteSheet');
+  }
+});
+$('#nSave').onclick = () => {
+  const n = state.notes.find(x => x.id === ui.noteId); const text = $('#nText').value.trim();
+  if (!n) return closeSheets();
+  if (!text) { $('#nText').focus(); return; }
+  n.text = text; touchNote(n.id); save(); closeSheets(); renderNotes();
+};
+$('#nDelete').onclick = async () => {
+  if (!await ask('Notiz löschen?')) return;
+  state.notes = state.notes.filter(x => x.id !== ui.noteId); dropNote(ui.noteId);
+  save(); closeSheets(); renderNotes();
+};
+// Notiz als Aufgabe übernehmen (Gewerk „Einkauf & Material“, sonst das erste), Notiz gilt dann als erledigt.
+$('#nToTask').onclick = () => {
+  const n = state.notes.find(x => x.id === ui.noteId); const text = $('#nText').value.trim();
+  if (!n || !text) return;
+  const cat = (state.cats.find(c => c.name === 'Einkauf & Material') || state.cats[0])?.id || null;
+  const lines = text.split('\n');
+  const t = { id: uid(), title: lines[0].trim(), cat, room: '', who: 'selbst', prio: 0, due: '', waiting: '',
+    notes: lines.slice(1).join('\n').trim(), pos: nextPos(cat), done: false, createdAt: Date.now(), doneAt: null };
+  state.tasks.push(t); touchTask(t.id);
+  n.text = text; n.done = true; n.doneAt = Date.now(); touchNote(n.id);
+  save(); closeSheets(); render();
+  ask(`Als Aufgabe angelegt (Gewerk: ${catName(cat)}). Die Notiz ist abgehakt.`, true);
+};
+$('#noteClear').onclick = async () => {
+  const done = state.notes.filter(x => x.done);
+  if (!await ask(`${done.length} erledigte Notiz(en) löschen?`)) return;
+  done.forEach(x => dropNote(x.id));
+  state.notes = state.notes.filter(x => !x.done); save(); renderNotes();
+};
+if (lsGet(LS_TAB) === 'notes') { ui.tab = 'notes'; $('#viewNotes').hidden = false; $('#viewTasks').hidden = true;
+  $('#tabNotes').classList.add('on'); $('#tabTasks').classList.remove('on'); }
 
 boot();
 </script>

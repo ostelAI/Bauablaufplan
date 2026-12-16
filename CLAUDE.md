@@ -16,20 +16,23 @@ Aufgaben werden nach **Gewerken** sortiert, abgehakt, und der Fortschritt wird a
 
 - **Dasselbe Supabase-Projekt wie Haushaltsbuch und Familienplaner** (gleicher Login, gleicher
   Haushalt über `household_members` / `is_member`). Kein Firebase.
-- Eigene Tabellen `bau_gewerke` und `bau_aufgaben` (siehe `schema.sql`), bewusst getrennt von
+- Eigene Tabellen `bau_gewerke`, `bau_aufgaben` und `bau_notizen` (siehe `schema.sql`), bewusst getrennt von
   `ausbau_gewerke` im Haushaltsbuch.
 - Datenbankänderungen als Nachtrag ans Ende von `schema.sql` (idempotent) und Christian sagen,
   dass er sie im SQL Editor von Supabase ausführen muss.
 - Gleiche Domain wie das Haushaltsbuch (`ostelai.github.io`): Die Supabase-Sitzung und
   `haushaltsbuch.household` werden geteilt. Wer dort angemeldet ist, ist es hier auch, und Abmelden
   wirkt in beiden Apps.
-- Ablauf: Lokal liegt immer eine vollständige Kopie. Jede Änderung ruft `touchTask/dropTask/touchCat/dropCat`
+- Ablauf: Lokal liegt immer eine vollständige Kopie. Jede Änderung ruft `touchTask/dropTask/touchCat/dropCat/touchNote/dropNote`
   auf. Das legt einen Eintrag in `pending` an (`bauablaufplan.pending`), und `flush()` lädt ihn hoch.
   `pull()` holt den Cloud-Stand erst, wenn `pending` leer ist. Live-Updates kommen per Realtime,
   dazu wird beim Zurückkehren zur App und jede Minute nachgeladen.
 - Erster Abgleich eines Geräts (`firstSync`): Ist die Cloud leer, werden die lokalen Daten
   hochgeladen. Hat nur die Cloud Daten (oder ist der lokale Stand unverändert), gilt die Cloud.
   Haben beide eigene Daten, wird gefragt. Der ersetzte lokale Stand bleibt unter `bauablaufplan.vor-sync`.
+- Fehlt `bau_notizen` in Supabase noch, laufen Aufgaben normal weiter; Notizen bleiben dann lokal
+  (`notesMissing`) und werden hochgeladen, sobald die Tabelle da ist. Notizen haben einen eigenen
+  Realtime-Kanal, damit eine fehlende Tabelle den Aufgaben-Kanal nicht stört.
 - IDs sind UUIDs (`uid()`); alte Kurz-IDs wandelt `fixIds()` beim Laden um.
 - **Bei jeder neuen Änderung an Daten den passenden `touch…/drop…`-Aufruf nicht vergessen**, sonst
   bleibt sie nur lokal.
@@ -54,11 +57,13 @@ Aufgaben werden nach **Gewerken** sortiert, abgehakt, und der Fortschritt wird a
     done,       // bool
     createdAt,  // ms-Zeitstempel
     doneAt      // ms-Zeitstempel oder null
-  } ]
+  } ],
+  notes: [ { id, text, done, createdAt, doneAt } ]  // Reiter „Notizen“ (seit 1.0.5), DB bau_notizen
 }
 ```
 
-Das Backup (JSON-Export/-Import) ist genau dieses Objekt. Ältere Backups müssen ladbar bleiben.
+Das Backup (JSON-Export/-Import) ist genau dieses Objekt. Ältere Backups müssen ladbar bleiben
+(Backups ohne `notes` laden mit leerer Notizliste).
 
 ## Regeln
 

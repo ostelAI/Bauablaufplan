@@ -84,6 +84,18 @@ Aufgaben hinzufügen, abhaken, nach Gewerken sortieren, den Fortschritt sehen un
   nimmt sie in „Als Nächstes“ auf (ans Ende der Rangliste), ein zweiter nimmt sie heraus (Stufe → „Wichtig“).
   So muss man nicht mehr extra das Formular öffnen.
 
+- 16.12.2026: **1.0.5 – Reiter „Notizen“.** Wunsch: schnell aufschreiben können, was man sich gerade nicht
+  merken kann (z. B. „noch Schrauben“, „Holzfaserplatten“), damit die App es hat.
+  Umsetzung:
+  - Unten eine Leiste mit zwei Reitern: ✅ Aufgaben und 📝 Notizen (Zahl = offene Notizen). Der zuletzt
+    offene Reiter bleibt gemerkt (`bauablaufplan.tab`). Tipp aufs Haus im Titel führt zurück zu den Aufgaben.
+  - Notizen: Eingabefeld + „Merken“ (oder Enter), neueste oben, Abhaken = erledigt/gekauft, „Erledigte löschen“,
+    Suche. Antippen öffnet Bearbeiten mit Löschen und „→ Aufgabe“ (legt eine Aufgabe in „Einkauf & Material“
+    an und hakt die Notiz ab).
+  - Abgleich über neue Tabelle `bau_notizen` (Nachtrag 1.0.5 in `schema.sql`). **Muss Christian im SQL Editor
+    ausführen.** Bis dahin bleiben Notizen nur auf dem Gerät, Aufgaben laufen normal weiter.
+  - Backup enthält jetzt auch `notes`; „Alles löschen“ löscht auch die Notizen.
+
 ## Offen / Ideen
 
 - Abhängigkeiten („erst Estrich, dann Parkett“)
