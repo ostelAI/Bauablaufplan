@@ -24,8 +24,9 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);
   padding:env(safe-area-inset-top) 0 calc(90px + env(safe-area-inset-bottom))}
-header{padding:18px 16px 6px;display:flex;align-items:center;justify-content:space-between}
-h1{font-size:clamp(20px,6vw,26px);margin:0;white-space:nowrap;cursor:pointer;user-select:none;-webkit-user-select:none}
+header{padding:18px 16px 6px;display:flex;align-items:center;justify-content:space-between;gap:6px}
+header>div:first-child{min-width:0}
+h1{font-size:clamp(20px,6vw,26px);overflow:hidden;text-overflow:ellipsis;margin:0;white-space:nowrap;cursor:pointer;user-select:none;-webkit-user-select:none}
 .gwbar{display:flex;align-items:center;gap:10px;margin:8px 0 0}
 .gwbar[hidden]{display:none}
 .gwbar h2{margin:0;font-size:22px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -146,7 +147,8 @@ label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
 .dlg.show{display:grid}
 .dlg>div{background:var(--card);border-radius:16px;padding:18px;max-width:360px;width:100%}
 .dlg p{margin:0 0 6px}
-.hright{display:flex;align-items:center;gap:4px}
+.hright{display:flex;align-items:center;gap:4px;flex:0 0 auto}
+@media (max-width:400px){.syncpill{padding:5px 8px}.hright .iconbtn{padding:4px;font-size:20px}}
 .syncpill{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card);color:var(--muted);border-radius:99px;padding:5px 10px;font-size:13px;cursor:pointer;white-space:nowrap}
 .syncpill i{width:8px;height:8px;border-radius:50%;background:var(--muted)}
 .syncpill.ok i{background:var(--ok)}
@@ -157,7 +159,7 @@ label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
 .banner button{flex:0 0 auto;border:0;border-radius:10px;background:var(--accent);color:#fff;font-weight:600;padding:9px 12px;font-size:14px;cursor:pointer}
 .msg{font-size:13px;margin-top:8px;color:var(--muted)}
 .msg.err{color:var(--danger)}
-/* Reiter unten: Aufgaben / Notizen */
+/* Reiter unten: Aufgaben / Notizen / Einkauf */
 body{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
 .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
 .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;background:var(--card);border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
@@ -171,11 +173,27 @@ body{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
 .note .t{white-space:pre-wrap}
 .sechead{display:flex;justify-content:space-between;align-items:center}
 .sechead .linkbtn{width:auto;margin:0;padding:8px 2px}
+/* Was ist neu */
+.verrow{display:flex;align-items:center;gap:8px;margin-top:3px}
+.verrow .ver{margin-top:0}
+.newpill{border:1px solid var(--accent);background:var(--accent-soft);color:var(--accent);border-radius:99px;padding:3px 10px;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap}
+.newpill.blink{animation:blinken 1s ease-in-out infinite}
+@keyframes blinken{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(1.08)}}
+@media (prefers-reduced-motion:reduce){.newpill.blink{animation:none;background:var(--accent);color:#fff}}
+.news{position:fixed;inset:0;display:none;place-items:center;z-index:30;background:rgba(0,0,0,.55);padding:20px}
+.news.show{display:grid}
+.news>div{background:var(--card);border-radius:18px;padding:20px 18px;max-width:420px;width:100%;max-height:85vh;overflow-y:auto}
+.news h2{margin:0 0 4px;font-size:22px}
+.news h3{margin:16px 0 4px;font-size:15px}
+.news h3 .small{font-weight:400}
+.news ul{margin:4px 0 0;padding-left:20px}
+.news li{margin:4px 0;font-size:15px}
+.news .new{border-left:3px solid var(--accent);padding-left:10px}
 </style>
 </head>
 <body>
 <header>
-  <div><h1 id="home" role="button" tabindex="0" title="Zur Übersicht">🏠 Bauablaufplan</h1><div class="ver" id="ver"></div></div>
+  <div><h1 id="home" role="button" tabindex="0" title="Zur Übersicht">🏠 Bauablaufplan</h1><div class="verrow"><div class="ver" id="ver"></div><button class="newpill" id="newPill" type="button" aria-label="Was ist neu">✨ Neu</button></div></div>
   <div class="hright">
     <button class="syncpill" id="syncPill" type="button"><i></i><span>Nur lokal</span></button>
     <button class="iconbtn" id="btnSettings" aria-label="Einstellungen">⚙️</button>
@@ -218,18 +236,18 @@ body{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
   <div class="list" id="list" data-sort="pos"></div>
 </div>
 
-<!-- Notizen: schnelle Merk- und Einkaufsliste -->
+<!-- Notizen und Einkauf: zwei schnelle Listen, gleiche Ansicht (Text je nach Reiter) -->
 <div class="wrap" id="viewNotes" hidden>
-  <h2 style="margin:8px 2px 0;font-size:22px">📝 Notizen</h2>
-  <p class="small" style="margin:4px 2px 0">Schnell aufschreiben, was du dir nicht merken kannst: Material, Einkauf, Ideen. Abhaken, wenn's erledigt oder gekauft ist.</p>
+  <h2 style="margin:8px 2px 0;font-size:22px" id="noteTitle">📝 Notizen</h2>
+  <p class="small" style="margin:4px 2px 0" id="noteIntro"></p>
   <form class="addnote" id="noteForm">
-    <input id="noteInput" placeholder="z. B. Schrauben 5×60, Holzfaserplatten" enterkeyhint="done" autocomplete="off">
-    <button type="submit">Merken</button>
+    <input id="noteInput" enterkeyhint="done" autocomplete="off">
+    <button type="submit" id="noteAddBtn">Merken</button>
   </form>
-  <div class="tools"><input id="noteSearch" type="search" placeholder="Notizen durchsuchen …"></div>
-  <div class="section">Offen</div>
+  <div class="tools"><input id="noteSearch" type="search"></div>
+  <div class="section" id="noteOpenHead">Offen</div>
   <div class="list" id="noteOpen"></div>
-  <div class="sechead" id="noteDoneHead"><div class="section">Erledigt</div><button type="button" class="linkbtn" id="noteClear">Erledigte löschen</button></div>
+  <div class="sechead" id="noteDoneHead"><div class="section" id="noteDoneLabel">Erledigt</div><button type="button" class="linkbtn" id="noteClear">Erledigte löschen</button></div>
   <div class="list" id="noteDone"></div>
 </div>
 
@@ -238,12 +256,14 @@ body{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
 <nav class="tabbar">
   <button type="button" id="tabTasks" class="on"><b>✅</b>Aufgaben</button>
   <button type="button" id="tabNotes"><b>📝<span class="badge" id="noteBadge" hidden></span></b>Notizen</button>
+  <button type="button" id="tabShop"><b>🛒<span class="badge" id="shopBadge" hidden></span></b>Einkauf</button>
 </nav>
 
 <!-- Notiz bearbeiten -->
 <div class="sheet" id="noteSheet">
-  <h2>Notiz bearbeiten</h2>
+  <h2 id="nSheetTitle">Notiz bearbeiten</h2>
   <textarea id="nText"></textarea>
+  <button type="button" class="linkbtn" id="nMove"></button>
   <div class="btns">
     <button class="btn danger" id="nDelete">Löschen</button>
     <button class="btn" id="nToTask">→ Aufgabe</button>
@@ -309,12 +329,20 @@ body{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
   </div>
 </div>
 
+<!-- Was ist neu: erscheint nach jedem Update von selbst und muss bestätigt werden -->
+<div class="news" id="news" role="dialog" aria-modal="true" aria-labelledby="newsTitle"><div>
+  <h2 id="newsTitle">✨ Was ist neu?</h2>
+  <p class="small" style="margin:0" id="newsSub"></p>
+  <div id="newsList"></div>
+  <div class="btns"><button class="btn primary" id="newsOk">Gelesen ✓</button></div>
+</div></div>
+
 <div class="dlg" id="dlg"><div><p id="dlgText"></p><div class="btns"><button class="btn" id="dlgNo">Abbrechen</button><button class="btn primary" id="dlgYes">OK</button></div></div></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 // Bei jeder Änderung hochzählen – und version.json auf denselben Wert setzen!
-const APP_VERSION = '1.0.5';
+const APP_VERSION = '1.0.6';
 const KEY = 'hausausbau-v1'; // Schlüssel bewusst unverändert, damit vorhandene Daten bleiben
 
 // Supabase: dasselbe Projekt wie Haushaltsbuch und Familienplaner (gleicher Login, gleicher Haushalt).
@@ -325,7 +353,38 @@ const LS_PENDING = 'bauablaufplan.pending';   // Änderungen, die noch nicht in 
 const LS_SYNCED  = 'bauablaufplan.synced';    // Haushalt, mit dem dieses Gerät schon abgeglichen ist
 const LS_BACKUP  = 'bauablaufplan.vor-sync';  // lokaler Stand, bevor er durch die Cloud ersetzt wurde
 const LS_HH      = 'haushaltsbuch.household'; // gleiche Haushaltswahl wie im Haushaltsbuch
-const LS_TAB     = 'bauablaufplan.tab';       // zuletzt offener Reiter (Aufgaben/Notizen)
+const LS_TAB     = 'bauablaufplan.tab';       // zuletzt offener Reiter (Aufgaben/Notizen/Einkauf)
+const LS_SEEN    = 'bauablaufplan.gelesen';   // Version, deren „Was ist neu“ schon gelesen wurde
+
+/* „Was ist neu“: Bei jeder Version oben einen Eintrag ergänzen (kurz, in Alltagssprache).
+   Ist die App neuer als die zuletzt gelesene Version, erscheint das Fenster beim Öffnen von selbst. */
+const NEWS = [
+  { v: '1.0.6', d: '17.12.2026', items: [
+    'Neuer Reiter 🛒 Einkauf unten: Was noch besorgt werden muss, abhaken wenn gekauft.',
+    'Notizen und Einkauf lassen sich gegenseitig verschieben (Eintrag antippen → „Zum Einkauf“ bzw. „Zu den Notizen“).',
+    '✨ Neu oben: Hier steht nach jedem Update, was sich geändert hat.'] },
+  { v: '1.0.5', d: '16.12.2026', items: [
+    'Reiter 📝 Notizen: schnell aufschreiben, was man sich gerade nicht merken kann.',
+    'Eine Notiz kann mit „→ Aufgabe“ zur Aufgabe werden.'] },
+  { v: '1.0.4', d: '10.12.2026', items: [
+    '„Als Nächstes“ zeigt die Plätze 1–5 der Rangliste.',
+    'Stern ☆/★ an jeder Aufgabe nimmt sie in „Als Nächstes“ auf.'] },
+  { v: '1.0.3', d: '10.12.2026', items: [
+    'Reihenfolge ändern über „↕ Reihenfolge“ und Pfeile statt Ziehen.'] },
+];
+
+/* Die beiden schnellen Listen. Beide liegen in state.notes (Tabelle bau_notizen), unterschieden über „liste“. */
+const LISTS = {
+  notes: { liste: 'notiz', title: '📝 Notizen', one: 'Notiz',
+    intro: 'Schnell aufschreiben, was du dir nicht merken kannst: Ideen, Fragen, Erinnerungen. Abhaken, wenn es erledigt ist.',
+    ph: 'z. B. Elektriker wegen Zählerschrank fragen', add: 'Merken', search: 'Notizen durchsuchen …',
+    doneLabel: 'Erledigt', clear: 'Erledigte löschen', empty: 'Nichts offen – alles im Kopf 👍', move: '🛒 Zum Einkauf', to: 'shop' },
+  shop:  { liste: 'einkauf', title: '🛒 Einkauf', one: 'Eintrag',
+    intro: 'Was noch besorgt werden muss: Material, Werkzeug, Kleinkram. Abhaken, wenn es gekauft ist.',
+    ph: 'z. B. Schrauben 5×60, Holzfaserplatten', add: 'Dazu', search: 'Einkauf durchsuchen …',
+    doneLabel: 'Gekauft', clear: 'Gekaufte löschen', empty: 'Alles besorgt 👍', move: '📝 Zu den Notizen', to: 'notes' }
+};
+const listOf = n => n.liste === 'einkauf' ? 'shop' : 'notes';
 
 const DEFAULT_CATS = [
   'Abriss & Rückbau','Elektrik','Heizung & Sanitär','Fußboden & Estrich',
@@ -407,7 +466,7 @@ function fixIds(d){
   });
   if (!Array.isArray(d.notes)) d.notes = [];
   d.notes = d.notes.filter(n => n && typeof n.text === 'string');
-  d.notes.forEach(n => { if (!isUuid(n.id)) n.id = uid(); n.done = !!n.done; n.createdAt = n.createdAt || Date.now(); n.doneAt = n.doneAt || null; });
+  d.notes.forEach(n => { if (!isUuid(n.id)) n.id = uid(); n.liste = n.liste === 'einkauf' ? 'einkauf' : 'notiz'; n.done = !!n.done; n.createdAt = n.createdAt || Date.now(); n.doneAt = n.doneAt || null; });
   return map;
 }
 
@@ -477,7 +536,7 @@ function render(){
 
   const q = ui.q.trim().toLowerCase();
 
-  $('#fab').hidden = !!ui.sort || ui.tab === 'notes'; // im Sortiermodus würde „+“ den untersten Pfeil verdecken
+  $('#fab').hidden = !!ui.sort || ui.tab !== 'tasks'; // im Sortiermodus würde „+“ den untersten Pfeil verdecken
   // Sortiermodus-Knöpfe: „↕ Reihenfolge“ bzw. „Fertig“
   document.querySelectorAll('[data-sortmode]').forEach(b => {
     const on = ui.sort === b.dataset.sortmode;
@@ -589,9 +648,9 @@ const rowA = t => ({ id: t.id, household_id: hid, gewerk_id: t.cat || null, titl
   who: t.who === 'firma' ? 'firma' : 'selbst', prio: Math.min(2, Math.max(0, +t.prio || 0)), position: t.pos || 0, next_pos: t.npos || 0,
   due: t.due || null, waiting: t.waiting || '', notes: t.notes || '', done: !!t.done,
   done_at: t.done ? iso(t.doneAt || Date.now()) : null, created_at: iso(t.createdAt || Date.now()), updated_at: new Date().toISOString() });
-const rowN = n => ({ id: n.id, household_id: hid, text: n.text, done: !!n.done,
+const rowN = n => ({ id: n.id, household_id: hid, text: n.text, liste: n.liste === 'einkauf' ? 'einkauf' : 'notiz', done: !!n.done,
   done_at: n.done ? iso(n.doneAt || Date.now()) : null, created_at: iso(n.createdAt || Date.now()), updated_at: new Date().toISOString() });
-const notesFromRows = n => n.map(r => ({ id: r.id, text: r.text || '', done: !!r.done, createdAt: Date.parse(r.created_at), doneAt: r.done_at ? Date.parse(r.done_at) : null }));
+const notesFromRows = n => n.map(r => ({ id: r.id, text: r.text || '', liste: r.liste === 'einkauf' ? 'einkauf' : 'notiz', done: !!r.done, createdAt: Date.parse(r.created_at), doneAt: r.done_at ? Date.parse(r.done_at) : null }));
 /* Notizen liegen in einer eigenen Tabelle (bau_notizen). Fehlt sie in Supabase noch (Nachtrag aus schema.sql
    nicht ausgeführt), laufen Aufgaben trotzdem normal weiter und die Notizen bleiben solange nur auf dem Gerät. */
 let notesMissing = false;
@@ -599,6 +658,8 @@ const isNotesMissing = e => /bau_notizen/.test(String(e?.message || e || '')) &&
 async function fetchNotes(){
   const r = await sb.from('bau_notizen').select('*').eq('household_id', hid);
   if (r.error) { if (isNotesMissing(r.error)) { notesMissing = true; return null; } throw r.error; }
+  // Spalte „liste“ (Einkauf) fehlt noch: Notizen bleiben lokal, sonst würden Einkaufs-Einträge zu Notizen.
+  if (r.data.length && !('liste' in r.data[0])) { notesMissing = true; return null; }
   notesMissing = false; return r.data;
 }
 const fromRows = (g, a) => ({
@@ -615,7 +676,7 @@ function errText(e){
   if (/(position|next_pos|waiting|'due'|"due")/.test(m) && /(column|schema cache)/i.test(m))
     return 'In Supabase fehlen noch Spalten: den neuesten Nachtrag aus schema.sql im SQL Editor ausführen.';
   if (/bau_notizen/.test(m) && /(does not exist|could not find|schema cache)/i.test(m))
-    return 'Für die Notizen fehlt noch die Tabelle in Supabase: den Nachtrag 1.0.5 aus schema.sql im SQL Editor ausführen.';
+    return 'Für Notizen und Einkauf fehlt noch etwas in Supabase: die Nachträge 1.0.5 und 1.0.6 aus schema.sql im SQL Editor ausführen.';
   if (/bau_(gewerke|aufgaben)/.test(m) && /(does not exist|could not find|schema cache)/i.test(m))
     return 'Die Tabellen fehlen noch in Supabase: schema.sql im SQL Editor ausführen.';
   if (/invalid login credentials/i.test(m)) return 'E-Mail oder Passwort falsch.';
@@ -660,7 +721,7 @@ function renderSyncBox(){
     <p class="small" style="margin:0">Angemeldet als <b>${esc(user.email)}</b><br>Status: ${esc(status)}${open ? ` · ${open} Änderung(en) offen` : ''}</p>
     ${sync.s === 'nohh' ? '<p class="msg err">Dein Login gehört noch zu keinem Haushalt. Leg im Haushaltsbuch einen an oder tritt einem bei.</p>' : ''}
     ${sync.err ? `<p class="msg err">${esc(sync.err)}</p>` : ''}
-    ${notesMissing ? '<p class="msg err">Notizen werden noch nicht abgeglichen (nur auf diesem Gerät): den Nachtrag 1.0.5 aus schema.sql im SQL Editor von Supabase ausführen.</p>' : ''}
+    ${notesMissing ? '<p class="msg err">Notizen und Einkauf werden noch nicht abgeglichen (nur auf diesem Gerät): die Nachträge 1.0.5 und 1.0.6 aus schema.sql im SQL Editor von Supabase ausführen.</p>' : ''}
     <div class="btns" style="margin-top:8px">
       <button class="btn" id="syncNow">Jetzt abgleichen</button>
       <button class="btn" id="signOutBtn">Abmelden</button>
@@ -950,7 +1011,7 @@ function openCat(id){
   showView(id);
 }
 function goHome(){
-  if (ui.tab === 'notes') { showTab('tasks'); return; }
+  if (ui.tab !== 'tasks') { showTab('tasks'); return; }
   if (ui.cat === 'all') { if (ui.q) showView('all'); return; }
   if (history.state && history.state.cat) history.back(); else showView('all');
 }
@@ -1075,7 +1136,9 @@ $('#resetBtn').onclick = async () => {
 /* ============================== Notizen ==============================
    Schnelle Merkliste (Material, Einkauf, Ideen). Neu oben, abhaken = erledigt/gekauft. */
 function renderNotes(){
+  const L = LISTS[ui.tab] || LISTS.notes;
   const q = ui.nq.trim().toLowerCase();
+  const mine = state.notes.filter(n => listOf(n) === (LISTS[ui.tab] ? ui.tab : 'notes'));
   const match = n => !q || n.text.toLowerCase().includes(q);
   const item = n => `
     <div class="task note ${n.done?'done':''}">
@@ -1085,32 +1148,41 @@ function renderNotes(){
         <div class="meta"><span class="tag">${n.done && n.doneAt ? '✓ ' + new Date(n.doneAt).toLocaleDateString('de-DE') : new Date(n.createdAt).toLocaleDateString('de-DE')}</span></div>
       </div>
     </div>`;
-  const open = state.notes.filter(n => !n.done && match(n)).sort((a,b) => b.createdAt - a.createdAt);
-  const done = state.notes.filter(n => n.done && match(n)).sort((a,b) => (b.doneAt||0) - (a.doneAt||0));
+  const open = mine.filter(n => !n.done && match(n)).sort((a,b) => b.createdAt - a.createdAt);
+  const done = mine.filter(n => n.done && match(n)).sort((a,b) => (b.doneAt||0) - (a.doneAt||0));
+  $('#noteTitle').textContent = L.title; $('#noteIntro').textContent = L.intro;
+  $('#noteInput').placeholder = L.ph; $('#noteAddBtn').textContent = L.add; $('#noteSearch').placeholder = L.search;
+  $('#noteDoneLabel').textContent = L.doneLabel; $('#noteClear').textContent = L.clear;
   $('#noteOpen').innerHTML = open.length ? open.map(item).join('')
-    : `<div class="empty">${q ? 'Nichts gefunden' : 'Nichts offen – alles im Kopf 👍'}</div>`;
+    : `<div class="empty">${q ? 'Nichts gefunden' : L.empty}</div>`;
   $('#noteDone').innerHTML = done.map(item).join('');
   $('#noteDoneHead').hidden = !done.length;
-  const cnt = state.notes.filter(n => !n.done).length;
-  $('#noteBadge').hidden = !cnt; $('#noteBadge').textContent = cnt;
+  for (const [k, id] of [['notes', '#noteBadge'], ['shop', '#shopBadge']]) {
+    const cnt = state.notes.filter(n => !n.done && listOf(n) === k).length;
+    $(id).hidden = !cnt; $(id).textContent = cnt;
+  }
 }
 function showTab(tab){
-  ui.tab = tab === 'notes' ? 'notes' : 'tasks';
-  const notes = ui.tab === 'notes';
-  $('#viewNotes').hidden = !notes;
-  $('#viewTasks').hidden = notes;
-  $('#tabNotes').classList.toggle('on', notes);
-  $('#tabTasks').classList.toggle('on', !notes);
-  if (notes) ui.sort = null;
+  const prev = ui.tab;
+  ui.tab = LISTS[tab] ? tab : 'tasks';
+  const lst = ui.tab !== 'tasks';
+  $('#viewNotes').hidden = !lst;
+  $('#viewTasks').hidden = lst;
+  $('#tabTasks').classList.toggle('on', ui.tab === 'tasks');
+  $('#tabNotes').classList.toggle('on', ui.tab === 'notes');
+  $('#tabShop').classList.toggle('on', ui.tab === 'shop');
+  if (lst) ui.sort = null;
+  if (prev !== ui.tab) { ui.nq = ''; $('#noteSearch').value = ''; }
   lsSet(LS_TAB, ui.tab);
   render(); window.scrollTo(0, 0);
 }
 $('#tabTasks').onclick = () => showTab('tasks');
 $('#tabNotes').onclick = () => showTab('notes');
+$('#tabShop').onclick = () => showTab('shop');
 $('#noteForm').addEventListener('submit', e => {
   e.preventDefault();
   const text = $('#noteInput').value.trim(); if (!text) return;
-  const n = { id: uid(), text, done: false, createdAt: Date.now(), doneAt: null };
+  const n = { id: uid(), text, liste: (LISTS[ui.tab] || LISTS.notes).liste, done: false, createdAt: Date.now(), doneAt: null };
   state.notes.push(n); touchNote(n.id);
   $('#noteInput').value = ''; save(); renderNotes(); $('#noteInput').focus();
 });
@@ -1126,7 +1198,10 @@ document.addEventListener('click', e => {
   const ed = e.target.closest('[data-nedit]');
   if (ed) {
     const n = state.notes.find(x => x.id === ed.dataset.nedit); if (!n) return;
-    ui.noteId = n.id; $('#nText').value = n.text; openSheet('#noteSheet');
+    ui.noteId = n.id; $('#nText').value = n.text;
+    const L = LISTS[listOf(n)];
+    $('#nSheetTitle').textContent = L.one + ' bearbeiten'; $('#nMove').textContent = L.move;
+    openSheet('#noteSheet');
   }
 });
 $('#nSave').onclick = () => {
@@ -1135,8 +1210,17 @@ $('#nSave').onclick = () => {
   if (!text) { $('#nText').focus(); return; }
   n.text = text; touchNote(n.id); save(); closeSheets(); renderNotes();
 };
+// Zwischen Notizen und Einkauf verschieben (Text wird dabei mit übernommen)
+$('#nMove').onclick = () => {
+  const n = state.notes.find(x => x.id === ui.noteId); const text = $('#nText').value.trim();
+  if (!n || !text) return;
+  const to = LISTS[listOf(n)].to;
+  n.text = text; n.liste = LISTS[to].liste; touchNote(n.id); save(); closeSheets(); renderNotes();
+  ask(`Verschoben nach ${LISTS[to].title}.`, true);
+};
 $('#nDelete').onclick = async () => {
-  if (!await ask('Notiz löschen?')) return;
+  const n = state.notes.find(x => x.id === ui.noteId);
+  if (!await ask((n ? LISTS[listOf(n)].one : 'Notiz') + ' löschen?')) return;
   state.notes = state.notes.filter(x => x.id !== ui.noteId); dropNote(ui.noteId);
   save(); closeSheets(); renderNotes();
 };
@@ -1151,16 +1235,40 @@ $('#nToTask').onclick = () => {
   state.tasks.push(t); touchTask(t.id);
   n.text = text; n.done = true; n.doneAt = Date.now(); touchNote(n.id);
   save(); closeSheets(); render();
-  ask(`Als Aufgabe angelegt (Gewerk: ${catName(cat)}). Die Notiz ist abgehakt.`, true);
+  ask(`Als Aufgabe angelegt (Gewerk: ${catName(cat)}). ${listOf(n) === 'shop' ? 'Der Eintrag' : 'Die Notiz'} ist abgehakt.`, true);
 };
 $('#noteClear').onclick = async () => {
-  const done = state.notes.filter(x => x.done);
-  if (!await ask(`${done.length} erledigte Notiz(en) löschen?`)) return;
+  const k = LISTS[ui.tab] ? ui.tab : 'notes';
+  const done = state.notes.filter(x => x.done && listOf(x) === k);
+  if (!done.length) return;
+  if (!await ask(k === 'shop' ? `${done.length} gekaufte Einträge löschen?` : `${done.length} erledigte Notiz(en) löschen?`)) return;
   done.forEach(x => dropNote(x.id));
-  state.notes = state.notes.filter(x => !x.done); save(); renderNotes();
+  const gone = new Set(done.map(x => x.id));
+  state.notes = state.notes.filter(x => !gone.has(x.id)); save(); renderNotes();
 };
-if (lsGet(LS_TAB) === 'notes') { ui.tab = 'notes'; $('#viewNotes').hidden = false; $('#viewTasks').hidden = true;
-  $('#tabNotes').classList.add('on'); $('#tabTasks').classList.remove('on'); }
+{ const t = lsGet(LS_TAB); if (LISTS[t]) { ui.tab = t; $('#viewNotes').hidden = false; $('#viewTasks').hidden = true;
+  $('#tabTasks').classList.remove('on'); $('#tab' + (t === 'shop' ? 'Shop' : 'Notes')).classList.add('on'); } }
+
+/* ============================== Was ist neu ==============================
+   Nach einem Update öffnet sich das Fenster von selbst und bleibt, bis „Gelesen“ getippt wird.
+   Bis dahin blinkt oben „✨ Neu“. Antippen zeigt es jederzeit wieder. */
+const cmpVer = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number);
+  for (let i = 0; i < 3; i++) if ((x[i]||0) !== (y[i]||0)) return (x[i]||0) - (y[i]||0); return 0; };
+function showNews(){
+  const seen = lsGet(LS_SEEN);
+  const unread = e => !seen || cmpVer(e.v, seen) > 0;
+  $('#newsSub').textContent = seen && cmpVer(APP_VERSION, seen) > 0 ? `Seit deinem letzten Besuch (Version ${seen}) hat sich das geändert:` : `Du nutzt Version ${APP_VERSION}.`;
+  $('#newsList').innerHTML = NEWS.map((e, i) => `
+    <div class="${unread(e) && (seen || i === 0) ? 'new' : ''}"><h3>Version ${esc(e.v)} <span class="small">· ${esc(e.d)}</span></h3>
+      <ul>${e.items.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`).join('');
+  $('#news').classList.add('show');
+  $('#newsOk').focus();
+}
+function newsBlink(){ const s = lsGet(LS_SEEN); $('#newPill').classList.toggle('blink', !s || cmpVer(APP_VERSION, s) > 0); }
+$('#newPill').onclick = showNews;
+$('#newsOk').onclick = () => { lsSet(LS_SEEN, APP_VERSION); $('#news').classList.remove('show'); newsBlink(); };
+newsBlink();
+{ const s = lsGet(LS_SEEN); if (!s || cmpVer(APP_VERSION, s) > 0) showNews(); }
 
 boot();
 </script>

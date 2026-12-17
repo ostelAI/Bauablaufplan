@@ -103,3 +103,15 @@ begin
     alter publication supabase_realtime add table public.bau_notizen;
   end if;
 end $$;
+
+-- ================================ Nachtrag: 1.0.6 (17.12.2026) ============
+-- Reiter „Einkauf“: liegt in derselben Tabelle wie die Notizen, unterschieden über „liste“.
+alter table public.bau_notizen add column if not exists liste text not null default 'notiz';
+do $$
+begin
+  if not exists (select 1 from pg_constraint where conname = 'bau_notizen_liste_chk') then
+    alter table public.bau_notizen add constraint bau_notizen_liste_chk check (liste in ('notiz','einkauf'));
+  end if;
+end $$;
+-- Supabase soll die neue Spalte sofort kennen (sonst „schema cache“-Fehler für ein paar Minuten).
+notify pgrst, 'reload schema';

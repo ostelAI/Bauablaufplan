@@ -96,6 +96,20 @@ Aufgaben hinzufügen, abhaken, nach Gewerken sortieren, den Fortschritt sehen un
     ausführen.** Bis dahin bleiben Notizen nur auf dem Gerät, Aufgaben laufen normal weiter.
   - Backup enthält jetzt auch `notes`; „Alles löschen“ löscht auch die Notizen.
 
+- 17.12.2026: **1.0.6 – Reiter „Einkauf“ und „Was ist neu“.** Wunsch: eigener Reiter Einkauf. Außerdem oben neben
+  „Synchron“ ein „What's New“, das bei Aktualisierungen aufblinkt und beim Öffnen angezeigt wird, damit jeder,
+  der die App hat, liest, was neu ist.
+  Umsetzung:
+  - Dritter Reiter 🛒 Einkauf (Zahl = offene Einträge). Gleiche Ansicht wie Notizen, eigene Texte („Dazu“,
+    „Gekauft“, „Gekaufte löschen“). Beide Listen liegen in `state.notes` bzw. `bau_notizen`, unterschieden über
+    `liste` ('notiz' | 'einkauf'). Eintrag antippen → „🛒 Zum Einkauf“ / „📝 Zu den Notizen“ verschiebt ihn.
+  - Nachtrag 1.0.6 in `schema.sql` (Spalte `liste`). **Muss Christian im SQL Editor ausführen.** Bis dahin bleiben
+    Notizen und Einkauf nur auf dem Gerät (die App merkt die fehlende Spalte und lädt dann nichts hoch).
+  - „✨ Neu“ (Deutsch statt „What's New“) sitzt oben neben der Versionsnummer, weil neben „Synchron“ am iPhone der
+    Titel abgeschnitten wurde. Blinkt, solange die neue Version nicht gelesen ist. Nach einem Update
+    öffnet sich „Was ist neu?“ beim Start von selbst und geht nur mit „Gelesen ✓“ zu. Inhalt: Liste `NEWS` in
+    index.html, gelesene Version unter `bauablaufplan.gelesen`.
+
 ## Offen / Ideen
 
 - Abhängigkeiten („erst Estrich, dann Parkett“)

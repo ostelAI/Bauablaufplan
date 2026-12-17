@@ -58,7 +58,8 @@ Aufgaben werden nach **Gewerken** sortiert, abgehakt, und der Fortschritt wird a
     createdAt,  // ms-Zeitstempel
     doneAt      // ms-Zeitstempel oder null
   } ],
-  notes: [ { id, text, done, createdAt, doneAt } ]  // Reiter „Notizen“ (seit 1.0.5), DB bau_notizen
+  notes: [ { id, text, liste, done, createdAt, doneAt } ]  // Reiter „Notizen“ (seit 1.0.5) und „Einkauf“ (seit 1.0.6),
+                                                          // liste = 'notiz' | 'einkauf', DB bau_notizen
 }
 ```
 
@@ -78,4 +79,6 @@ Das Backup (JSON-Export/-Import) ist genau dieses Objekt. Ältere Backups müsse
 - Kein `alert()`/`confirm()`: die eigene Funktion `ask()` verwenden.
 - Benutzertext immer über `esc()` ins HTML.
 - Single-File beibehalten, solange es irgend geht. Keine Frameworks, kein Build.
+- **„Was ist neu“**: Bei jeder Version oben in `NEWS` (index.html) einen kurzen Eintrag in Alltagssprache
+  ergänzen. Das Fenster erscheint nach dem Update beim Öffnen von selbst und muss mit „Gelesen“ bestätigt werden.
 - Nach Änderungen in `VERLAUF.md` festhalten, was gemacht wurde und was offen ist.
