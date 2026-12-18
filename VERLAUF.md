@@ -183,6 +183,10 @@ Aufgaben hinzufügen, abhaken, nach Gewerken sortieren, den Fortschritt sehen un
   der Bauzeichnung sein. Umgesetzt: Raumecken hängen an Wandflächen und wandern mit; Fang an Wandecken, Innenecken an
   T-Stößen und Flächen; Maßkette nur bei echter Unterteilung; Wände hell mit kräftiger Kontur und 45°-Schraffur.
 
+- 18.12.2026: **1.0.18 – Raumformen (Grundrissplaner 1.2.13).** Wunsch: beim Raum Formen wählen (Rechteck, Quadrat,
+  Dreieck, Kreis) mit Maßen (Schenkel A/B, Durchmesser). Umgesetzt als Formauswahl in der Werkzeugleiste, Platzierung
+  per Tipp (linke obere Ecke, fängt an Wandecken), Maße danach in den Raumdetails änderbar; Kreis zeigt nur Ø.
+
 ## Offen / Ideen
 
 - Abhängigkeiten („erst Estrich, dann Parkett“)
