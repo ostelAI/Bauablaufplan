@@ -167,6 +167,12 @@ Aufgaben hinzufügen, abhaken, nach Gewerken sortieren, den Fortschritt sehen un
   (Sideboardgestell) als Vorbild: dünne graue Linien, kleine offene Kreise an Messpunkten und Maßlinienenden,
   Zahl frei über der Linie, keine Pfeile/Kästchen. Alle Maße (automatische und eigene) darauf umgestellt.
 
+- 18.12.2026: **1.0.15 – Nullpunkt + Maße direkt ändern (Grundrissplaner 1.2.10).** Christian: „36,5“ überall ist
+  überladen; Maß antippen und Wert ändern statt Wand ziehen; fester Nullpunkt, von dem aus gemessen wird; beim Ändern
+  (z. B. 6,46 → 10 m) muss alles parallel rücken, nie nur eine Ecke. Umgesetzt: Wandstärken nur an ausgewählter Wand,
+  Nullpunkt im Messen-Werkzeug (fängt an äußeren Hausecken), Maß doppelt antippen → Wand(flucht) oder ganzes Haus
+  (alle Stockwerke) rückt parallel, Nullpunkt bleibt. Fang ohne Wandmitte-Knoten (nur Ecken/Oberflächen).
+
 ## Offen / Ideen
 
 - Abhängigkeiten („erst Estrich, dann Parkett“)
