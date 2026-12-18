@@ -202,6 +202,10 @@ Aufgaben hinzufügen, abhaken, nach Gewerken sortieren, den Fortschritt sehen un
   Raum. Umgebaut: Wand → Rechteck / Quadrat / L-Form (dritter Klick = Innenecke) als Außenwände; Raum-Werkzeug ohne
   Formen. Hinweis an Christian: alte Version im Cache → Strg+F5 bzw. App neu öffnen (Version unten auf der Startseite).
 
+- 18.12.2026: **1.0.22 – Grundriss immer aktuell (Grundrissplaner 1.2.17).** Christian sah bei „Wand“ keine Form.
+  Live war 1.2.16 korrekt; Ursachen: Auswahlfeld ohne Beschriftung („Einzelne Wände“ wirkte nicht wie eine Auswahl)
+  und möglicher HTTP-Cache (GitHub Pages max-age 600) im iframe. Jetzt Beschriftung „Form“ und iframe-URL mit `&t=`.
+
 ## Offen / Ideen
 
 - Abhängigkeiten („erst Estrich, dann Parkett“)
