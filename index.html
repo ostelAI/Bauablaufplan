@@ -362,7 +362,7 @@ body.planmode{overflow:hidden}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 // Bei jeder Änderung hochzählen – und version.json auf denselben Wert setzen!
-const APP_VERSION = '1.0.13';
+const APP_VERSION = '1.0.14';
 const KEY = 'hausausbau-v1'; // Schlüssel bewusst unverändert, damit vorhandene Daten bleiben
 
 // Supabase: dasselbe Projekt wie Haushaltsbuch und Familienplaner (gleicher Login, gleicher Haushalt).
@@ -379,6 +379,8 @@ const LS_SEEN    = 'bauablaufplan.gelesen';   // Version, deren „Was ist neu�
 /* „Was ist neu“: Bei jeder Version oben einen Eintrag ergänzen (kurz, in Alltagssprache).
    Ist die App neuer als die zuletzt gelesene Version, erscheint das Fenster beim Öffnen von selbst. */
 const NEWS = [
+  { v: '1.0.14', d: '18.12.2026', items: [
+    'Grundriss: Die Maße sehen jetzt aus wie in einer SolidWorks-Zeichnung, mit dünnen Linien, kleinen Kreisen an den Messpunkten und der Zahl über der Linie.'] },
   { v: '1.0.13', d: '18.12.2026', items: [
     'Grundriss: Maße antippen und ändern. Neues lichtes Maß, Außenmaß oder neue Wandstärke eingeben, und die Wand rückt nach.',
     'Eigene Maße wie in SolidWorks: Punkte rasten an Ecken und Wandoberflächen ein. Die Maßlinie lässt sich wegziehen, Hilfslinien bleiben an den Punkten. Wahlweise waagrecht, senkrecht oder schräg.'] },

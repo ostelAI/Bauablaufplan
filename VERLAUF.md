@@ -163,6 +163,10 @@ Aufgaben hinzufügen, abhaken, nach Gewerken sortieren, den Fortschritt sehen un
   Verschieben wanderte das ganze Maß weg. Jetzt: Fang an Raumecken/Wandoberflächen, Maßlinie parallel wegziehen mit
   Hilfslinien zu den Messpunkten, Art waagrecht/senkrecht/ausgerichtet.
 
+- 18.12.2026: **1.0.14 – Maßstil (Grundrissplaner 1.2.9).** Christian schickte eine SolidWorks-Zeichnung
+  (Sideboardgestell) als Vorbild: dünne graue Linien, kleine offene Kreise an Messpunkten und Maßlinienenden,
+  Zahl frei über der Linie, keine Pfeile/Kästchen. Alle Maße (automatische und eigene) darauf umgestellt.
+
 ## Offen / Ideen
 
 - Abhängigkeiten („erst Estrich, dann Parkett“)
