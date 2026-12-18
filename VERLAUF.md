@@ -145,6 +145,11 @@ Aufgaben hinzufügen, abhaken, nach Gewerken sortieren, den Fortschritt sehen un
   Wandseite wählen (Raumname je Seite), Foto über die ganze Wand gespannt, Türen/Fenster ausgespart, gleicht mit ab.
   Schritt 2 (später): Foto gerade ziehen über die 4 Wandecken im Foto.
 
+- 18.12.2026: **1.0.11 – Wandfotos gerade ziehen (Grundrissplaner 1.2.6).** Schritt 2 der Wandfoto-Idee: nach dem
+  Auflegen öffnet sich ein Editor, in dem die 4 Wandecken im Foto gesetzt werden (relatives Ziehen + Lupe, damit der
+  Finger nichts verdeckt). Das Foto wird per Perspektiv-Entzerrung zu einem Rechteck und liegt unverzerrt auf der Wand.
+  Original bleibt erhalten, Ecken jederzeit änderbar.
+
 ## Offen / Ideen
 
 - Abhängigkeiten („erst Estrich, dann Parkett“)
