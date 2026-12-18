@@ -97,3 +97,4 @@ Das Backup (JSON-Export/-Import) ist genau dieses Objekt. Ältere Backups müsse
 - **„Was ist neu“**: Bei jeder Version oben in `NEWS` (index.html) einen kurzen Eintrag in Alltagssprache
   ergänzen. Das Fenster erscheint nach dem Update beim Öffnen von selbst und muss mit „Gelesen“ bestätigt werden.
 - Nach Änderungen in `VERLAUF.md` festhalten, was gemacht wurde und was offen ist.
+- Nachricht `grundriss-fullscreen {on}` (Grundriss → Bauablaufplan): Rahmen bildschirmfüllend (`body.planfull`).

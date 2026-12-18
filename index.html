@@ -190,6 +190,7 @@ body{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
 .news li{margin:4px 0;font-size:15px}
 /* Reiter Grundriss: Grundrissplaner eingebettet, füllt den Platz zwischen Kopf und Reiterleiste */
 #viewPlan{position:fixed;left:0;right:0;top:var(--plantop,64px);bottom:var(--planbot,61px);z-index:4;background:var(--bg)}
+body.planfull #viewPlan{top:0;bottom:0;z-index:200}   /* 3D-Vollbild aus dem Grundriss */
 #viewPlan iframe{width:100%;height:100%;border:0;display:block}
 body.planmode{overflow:hidden}
 .roomsub{margin:-6px 0 10px}
@@ -257,7 +258,7 @@ body.planmode{overflow:hidden}
 </div>
 
 <!-- Grundriss: der Grundrissplaner (eigene App/eigenes Repo) als iframe, siehe „Grundriss“ im Skript -->
-<div id="viewPlan" hidden><iframe id="planFrame" title="Grundriss"></iframe></div>
+<div id="viewPlan" hidden><iframe id="planFrame" title="Grundriss" allow="fullscreen" allowfullscreen></iframe></div>
 
 <button class="fab" id="fab" aria-label="Aufgabe hinzufügen">+</button>
 
@@ -362,7 +363,7 @@ body.planmode{overflow:hidden}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 // Bei jeder Änderung hochzählen – und version.json auf denselben Wert setzen!
-const APP_VERSION = '1.0.15';
+const APP_VERSION = '1.0.16';
 const KEY = 'hausausbau-v1'; // Schlüssel bewusst unverändert, damit vorhandene Daten bleiben
 
 // Supabase: dasselbe Projekt wie Haushaltsbuch und Familienplaner (gleicher Login, gleicher Haushalt).
@@ -379,6 +380,8 @@ const LS_SEEN    = 'bauablaufplan.gelesen';   // Version, deren „Was ist neu�
 /* „Was ist neu“: Bei jeder Version oben einen Eintrag ergänzen (kurz, in Alltagssprache).
    Ist die App neuer als die zuletzt gelesene Version, erscheint das Fenster beim Öffnen von selbst. */
 const NEWS = [
+  { v: '1.0.16', d: '18.12.2026', items: [
+    'Grundriss: Die 3D-Ansicht hat jetzt einen Vollbild-Knopf ⛶ oben rechts in der 3D-Leiste. Er funktioniert auch im Rundgang und am Handy.'] },
   { v: '1.0.15', d: '18.12.2026', items: [
     'Grundriss: Nullpunkt setzen (Werkzeug „Messen“). Danach misst jedes Maß von dort aus.',
     'Maß doppelt antippen und neuen Wert eingeben: Die Wand rückt parallel nach, oder auf Wunsch verschiebt sich das ganze Haus parallel. Der Nullpunkt bleibt fest.',
@@ -1347,6 +1350,7 @@ window.addEventListener('message', e => {
   if (d.type === 'grundriss-hello') planSendProgress();
   else if (d.type === 'grundriss-rooms' && Array.isArray(d.rooms)) { lsSet(LS_PLANROOMS, JSON.stringify(d.rooms.filter(x => typeof x === 'string').slice(0, 300))); render(); }
   else if (d.type === 'grundriss-room' && typeof d.name === 'string') openRoom(d.name);
+  else if (d.type === 'grundriss-fullscreen') document.body.classList.toggle('planfull', !!d.on);
 });
 function openRoom(name){
   ui.room = name.trim();

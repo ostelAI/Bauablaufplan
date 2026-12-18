@@ -173,6 +173,11 @@ Aufgaben hinzufügen, abhaken, nach Gewerken sortieren, den Fortschritt sehen un
   Nullpunkt im Messen-Werkzeug (fängt an äußeren Hausecken), Maß doppelt antippen → Wand(flucht) oder ganzes Haus
   (alle Stockwerke) rückt parallel, Nullpunkt bleibt. Fang ohne Wandmitte-Knoten (nur Ecken/Oberflächen).
 
+- 18.12.2026: **1.0.16 – 3D-Vollbild (Grundrissplaner 1.2.11).** Wunsch: 3D-Fenster zu klein. Knopf ⛶ in der 3D-Leiste
+  legt die 3D-Fläche über das ganze Fenster; eingebettet schickt der Grundriss `grundriss-fullscreen {on}`, der
+  Bauablaufplan macht den Rahmen dann bildschirmfüllend (`body.planfull`). Wo verfügbar zusätzlich echtes Browser-
+  Vollbild (iframe mit allow="fullscreen"); am iPhone reicht die CSS-Variante.
+
 ## Offen / Ideen
 
 - Abhängigkeiten („erst Estrich, dann Parkett“)
