@@ -363,7 +363,7 @@ body.planmode{overflow:hidden}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 // Bei jeder Änderung hochzählen – und version.json auf denselben Wert setzen!
-const APP_VERSION = '1.0.19';
+const APP_VERSION = '1.0.20';
 const KEY = 'hausausbau-v1'; // Schlüssel bewusst unverändert, damit vorhandene Daten bleiben
 
 // Supabase: dasselbe Projekt wie Haushaltsbuch und Familienplaner (gleicher Login, gleicher Haushalt).
@@ -380,6 +380,10 @@ const LS_SEEN    = 'bauablaufplan.gelesen';   // Version, deren „Was ist neu�
 /* „Was ist neu“: Bei jeder Version oben einen Eintrag ergänzen (kurz, in Alltagssprache).
    Ist die App neuer als die zuletzt gelesene Version, erscheint das Fenster beim Öffnen von selbst. */
 const NEWS = [
+  { v: '1.0.20', d: '18.12.2026', items: [
+    'Grundriss wie in SolidWorks: Werkzeug „Wand“ → „Außenwände (Rechteck)“, zwei Außenecken antippen, dann das Außenmaß antippen und den genauen Wert eingeben.',
+    'Danach Innenwände einziehen: Die Räume entstehen automatisch. Teilt eine Wand einen Raum, behält der eine Teil seinen Namen.',
+    'Eine Wand ziehen verschiebt sie immer parallel. Eine Hausecke ziehen verschiebt beide Wände parallel. Nichts wird mehr schräg.'] },
   { v: '1.0.19', d: '18.12.2026', items: [
     'Grundriss: Räume zeichnen wie in SolidWorks. Form wählen, mit zwei Tipps aufziehen (Kreis: Mitte, dann Rand), danach auf ein Maß tippen und den genauen Wert eingeben.',
     'Neuer Knopf 🧲 am Plan: Fang an Ecken und Wänden, Fang am Raster (mit Rasterweite) und Ortho 90° lassen sich einzeln ein- und ausschalten.'] },

@@ -192,6 +192,12 @@ Aufgaben hinzufügen, abhaken, nach Gewerken sortieren, den Fortschritt sehen un
   zwei Punkte setzen (Ecke–Ecke bzw. Mitte–Rand) mit Live-Maßen, danach Maße antippbar (erster Punkt bleibt fest);
   Fang-Menü 🧲 mit Ecken & Wände, Raster (+ Weite), Ortho 90°.
 
+- 18.12.2026: **1.0.20 – Grundriss-Ablauf wie SolidWorks (Grundrissplaner 1.2.15).** Christian: erst Außengrundriss,
+  dann Innenwände, daraus sollen sich die Räume ergeben; Ecke ziehen machte alles schräg („Katastrophe“). Umgesetzt:
+  Außenwände als Rechteck aufziehen (Außenecken), Außenmaß antippen; Räume automatisch aus allen umschlossenen Flächen
+  (geteilte Räume behalten Namen); Wand ziehen = parallel, Ecke ziehen = beide Wandfluchten parallel; freie Raumecken
+  bleiben rechtwinklig.
+
 ## Offen / Ideen
 
 - Abhängigkeiten („erst Estrich, dann Parkett“)
