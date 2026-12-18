@@ -187,6 +187,11 @@ Aufgaben hinzufügen, abhaken, nach Gewerken sortieren, den Fortschritt sehen un
   Dreieck, Kreis) mit Maßen (Schenkel A/B, Durchmesser). Umgesetzt als Formauswahl in der Werkzeugleiste, Platzierung
   per Tipp (linke obere Ecke, fängt an Wandecken), Maße danach in den Raumdetails änderbar; Kreis zeigt nur Ø.
 
+- 18.12.2026: **1.0.19 – Raumformen wie SolidWorks + Fang (Grundrissplaner 1.2.14).** Christian: erst Form wählen,
+  dann aufziehen, dann die zwei Maße antippen und angleichen; außerdem Fang einstellbar (Ortho, Raster). Umgesetzt:
+  zwei Punkte setzen (Ecke–Ecke bzw. Mitte–Rand) mit Live-Maßen, danach Maße antippbar (erster Punkt bleibt fest);
+  Fang-Menü 🧲 mit Ecken & Wände, Raster (+ Weite), Ortho 90°.
+
 ## Offen / Ideen
 
 - Abhängigkeiten („erst Estrich, dann Parkett“)
