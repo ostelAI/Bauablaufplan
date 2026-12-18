@@ -178,6 +178,11 @@ Aufgaben hinzufügen, abhaken, nach Gewerken sortieren, den Fortschritt sehen un
   Bauablaufplan macht den Rahmen dann bildschirmfüllend (`body.planfull`). Wo verfügbar zusätzlich echtes Browser-
   Vollbild (iframe mit allow="fullscreen"); am iPhone reicht die CSS-Variante.
 
+- 18.12.2026: **1.0.17 – Grundrissplaner 1.2.12.** Christian: Wohnzimmer (frei gezeichneter Raum) zog beim Ändern der
+  Hausmaße nicht mit, Raumecken ließen sich nicht fangen, Außenmaß 10,46 stand doppelt, Wände sollen schraffiert wie in
+  der Bauzeichnung sein. Umgesetzt: Raumecken hängen an Wandflächen und wandern mit; Fang an Wandecken, Innenecken an
+  T-Stößen und Flächen; Maßkette nur bei echter Unterteilung; Wände hell mit kräftiger Kontur und 45°-Schraffur.
+
 ## Offen / Ideen
 
 - Abhängigkeiten („erst Estrich, dann Parkett“)
