@@ -198,6 +198,10 @@ Aufgaben hinzufügen, abhaken, nach Gewerken sortieren, den Fortschritt sehen un
   (geteilte Räume behalten Namen); Wand ziehen = parallel, Ecke ziehen = beide Wandfluchten parallel; freie Raumecken
   bleiben rechtwinklig.
 
+- 18.12.2026: **1.0.21 – Formen beim Wand-Werkzeug (Grundrissplaner 1.2.16).** Christian: Formen gehören nicht zum
+  Raum. Umgebaut: Wand → Rechteck / Quadrat / L-Form (dritter Klick = Innenecke) als Außenwände; Raum-Werkzeug ohne
+  Formen. Hinweis an Christian: alte Version im Cache → Strg+F5 bzw. App neu öffnen (Version unten auf der Startseite).
+
 ## Offen / Ideen
 
 - Abhängigkeiten („erst Estrich, dann Parkett“)
