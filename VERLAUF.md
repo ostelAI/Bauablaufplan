@@ -140,6 +140,11 @@ Aufgaben hinzufügen, abhaken, nach Gewerken sortieren, den Fortschritt sehen un
   Löschen wirkt auf allen Geräten. Vorhandene Zeichnungen werden beim ersten Abgleich hochgeladen.
   Nachtrag 1.0.9 in `schema.sql`. **Muss in Supabase ausgeführt werden**, bis dahin bleibt der Grundriss lokal.
 
+- 18.12.2026: **1.0.10 – Wandfotos in 3D (Grundrissplaner 1.2.5).** Idee von Christian: ein Foto an einer Wand soll in der
+  3D-Ansicht auf der Wand liegen, als Raumansicht „wie es jetzt aussieht“. Schritt 1 umgesetzt: Foto antippen →
+  Wandseite wählen (Raumname je Seite), Foto über die ganze Wand gespannt, Türen/Fenster ausgespart, gleicht mit ab.
+  Schritt 2 (später): Foto gerade ziehen über die 4 Wandecken im Foto.
+
 ## Offen / Ideen
 
 - Abhängigkeiten („erst Estrich, dann Parkett“)

@@ -362,7 +362,7 @@ body.planmode{overflow:hidden}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 // Bei jeder Änderung hochzählen – und version.json auf denselben Wert setzen!
-const APP_VERSION = '1.0.9';
+const APP_VERSION = '1.0.10';
 const KEY = 'hausausbau-v1'; // Schlüssel bewusst unverändert, damit vorhandene Daten bleiben
 
 // Supabase: dasselbe Projekt wie Haushaltsbuch und Familienplaner (gleicher Login, gleicher Haushalt).
@@ -379,6 +379,9 @@ const LS_SEEN    = 'bauablaufplan.gelesen';   // Version, deren „Was ist neu�
 /* „Was ist neu“: Bei jeder Version oben einen Eintrag ergänzen (kurz, in Alltagssprache).
    Ist die App neuer als die zuletzt gelesene Version, erscheint das Fenster beim Öffnen von selbst. */
 const NEWS = [
+  { v: '1.0.10', d: '18.12.2026', items: [
+    'Grundriss: Fotos können jetzt als Wandansicht in 3D liegen. Wand antippen, Foto hinzufügen, Foto antippen und „In 3D auf …“ wählen.',
+    'Im 3D-Rundgang siehst du die Wand dann so, wie sie gerade aussieht. Türen und Fenster bleiben frei.'] },
   { v: '1.0.9', d: '18.12.2026', items: [
     'Der Grundriss gleicht sich jetzt zwischen Handy und Rechner ab – samt Planvorlage und Fotos.',
     'Was du schon auf einem Gerät gezeichnet hast, wird beim ersten Öffnen hochgeladen und erscheint dann auch auf dem anderen.',
