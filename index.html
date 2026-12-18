@@ -362,7 +362,7 @@ body.planmode{overflow:hidden}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 // Bei jeder Änderung hochzählen – und version.json auf denselben Wert setzen!
-const APP_VERSION = '1.0.7';
+const APP_VERSION = '1.0.8';
 const KEY = 'hausausbau-v1'; // Schlüssel bewusst unverändert, damit vorhandene Daten bleiben
 
 // Supabase: dasselbe Projekt wie Haushaltsbuch und Familienplaner (gleicher Login, gleicher Haushalt).
@@ -379,6 +379,10 @@ const LS_SEEN    = 'bauablaufplan.gelesen';   // Version, deren „Was ist neu�
 /* „Was ist neu“: Bei jeder Version oben einen Eintrag ergänzen (kurz, in Alltagssprache).
    Ist die App neuer als die zuletzt gelesene Version, erscheint das Fenster beim Öffnen von selbst. */
 const NEWS = [
+  { v: '1.0.8', d: '18.12.2026', items: [
+    'Grundriss: Planvorlage – lade ein Foto oder PDF deines echten Grundrisses und zeichne die Wände darauf nach.',
+    'So geht’s: Reiter 📐 Grundriss → Seitenleiste (unten hochziehen) → Planvorlage → „Plan laden“, dann „📏 Maßstab setzen“: zwei Punkte einer bekannten Strecke antippen und die echte Länge eingeben.',
+    'Mit „✋ Verschieben“ die Vorlage an vorhandene Wände anlegen, Deckkraft nach Geschmack.'] },
   { v: '1.0.7', d: '18.12.2026', items: [
     'Neuer Reiter 📐 Grundriss unten: dein Grundriss aus dem Grundrissplaner, mit Etagen, Zeichnen und 3D.',
     'Räume zeigen farbig, wie weit ihre Aufgaben sind (rot = viel offen, gelb = halb, grün = fertig).',

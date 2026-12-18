@@ -126,6 +126,12 @@ Aufgaben hinzufügen, abhaken, nach Gewerken sortieren, den Fortschritt sehen un
   - Nächste Schritte: (2) Bauzeichnungs-Symbole (Ofen, Schornstein/Esse, Glas, Türaufschlag, Maßketten …),
     (3) Abgleich der Zeichnung über Supabase.
 
+- 18.12.2026: **1.0.8 – Planvorlage im Grundriss.** Wunsch: Im Grundriss sind nur Beispielpläne, das echte Haus soll
+  rein. Umsetzung im Grundrissplaner (1.2.3): pro Stockwerk eine Planvorlage (Foto oder PDF, PDF über pdf.js vom CDN,
+  bei mehreren Seiten wird gefragt). Sie liegt halb durchsichtig unter dem Raster. „📏 Maßstab setzen“: zwei Punkte
+  einer bekannten Strecke + echte Länge → Vorlage wird skaliert. „✋ Verschieben“, „↻ 90° drehen“, Deckkraft,
+  Breite, Ersetzen, Entfernen. Gespeichert auf dem Gerät wie Fotos. Im Bauablaufplan nur „Was ist neu“ ergänzt.
+
 ## Offen / Ideen
 
 - Abhängigkeiten („erst Estrich, dann Parkett“)
