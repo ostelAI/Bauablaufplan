@@ -157,6 +157,12 @@ Aufgaben hinzufügen, abhaken, nach Gewerken sortieren, den Fortschritt sehen un
   Wandoberflächen. Die alten Achsmaße sind standardmäßig aus (Schalter „Wandlängen (Wandmitte)“).
   Noch offen aus dem Bauzeichnungs-Wunsch: Symbole (Ofen, Schornstein/Esse, Glas …).
 
+- 18.12.2026: **1.0.13 – Maße ändern + eigene Maße wie SolidWorks (Grundrissplaner 1.2.8).** Maßzahl antippen
+  (lichtes Maß, Gesamtmaß außen, Wandstärke) → Wert eingeben, wählen welche Wand rückt; die ganze gerade Wandflucht
+  wird verschoben. Christians Rückmeldung zu eigenen Maßen: Punkte waren nur geschätzt (kein Eckenfang) und beim
+  Verschieben wanderte das ganze Maß weg. Jetzt: Fang an Raumecken/Wandoberflächen, Maßlinie parallel wegziehen mit
+  Hilfslinien zu den Messpunkten, Art waagrecht/senkrecht/ausgerichtet.
+
 ## Offen / Ideen
 
 - Abhängigkeiten („erst Estrich, dann Parkett“)
