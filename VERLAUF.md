@@ -132,6 +132,14 @@ Aufgaben hinzufügen, abhaken, nach Gewerken sortieren, den Fortschritt sehen un
   einer bekannten Strecke + echte Länge → Vorlage wird skaliert. „✋ Verschieben“, „↻ 90° drehen“, Deckkraft,
   Breite, Ersetzen, Entfernen. Gespeichert auf dem Gerät wie Fotos. Im Bauablaufplan nur „Was ist neu“ ergänzt.
 
+- 18.12.2026: **1.0.9 – Grundriss-Abgleich (Schritt 3).** Wunsch: Was im Reiter Grundriss gezeichnet wird, soll auf
+  Handy und Rechner gleich sein. Umsetzung im Grundrissplaner 1.2.4: eigener Abgleich über Supabase (gleiche Sitzung,
+  gleicher Haushalt). Je Projekt eine Zeile in `bau_grundriss`, Bilder einmalig in `bau_grundriss_bilder`.
+  Hochladen nach jedem Speichern, Laden beim Start, bei Rückkehr zur App, live per Realtime und jede Minute.
+  Geändert = Inhalt weicht vom zuletzt abgeglichenen ab (Hash); bei Änderungen auf beiden Seiten gewinnt die jüngere.
+  Löschen wirkt auf allen Geräten. Vorhandene Zeichnungen werden beim ersten Abgleich hochgeladen.
+  Nachtrag 1.0.9 in `schema.sql`. **Muss in Supabase ausgeführt werden**, bis dahin bleibt der Grundriss lokal.
+
 ## Offen / Ideen
 
 - Abhängigkeiten („erst Estrich, dann Parkett“)

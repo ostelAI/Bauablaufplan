@@ -47,7 +47,10 @@ Aufgaben werden nach **Gewerken** sortiert, abgehakt, und der Fortschritt wird a
   (Raumnamen, gemerkt unter `bauablaufplan.grundriss-raeume`) und `grundriss-room` (Raum angetippt) zurück.
   Änderungen am Nachrichtenformat immer in **beiden** Repos machen.
 - Zuordnung Aufgabe ↔ Raum über den Namen (`room` der Aufgabe = Raumname im Plan, trim + klein).
-- Die Zeichnung speichert der Grundrissplaner selbst (IndexedDB, nur auf dem Gerät).
+- Die Zeichnung speichert der Grundrissplaner selbst (IndexedDB) und gleicht sie seit 1.0.9 / Grundrissplaner 1.2.4
+  selbst über Supabase ab: Tabellen `bau_grundriss` (eine Zeile je Projekt, JSON) und `bau_grundriss_bilder`
+  (Planvorlagen/Fotos als data:-URL), Nachtrag 1.0.9 in `schema.sql`. Gleiche Sitzung und gleicher Haushalt wie hier.
+  Code dort im Abschnitt „Abgleich über Supabase“ (`Sync`).
 
 ## Datenmodell
 

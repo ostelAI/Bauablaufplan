@@ -115,3 +115,46 @@ begin
 end $$;
 -- Supabase soll die neue Spalte sofort kennen (sonst „schema cache“-Fehler für ein paar Minuten).
 notify pgrst, 'reload schema';
+
+-- ================================ Nachtrag: 1.0.9 (18.12.2026) ============
+-- Grundriss-Abgleich: Zeichnungen aus dem Grundrissplaner (Reiter „Grundriss“) zwischen Geräten abgleichen.
+-- Eine Zeile je Projekt (ganze Zeichnung als JSON). Bilder (Planvorlagen, Fotos) in eigener Tabelle,
+-- damit sie nur einmal geladen werden und nicht bei jeder Änderung mitgeschickt werden.
+create table if not exists public.bau_grundriss (
+  household_id uuid not null references public.households(id) on delete cascade,
+  id           text not null,
+  name         text not null default '',
+  data         jsonb not null,
+  updated_at   timestamptz not null default now(),
+  updated_by   uuid default auth.uid(),
+  primary key (household_id, id)
+);
+alter table public.bau_grundriss enable row level security;
+drop policy if exists bau_grundriss_all on public.bau_grundriss;
+create policy bau_grundriss_all on public.bau_grundriss
+  for all to authenticated using (public.is_member(household_id)) with check (public.is_member(household_id));
+
+create table if not exists public.bau_grundriss_bilder (
+  household_id uuid not null references public.households(id) on delete cascade,
+  id           text not null,
+  project_id   text not null default '',
+  data         text not null,            -- Bild als data:-URL (JPEG)
+  created_at   timestamptz not null default now(),
+  primary key (household_id, id)
+);
+alter table public.bau_grundriss_bilder enable row level security;
+drop policy if exists bau_grundriss_bilder_all on public.bau_grundriss_bilder;
+create policy bau_grundriss_bilder_all on public.bau_grundriss_bilder
+  for all to authenticated using (public.is_member(household_id)) with check (public.is_member(household_id));
+
+-- Live-Updates nur für die Zeichnungen (Bilder sind zu groß dafür)
+do $$
+begin
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'bau_grundriss'
+  ) then
+    alter publication supabase_realtime add table public.bau_grundriss;
+  end if;
+end $$;
+notify pgrst, 'reload schema';
