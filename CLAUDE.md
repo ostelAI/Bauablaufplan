@@ -37,6 +37,18 @@ Aufgaben werden nach **Gewerken** sortiert, abgehakt, und der Fortschritt wird a
 - **Bei jeder neuen Änderung an Daten den passenden `touch…/drop…`-Aufruf nicht vergessen**, sonst
   bleibt sie nur lokal.
 
+## Grundriss (Reiter 📐)
+
+- Der Grundriss ist **keine eigene Funktion dieser App**, sondern der Grundrissplaner (Repo `ostelAI/Grundrissapp`,
+  live unter `ostelai.github.io/Grundrissapp/`), eingebettet als iframe mit `?embed=bau`. Lokal testen: beide
+  Preview-Server starten (`grundriss` Port 8765, `bauablaufplan` Port 8766); auf localhost zeigt `PLAN_URL` auf 8765.
+- Verbindung nur per `postMessage` (Abschnitt „Grundriss“ im Skript, Gegenstück in der Grundrissapp
+  „Einbettung im Bauablaufplan“): `bau-progress` (Aufgaben je Raum) hin, `grundriss-hello`, `grundriss-rooms`
+  (Raumnamen, gemerkt unter `bauablaufplan.grundriss-raeume`) und `grundriss-room` (Raum angetippt) zurück.
+  Änderungen am Nachrichtenformat immer in **beiden** Repos machen.
+- Zuordnung Aufgabe ↔ Raum über den Namen (`room` der Aufgabe = Raumname im Plan, trim + klein).
+- Die Zeichnung speichert der Grundrissplaner selbst (IndexedDB, nur auf dem Gerät).
+
 ## Datenmodell
 
 ```js

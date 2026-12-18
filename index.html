@@ -188,6 +188,11 @@ body{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
 .news h3 .small{font-weight:400}
 .news ul{margin:4px 0 0;padding-left:20px}
 .news li{margin:4px 0;font-size:15px}
+/* Reiter Grundriss: Grundrissplaner eingebettet, füllt den Platz zwischen Kopf und Reiterleiste */
+#viewPlan{position:fixed;left:0;right:0;top:var(--plantop,64px);bottom:var(--planbot,61px);z-index:4;background:var(--bg)}
+#viewPlan iframe{width:100%;height:100%;border:0;display:block}
+body.planmode{overflow:hidden}
+.roomsub{margin:-6px 0 10px}
 .news .new{border-left:3px solid var(--accent);padding-left:10px}
 </style>
 </head>
@@ -251,13 +256,28 @@ body{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
   <div class="list" id="noteDone"></div>
 </div>
 
+<!-- Grundriss: der Grundrissplaner (eigene App/eigenes Repo) als iframe, siehe „Grundriss“ im Skript -->
+<div id="viewPlan" hidden><iframe id="planFrame" title="Grundriss"></iframe></div>
+
 <button class="fab" id="fab" aria-label="Aufgabe hinzufügen">+</button>
 
 <nav class="tabbar">
   <button type="button" id="tabTasks" class="on"><b>✅</b>Aufgaben</button>
   <button type="button" id="tabNotes"><b>📝<span class="badge" id="noteBadge" hidden></span></b>Notizen</button>
   <button type="button" id="tabShop"><b>🛒<span class="badge" id="shopBadge" hidden></span></b>Einkauf</button>
+  <button type="button" id="tabPlan"><b>📐</b>Grundriss</button>
 </nav>
+
+<!-- Aufgaben eines Raums (aus dem Grundriss angetippt) -->
+<div class="sheet" id="roomSheet">
+  <h2 id="rsTitle"></h2>
+  <p class="small roomsub" id="rsSub"></p>
+  <div class="list" id="rsList"></div>
+  <div class="btns">
+    <button class="btn" id="rsClose">Schließen</button>
+    <button class="btn primary" id="rsAdd">+ Aufgabe</button>
+  </div>
+</div>
 
 <!-- Notiz bearbeiten -->
 <div class="sheet" id="noteSheet">
@@ -342,7 +362,7 @@ body{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 // Bei jeder Änderung hochzählen – und version.json auf denselben Wert setzen!
-const APP_VERSION = '1.0.6';
+const APP_VERSION = '1.0.7';
 const KEY = 'hausausbau-v1'; // Schlüssel bewusst unverändert, damit vorhandene Daten bleiben
 
 // Supabase: dasselbe Projekt wie Haushaltsbuch und Familienplaner (gleicher Login, gleicher Haushalt).
@@ -359,6 +379,11 @@ const LS_SEEN    = 'bauablaufplan.gelesen';   // Version, deren „Was ist neu�
 /* „Was ist neu“: Bei jeder Version oben einen Eintrag ergänzen (kurz, in Alltagssprache).
    Ist die App neuer als die zuletzt gelesene Version, erscheint das Fenster beim Öffnen von selbst. */
 const NEWS = [
+  { v: '1.0.7', d: '18.12.2026', items: [
+    'Neuer Reiter 📐 Grundriss unten: dein Grundriss aus dem Grundrissplaner, mit Etagen, Zeichnen und 3D.',
+    'Räume zeigen farbig, wie weit ihre Aufgaben sind (rot = viel offen, gelb = halb, grün = fertig).',
+    'Raum antippen → „Aufgaben ansehen“: alle Aufgaben des Raums, dort auch neue anlegen.',
+    'Im Aufgabenformular schlägt das Feld „Raum“ jetzt auch die Räume aus dem Grundriss vor.'] },
   { v: '1.0.6', d: '17.12.2026', items: [
     'Neuer Reiter 🛒 Einkauf unten: Was noch besorgt werden muss, abhaken wenn gekauft.',
     'Notizen und Einkauf lassen sich gegenseitig verschieben (Eintrag antippen → „Zum Einkauf“ bzw. „Zu den Notizen“).',
@@ -433,7 +458,7 @@ function ask(text, onlyOk, yesLabel, noLabel){
 }
 
 let state = load();
-let ui = { cat: 'all', status: 'open', q: '', editId: null, who: 'selbst', prio: 0, sort: null, tab: 'tasks', nq: '', noteId: null };
+let ui = { cat: 'all', status: 'open', q: '', editId: null, who: 'selbst', prio: 0, sort: null, tab: 'tasks', nq: '', noteId: null, room: '' };
 
 function seedState(withTasks){
   const cats = DEFAULT_CATS.map(name => ({ id: uid(), name }));
@@ -600,8 +625,10 @@ function render(){
   renderNotes();
 
   // Räume für Vorschläge
-  const rooms = [...new Set(state.tasks.map(t => t.room).filter(Boolean))].sort();
+  const rooms = [...new Set(state.tasks.map(t => t.room).filter(Boolean).concat(planRooms()))].sort((a, b) => a.localeCompare(b, 'de'));
   $('#roomList').innerHTML = rooms.map(r => `<option value="${esc(r)}">`).join('');
+  planSendProgress();
+  if ($('#roomSheet').classList.contains('show')) renderRoom();
 }
 
 /* ============================== Abgleich (Supabase) ==============================
@@ -1032,14 +1059,15 @@ function setSeg(sel, val){ document.querySelectorAll(sel + ' button').forEach(b 
 $('#fWho').onclick = e => { if (e.target.dataset.v) { ui.who = e.target.dataset.v; setSeg('#fWho', ui.who); } };
 $('#fPrio').onclick = e => { if (e.target.dataset.v) { ui.prio = +e.target.dataset.v; setSeg('#fPrio', ui.prio); } };
 
-function openTask(id){
+function openTask(id, room){
+  $('#roomSheet').classList.remove('show');
   ui.editId = id || null;
   const t = id ? state.tasks.find(x => x.id === id) : null;
   $('#taskSheetTitle').textContent = t ? 'Aufgabe bearbeiten' : 'Neue Aufgabe';
   $('#fCat').innerHTML = state.cats.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('');
   $('#fTitle').value = t?.title || '';
   $('#fCat').value = t?.cat || (ui.cat !== 'all' ? ui.cat : state.cats[0]?.id);
-  $('#fRoom').value = t?.room || '';
+  $('#fRoom').value = t?.room || room || '';
   $('#fDue').value = t?.due || '';
   $('#fWait').value = t?.waiting || '';
   $('#fNotes').value = t?.notes || '';
@@ -1164,19 +1192,24 @@ function renderNotes(){
 }
 function showTab(tab){
   const prev = ui.tab;
-  ui.tab = LISTS[tab] ? tab : 'tasks';
-  const lst = ui.tab !== 'tasks';
+  ui.tab = LISTS[tab] || tab === 'plan' ? tab : 'tasks';
+  const lst = !!LISTS[ui.tab], plan = ui.tab === 'plan';
   $('#viewNotes').hidden = !lst;
-  $('#viewTasks').hidden = lst;
+  $('#viewTasks').hidden = ui.tab !== 'tasks';
+  $('#viewPlan').hidden = !plan;
+  document.body.classList.toggle('planmode', plan);
   $('#tabTasks').classList.toggle('on', ui.tab === 'tasks');
   $('#tabNotes').classList.toggle('on', ui.tab === 'notes');
   $('#tabShop').classList.toggle('on', ui.tab === 'shop');
-  if (lst) ui.sort = null;
+  $('#tabPlan').classList.toggle('on', plan);
+  if (ui.tab !== 'tasks') ui.sort = null;
   if (prev !== ui.tab) { ui.nq = ''; $('#noteSearch').value = ''; }
   lsSet(LS_TAB, ui.tab);
-  render(); window.scrollTo(0, 0);
+  window.scrollTo(0, 0); render();
+  if (plan) planOpen();
 }
 $('#tabTasks').onclick = () => showTab('tasks');
+$('#tabPlan').onclick = () => showTab('plan');
 $('#tabNotes').onclick = () => showTab('notes');
 $('#tabShop').onclick = () => showTab('shop');
 $('#noteForm').addEventListener('submit', e => {
@@ -1246,8 +1279,66 @@ $('#noteClear').onclick = async () => {
   const gone = new Set(done.map(x => x.id));
   state.notes = state.notes.filter(x => !gone.has(x.id)); save(); renderNotes();
 };
-{ const t = lsGet(LS_TAB); if (LISTS[t]) { ui.tab = t; $('#viewNotes').hidden = false; $('#viewTasks').hidden = true;
+{ const t = lsGet(LS_TAB); if (t === 'plan') setTimeout(() => showTab('plan')); else if (LISTS[t]) { ui.tab = t; $('#viewNotes').hidden = false; $('#viewTasks').hidden = true;
   $('#tabTasks').classList.remove('on'); $('#tab' + (t === 'shop' ? 'Shop' : 'Notes')).classList.add('on'); } }
+
+/* ============================== Grundriss ==============================
+   Der Grundrissplaner ist eine eigene App (Repo ostelAI/Grundrissapp, gleiche Domain ostelai.github.io).
+   Hier läuft er im iframe mit ?embed=bau; beide reden per postMessage (Gegenstück dort: „Einbettung im Bauablaufplan“):
+   → bau-progress { rooms: { 'küche': { open, done, total } } }   Aufgaben je Raum (Raumname klein, ohne Leerzeichen außen)
+   ← grundriss-hello                                              Plan ist bereit → Fortschritt schicken
+   ← grundriss-rooms { rooms: [...] }                             Raumnamen aus dem Plan (Vorschläge im Feld „Raum“)
+   ← grundriss-room { name }                                      Raum angetippt → Blatt mit seinen Aufgaben
+   Die Zeichnung selbst speichert der Grundrissplaner auf dem Gerät (IndexedDB). */
+const LS_PLANROOMS = 'bauablaufplan.grundriss-raeume';
+const PLAN_URL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? 'http://localhost:8765/?embed=bau' : '../Grundrissapp/?embed=bau';
+const roomKey = r => String(r || '').trim().toLowerCase();
+function planRooms(){ try { const a = JSON.parse(lsGet(LS_PLANROOMS)); return Array.isArray(a) ? a.filter(x => typeof x === 'string') : []; } catch { return []; } }
+function planLayout(){
+  const hb = document.querySelector('header').getBoundingClientRect().bottom;
+  document.body.style.setProperty('--plantop', Math.max(0, Math.round(hb)) + 'px');
+  document.body.style.setProperty('--planbot', document.querySelector('.tabbar').offsetHeight + 'px');
+}
+function planOpen(){
+  planLayout();
+  const fr = $('#planFrame');
+  if (!fr.getAttribute('src')) fr.src = PLAN_URL;   // erst beim ersten Öffnen laden
+}
+window.addEventListener('resize', () => { if (ui.tab === 'plan') planLayout(); });
+function planSendProgress(){
+  const w = $('#planFrame').contentWindow; if (!w || !$('#planFrame').getAttribute('src')) return;
+  const rooms = {};
+  for (const t of state.tasks) {
+    const k = roomKey(t.room); if (!k) continue;
+    const r = rooms[k] || (rooms[k] = { open: 0, done: 0, total: 0 });
+    r.total++; t.done ? r.done++ : r.open++;
+  }
+  w.postMessage({ type: 'bau-progress', rooms }, '*');
+}
+window.addEventListener('message', e => {
+  if (e.source !== $('#planFrame').contentWindow || !e.data) return;
+  const d = e.data;
+  if (d.type === 'grundriss-hello') planSendProgress();
+  else if (d.type === 'grundriss-rooms' && Array.isArray(d.rooms)) { lsSet(LS_PLANROOMS, JSON.stringify(d.rooms.filter(x => typeof x === 'string').slice(0, 300))); render(); }
+  else if (d.type === 'grundriss-room' && typeof d.name === 'string') openRoom(d.name);
+});
+function openRoom(name){
+  ui.room = name.trim();
+  if (!ui.room) { ask('Gib dem Raum im Grundriss zuerst einen Namen, dann kannst du ihm Aufgaben zuordnen.', true); return; }
+  renderRoom(); openSheet('#roomSheet');
+}
+function renderRoom(){
+  const k = roomKey(ui.room);
+  const mine = state.tasks.filter(t => roomKey(t.room) === k);
+  const open = mine.filter(t => !t.done).sort((a, b) => (b.prio - a.prio) || byOrder(a, b));
+  const done = mine.filter(t => t.done).sort((a, b) => (b.doneAt || 0) - (a.doneAt || 0));
+  $('#rsTitle').textContent = '📐 ' + ui.room;
+  $('#rsSub').textContent = mine.length ? `${open.length} offen · ${done.length} erledigt` : 'Noch keine Aufgaben in diesem Raum.';
+  $('#rsList').innerHTML = open.concat(done).map(t => taskHtml(t, true)).join('') ||
+    '<div class="empty small">Mit „+ Aufgabe“ legst du eine an, der Raum ist dann schon eingetragen.</div>';
+}
+$('#rsClose').onclick = closeSheets;
+$('#rsAdd').onclick = () => openTask(null, ui.room);
 
 /* ============================== Was ist neu ==============================
    Nach einem Update öffnet sich das Fenster von selbst und bleibt, bis „Gelesen“ getippt wird.

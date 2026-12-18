@@ -110,6 +110,22 @@ Aufgaben hinzufügen, abhaken, nach Gewerken sortieren, den Fortschritt sehen un
     öffnet sich „Was ist neu?“ beim Start von selbst und geht nur mit „Gelesen ✓“ zu. Inhalt: Liste `NEWS` in
     index.html, gelesene Version unter `bauablaufplan.gelesen`.
 
+- 18.12.2026: **1.0.7 – Reiter „Grundriss“ (Schritt 1 von 3).** Wunsch: Grundriss wie eine richtige Bauzeichnung
+  (Außenwände, verbundene Räume, Maße, Symbole, später 3D). Entscheidung: nicht neu bauen, sondern den vorhandenen
+  **Grundrissplaner** (Repo ostelAI/Grundrissapp, hat schon Wände, Räume, Türen/Fenster, Maße, Etagen, 3D) im
+  Bauablaufplan **einbetten**.
+  Umsetzung:
+  - Vierter Reiter 📐 Grundriss: Grundrissplaner im iframe (`../Grundrissapp/?embed=bau`, lokal Port 8765),
+    füllt den Platz zwischen Kopf und Reiterleiste. Öffnet direkt das zuletzt benutzte Projekt.
+  - Räume werden nach dem Fortschritt ihrer Aufgaben eingefärbt (rot/gelb/grün) und zeigen „N offen“ bzw.
+    „✓ fertig“. Zuordnung über den Raumnamen (Feld „Raum“ der Aufgabe, Groß-/Kleinschreibung egal).
+  - Raum antippen → in der Seitenleiste „Aufgaben in diesem Raum“ → „Aufgaben ansehen“ öffnet im Bauablaufplan
+    ein Blatt mit allen Aufgaben des Raums (abhaken, bearbeiten, „+ Aufgabe“ mit vorbelegtem Raum).
+  - Das Feld „Raum“ im Aufgabenformular schlägt auch die Räume aus dem Grundriss vor.
+  - Grundrissplaner dazu auf 1.2.2. Die Zeichnung liegt weiterhin nur auf dem Gerät (IndexedDB).
+  - Nächste Schritte: (2) Bauzeichnungs-Symbole (Ofen, Schornstein/Esse, Glas, Türaufschlag, Maßketten …),
+    (3) Abgleich der Zeichnung über Supabase.
+
 ## Offen / Ideen
 
 - Abhängigkeiten („erst Estrich, dann Parkett“)
