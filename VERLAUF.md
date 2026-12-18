@@ -150,6 +150,13 @@ Aufgaben hinzufügen, abhaken, nach Gewerken sortieren, den Fortschritt sehen un
   Finger nichts verdeckt). Das Foto wird per Perspektiv-Entzerrung zu einem Rechteck und liegt unverzerrt auf der Wand.
   Original bleibt erhalten, Ecken jederzeit änderbar.
 
+- 18.12.2026: **1.0.12 – Bemaßung (Grundrissplaner 1.2.7).** Christian fand die Wandmaße nicht schlüssig: Sie gingen von
+  Knoten zu Knoten in der Wandmitte (Achsmaß) und waren an Knoten zerstückelt. Gewünscht „wie in SolidWorks / einer
+  richtigen Zeichnung“: lichte Maße, Außenmaße, Wandstärken. Umgesetzt: lichte Raummaße innen an den Raumkanten,
+  Maßketten außen (Öffnungen + Gesamtmaß, alle vier Seiten), Wandstärke in cm in der Wand; Messen fängt an
+  Wandoberflächen. Die alten Achsmaße sind standardmäßig aus (Schalter „Wandlängen (Wandmitte)“).
+  Noch offen aus dem Bauzeichnungs-Wunsch: Symbole (Ofen, Schornstein/Esse, Glas …).
+
 ## Offen / Ideen
 
 - Abhängigkeiten („erst Estrich, dann Parkett“)
