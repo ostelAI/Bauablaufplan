@@ -214,6 +214,10 @@ Aufgaben hinzufügen, abhaken, nach Gewerken sortieren, den Fortschritt sehen un
 - 19.12.2026: **1.0.24 – Treppenloch (Grundrissplaner 1.2.20).** Boden oben und Zimmerdecke unten haben über der Treppe ein
   Loch, wenn die Treppe auf Höhe des oberen Stockwerks endet; pro Treppe abschaltbar. Raumfläche (m²) bleibt unverändert.
 
+- 19.12.2026: **1.0.25 – Update-Fenster kurz, Maße verschiebbar (Grundrissplaner 1.2.21).** Christian musste bis ganz
+  unten scrollen, um zu bestätigen. Jetzt nur der neueste Eintrag, ältere auf Knopfdruck, „Gelesen“ steht fest unten.
+  Automatische Raum- und Außenmaße lassen sich an der Zahl oder Linie ziehen.
+
 ## Offen / Ideen
 
 - Abhängigkeiten („erst Estrich, dann Parkett“)
