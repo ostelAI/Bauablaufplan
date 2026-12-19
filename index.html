@@ -366,7 +366,7 @@ body.planmode{overflow:hidden}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 // Bei jeder Änderung hochzählen – und version.json auf denselben Wert setzen!
-const APP_VERSION = '1.0.27';
+const APP_VERSION = '1.0.28';
 const KEY = 'hausausbau-v1'; // Schlüssel bewusst unverändert, damit vorhandene Daten bleiben
 
 // Supabase: dasselbe Projekt wie Haushaltsbuch und Familienplaner (gleicher Login, gleicher Haushalt).
@@ -383,6 +383,10 @@ const LS_SEEN    = 'bauablaufplan.gelesen';   // Version, deren „Was ist neu�
 /* „Was ist neu“: Bei jeder Version oben einen Eintrag ergänzen (kurz, in Alltagssprache).
    Ist die App neuer als die zuletzt gelesene Version, erscheint das Fenster beim Öffnen von selbst. */
 const NEWS = [
+  { v: '1.0.28', d: '19.12.2026', items: [
+    'Grundriss: Schornstein einsetzen (einzügig, mit Lüftungsschacht, zweizügig). Er steht in allen Stockwerken und in 3D.',
+    'Eine Wand bleibt ein Stück, auch wenn andere dagegenstoßen. Löschen entfernt die ganze Wand.',
+    'Achspunkte und Achsmaße sind weg.'] },
   { v: '1.0.27', d: '19.12.2026', items: [
     'Grundriss: Maße funktionieren jetzt wie in SolidWorks. Was du eingibst, ist fest, bis du es löst (Zahl antippen, „Lösen“).',
     'Das Außenmaß bleibt stehen, wenn du innen etwas änderst. Blau = noch frei, Schwarz = fest, Grau = ergibt sich.',

@@ -222,6 +222,8 @@ Aufgaben hinzufügen, abhaken, nach Gewerken sortieren, den Fortschritt sehen un
   Maßketten auch als Ganzes; zurückholen unter „Bemaßung“.
 - 19.12.2026: **1.0.27 – Feste Maße wie in SolidWorks (Grundrissplaner 1.2.23).** Eingegebene Maße sind fest, bis sie gelöst
   werden; Außenmaß bleibt bei Innenänderungen stehen; Farben blau/schwarz/grau; Wandstärke mit Auswahl und eigenem Maß.
+- 19.12.2026: **1.0.28 – Schornstein, Wand als ein Stück (Grundrissplaner 1.2.24).** Schornstein über alle Stockwerke; Wände
+  werden als Ganzes ausgewählt und gelöscht; Räume verschmelzen; Achspunkte und Achsmaße entfernt.
 
 ## Offen / Ideen
 
