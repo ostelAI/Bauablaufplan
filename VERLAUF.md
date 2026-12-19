@@ -226,6 +226,8 @@ Aufgaben hinzufügen, abhaken, nach Gewerken sortieren, den Fortschritt sehen un
   werden als Ganzes ausgewählt und gelöscht; Räume verschmelzen; Achspunkte und Achsmaße entfernt.
 - 19.12.2026: **1.0.29 – Platzwahl und Treppenarten (Grundrissplaner 1.2.25).** Alle Objekte: Ecke, Wand oder frei; fest mit der
   Wand verbunden. Sechs Bauarten, Podest- und Spindeltreppen, Geländer.
+- 19.12.2026: **1.0.30 – Trennen, Wandansicht, 3D-Steuerung, Objekte (Grundrissplaner 1.2.26 und 1.2.27).** Stück aus einer Wand
+  schneiden; Wand von vorne mit Dosen, Schaltern, Türen und Maßen; WASD in 3D; 74 Objekte mit eigenen 3D-Formen.
 
 ## Offen / Ideen
 
