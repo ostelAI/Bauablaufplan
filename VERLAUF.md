@@ -228,6 +228,8 @@ Aufgaben hinzufügen, abhaken, nach Gewerken sortieren, den Fortschritt sehen un
   Wand verbunden. Sechs Bauarten, Podest- und Spindeltreppen, Geländer.
 - 19.12.2026: **1.0.30 – Trennen, Wandansicht, 3D-Steuerung, Objekte (Grundrissplaner 1.2.26 und 1.2.27).** Stück aus einer Wand
   schneiden; Wand von vorne mit Dosen, Schaltern, Türen und Maßen; WASD in 3D; 74 Objekte mit eigenen 3D-Formen.
+- 19.12.2026: **1.0.31 – Bezug für Fenster und Türen (Grundrissplaner 1.2.28).** Frei wählbar, von wo und bis wohin gemessen wird;
+  Abstand als festes Maß; Maße am Fenster, in der Maßkette und in der Wandansicht antippbar; Messen rastet an Fensterkanten ein.
 
 ## Offen / Ideen
 
