@@ -220,6 +220,8 @@ Aufgaben hinzufügen, abhaken, nach Gewerken sortieren, den Fortschritt sehen un
 
 - 19.12.2026: **1.0.26 – Maße löschen (Grundrissplaner 1.2.22).** Automatische Maße einzeln löschbar (Zahl antippen),
   Maßketten auch als Ganzes; zurückholen unter „Bemaßung“.
+- 19.12.2026: **1.0.27 – Feste Maße wie in SolidWorks (Grundrissplaner 1.2.23).** Eingegebene Maße sind fest, bis sie gelöst
+  werden; Außenmaß bleibt bei Innenänderungen stehen; Farben blau/schwarz/grau; Wandstärke mit Auswahl und eigenem Maß.
 
 ## Offen / Ideen
 
