@@ -206,6 +206,11 @@ Aufgaben hinzufügen, abhaken, nach Gewerken sortieren, den Fortschritt sehen un
   Live war 1.2.16 korrekt; Ursachen: Auswahlfeld ohne Beschriftung („Einzelne Wände“ wirkte nicht wie eine Auswahl)
   und möglicher HTTP-Cache (GitHub Pages max-age 600) im iframe. Jetzt Beschriftung „Form“ und iframe-URL mit `&t=`.
 
+- 19.12.2026: **1.0.23 – Treppen, feste Wände (Grundrissplaner 1.2.18 + 1.2.19).** Werkzeug „Treppe“ mit drei Formen.
+  Christian: Wände sollen fest sein und nur über Maße änderbar; gezogene Wand lag quer über anderen, eigene Maße blieben
+  stehen. Jetzt Standard „Wände fest“ (Schalter unter 🧲), Maße hängen an den Wänden, Durchschieben wird abgelehnt.
+  Wandfoto fragt direkt nach der 3D-Seite. Offen: Treppenloch in der Decke darüber.
+
 ## Offen / Ideen
 
 - Abhängigkeiten („erst Estrich, dann Parkett“)

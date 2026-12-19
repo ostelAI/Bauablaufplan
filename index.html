@@ -363,7 +363,7 @@ body.planmode{overflow:hidden}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 // Bei jeder Änderung hochzählen – und version.json auf denselben Wert setzen!
-const APP_VERSION = '1.0.22';
+const APP_VERSION = '1.0.23';
 const KEY = 'hausausbau-v1'; // Schlüssel bewusst unverändert, damit vorhandene Daten bleiben
 
 // Supabase: dasselbe Projekt wie Haushaltsbuch und Familienplaner (gleicher Login, gleicher Haushalt).
@@ -380,6 +380,10 @@ const LS_SEEN    = 'bauablaufplan.gelesen';   // Version, deren „Was ist neu�
 /* „Was ist neu“: Bei jeder Version oben einen Eintrag ergänzen (kurz, in Alltagssprache).
    Ist die App neuer als die zuletzt gelesene Version, erscheint das Fenster beim Öffnen von selbst. */
 const NEWS = [
+  { v: '1.0.23', d: '19.12.2026', items: [
+    'Grundriss: Neues Werkzeug „Treppe“ – gerade, viertelgewendelt oder halbgewendelt, rechts oder links herum.',
+    'Grundriss: Wände sind fest und ändern sich nur noch über die Maße. Eigene Maße wandern mit, und keine Wand rutscht mehr durch eine andere.',
+    'Grundriss: Nach dem Einfügen eines Wandfotos fragt die App gleich, auf welcher Wandseite es in 3D liegen soll.'] },
   { v: '1.0.22', d: '18.12.2026', items: [
     'Grundriss: Der Reiter lädt jetzt immer die neueste Version des Grundrissplaners, nicht mehr eine zwischengespeicherte alte.',
     'Beim Werkzeug „Wand“ steht jetzt „Form“ vor dem Auswahlfeld. Darin wählst du Einzelne Wand, Rechteck, Quadrat oder L-Form.'] },
