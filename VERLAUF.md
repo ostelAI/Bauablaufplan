@@ -218,6 +218,9 @@ Aufgaben hinzufügen, abhaken, nach Gewerken sortieren, den Fortschritt sehen un
   unten scrollen, um zu bestätigen. Jetzt nur der neueste Eintrag, ältere auf Knopfdruck, „Gelesen“ steht fest unten.
   Automatische Raum- und Außenmaße lassen sich an der Zahl oder Linie ziehen.
 
+- 19.12.2026: **1.0.26 – Maße löschen (Grundrissplaner 1.2.22).** Automatische Maße einzeln löschbar (Zahl antippen),
+  Maßketten auch als Ganzes; zurückholen unter „Bemaßung“.
+
 ## Offen / Ideen
 
 - Abhängigkeiten („erst Estrich, dann Parkett“)
