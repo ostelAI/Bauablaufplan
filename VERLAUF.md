@@ -230,6 +230,8 @@ Aufgaben hinzufügen, abhaken, nach Gewerken sortieren, den Fortschritt sehen un
   schneiden; Wand von vorne mit Dosen, Schaltern, Türen und Maßen; WASD in 3D; 74 Objekte mit eigenen 3D-Formen.
 - 19.12.2026: **1.0.31 – Bezug für Fenster und Türen (Grundrissplaner 1.2.28).** Frei wählbar, von wo und bis wohin gemessen wird;
   Abstand als festes Maß; Maße am Fenster, in der Maßkette und in der Wandansicht antippbar; Messen rastet an Fensterkanten ein.
+- 19.12.2026: **1.0.32 – Ausbau, Leitungen, Material (Grundrissplaner 1.2.29 und 1.2.30).** Fußbodenaufbau mit Heizkreisen,
+  abgehängte Decke mit Profil- und Plattenplan, Meterriss, Leitungen aller Medien, Versorgungsschacht, Materialliste mit Paketgrößen.
 
 ## Offen / Ideen
 
