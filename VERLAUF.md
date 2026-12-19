@@ -211,6 +211,9 @@ Aufgaben hinzufügen, abhaken, nach Gewerken sortieren, den Fortschritt sehen un
   stehen. Jetzt Standard „Wände fest“ (Schalter unter 🧲), Maße hängen an den Wänden, Durchschieben wird abgelehnt.
   Wandfoto fragt direkt nach der 3D-Seite. Offen: Treppenloch in der Decke darüber.
 
+- 19.12.2026: **1.0.24 – Treppenloch (Grundrissplaner 1.2.20).** Boden oben und Zimmerdecke unten haben über der Treppe ein
+  Loch, wenn die Treppe auf Höhe des oberen Stockwerks endet; pro Treppe abschaltbar. Raumfläche (m²) bleibt unverändert.
+
 ## Offen / Ideen
 
 - Abhängigkeiten („erst Estrich, dann Parkett“)

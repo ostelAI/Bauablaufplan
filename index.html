@@ -363,7 +363,7 @@ body.planmode{overflow:hidden}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 // Bei jeder Änderung hochzählen – und version.json auf denselben Wert setzen!
-const APP_VERSION = '1.0.23';
+const APP_VERSION = '1.0.24';
 const KEY = 'hausausbau-v1'; // Schlüssel bewusst unverändert, damit vorhandene Daten bleiben
 
 // Supabase: dasselbe Projekt wie Haushaltsbuch und Familienplaner (gleicher Login, gleicher Haushalt).
@@ -380,6 +380,9 @@ const LS_SEEN    = 'bauablaufplan.gelesen';   // Version, deren „Was ist neu�
 /* „Was ist neu“: Bei jeder Version oben einen Eintrag ergänzen (kurz, in Alltagssprache).
    Ist die App neuer als die zuletzt gelesene Version, erscheint das Fenster beim Öffnen von selbst. */
 const NEWS = [
+  { v: '1.0.24', d: '19.12.2026', items: [
+    'Grundriss: Über jeder Treppe ist die Decke jetzt offen (Treppenloch), in 3D und im Rundgang.',
+    'Grundriss: Im oberen Stockwerk siehst du die Treppe von unten blass im Plan.'] },
   { v: '1.0.23', d: '19.12.2026', items: [
     'Grundriss: Neues Werkzeug „Treppe“ – gerade, viertelgewendelt oder halbgewendelt, rechts oder links herum.',
     'Grundriss: Wände sind fest und ändern sich nur noch über die Maße. Eigene Maße wandern mit, und keine Wand rutscht mehr durch eine andere.',
