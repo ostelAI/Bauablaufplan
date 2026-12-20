@@ -196,6 +196,7 @@ body{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
 body.planfull #viewPlan{top:0;bottom:0;z-index:200}   /* 3D-Vollbild aus dem Grundriss */
 #viewPlan iframe{width:100%;height:100%;border:0;display:block}
 body.planmode{overflow:hidden}
+body.planmode.planopen .tabbar{display:none}   /* Projekt im Grundriss offen: Reiter unten weg, das Haus-Symbol führt ins Hauptmenü zurück */
 .roomsub{margin:-6px 0 10px}
 .news .new{border-left:3px solid var(--accent);padding-left:10px}
 </style>
@@ -366,7 +367,7 @@ body.planmode{overflow:hidden}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 // Bei jeder Änderung hochzählen – und version.json auf denselben Wert setzen!
-const APP_VERSION = '1.0.32';
+const APP_VERSION = '1.0.33';
 const KEY = 'hausausbau-v1'; // Schlüssel bewusst unverändert, damit vorhandene Daten bleiben
 
 // Supabase: dasselbe Projekt wie Haushaltsbuch und Familienplaner (gleicher Login, gleicher Haushalt).
@@ -383,6 +384,12 @@ const LS_SEEN    = 'bauablaufplan.gelesen';   // Version, deren „Was ist neu�
 /* „Was ist neu“: Bei jeder Version oben einen Eintrag ergänzen (kurz, in Alltagssprache).
    Ist die App neuer als die zuletzt gelesene Version, erscheint das Fenster beim Öffnen von selbst. */
 const NEWS = [
+  { v: '1.0.33', d: '20.12.2026', items: [
+    'Grundriss: Die Reiter unten sind weg, solange ein Plan offen ist. Das Haus-Symbol oben links bringt dich ins Hauptmenü, dort sind sie wieder da.',
+    'Grundriss, neuer Filter (👁): Objekte, Leitungen, Bauteile und Maße ein- und ausblenden, mit Schnellwahl für Rohbau, Elektro, Sanitär, Heizung und Einrichtung.',
+    'Grundriss: Rechts lassen sich alle Abschnitte zuklappen, mit dem Pfeil am Rand die ganze Leiste.',
+    'Grundriss am Handy: nur noch zum Ansehen. Wand, Raum oder Fenster antippen und die Maße ablesen. Bearbeiten lässt sich im Menü ⋮ einschalten.',
+  ] },
   { v: '1.0.32', d: '19.12.2026', items: [
     'Grundriss, neues Werkzeug „Ausbau“: Fußbodenaufbau mit Fußbodenheizung, Estrich, Dämmung, OSB, Parkett oder Flüssigfußboden, dazu abgehängte Decken mit Profilen und Gipskarton.',
     'Grundriss, neue Werkzeuge „Leitung“ und „Schacht“: Wasser, Heizung, Abwasser und Kabel zeichnen, Versorgungsschacht durch alle Stockwerke, Heizkreisverteiler.',
@@ -1383,6 +1390,8 @@ $('#noteClear').onclick = async () => {
    ← grundriss-hello                                              Plan ist bereit → Fortschritt schicken
    ← grundriss-rooms { rooms: [...] }                             Raumnamen aus dem Plan (Vorschläge im Feld „Raum“)
    ← grundriss-room { name }                                      Raum angetippt → Blatt mit seinen Aufgaben
+   ← grundriss-nav { hide }                                       Projekt offen → Reiter unten ausblenden, im Hauptmenü des Plans wieder zeigen
+   → bau-open                                                     Reiter „Grundriss“ angetippt → zuletzt benutztes Projekt öffnen
    Die Zeichnung speichert und gleicht der Grundrissplaner selbst ab (IndexedDB + Supabase bau_grundriss*, Nachtrag 1.0.9). */
 const LS_PLANROOMS = 'bauablaufplan.grundriss-raeume';
 const PLAN_URL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? 'http://localhost:8765/?embed=bau' : '../Grundrissapp/?embed=bau';
@@ -1391,12 +1400,14 @@ function planRooms(){ try { const a = JSON.parse(lsGet(LS_PLANROOMS)); return Ar
 function planLayout(){
   const hb = document.querySelector('header').getBoundingClientRect().bottom;
   document.body.style.setProperty('--plantop', Math.max(0, Math.round(hb)) + 'px');
-  document.body.style.setProperty('--planbot', document.querySelector('.tabbar').offsetHeight + 'px');
+  const tb = document.querySelector('.tabbar').offsetHeight;
+  document.body.style.setProperty('--planbot', tb ? tb + 'px' : 'env(safe-area-inset-bottom,0px)');
 }
 function planOpen(){
   planLayout();
   const fr = $('#planFrame');
   if (!fr.getAttribute('src')) fr.src = PLAN_URL + '&t=' + Date.now();   // erst beim ersten Öffnen laden; t umgeht den Browser-Zwischenspeicher → immer die neueste Grundriss-Version
+  else fr.contentWindow.postMessage({ type: 'bau-open' }, '*');
 }
 window.addEventListener('resize', () => { if (ui.tab === 'plan') planLayout(); });
 function planSendProgress(){
@@ -1415,6 +1426,7 @@ window.addEventListener('message', e => {
   if (d.type === 'grundriss-hello') planSendProgress();
   else if (d.type === 'grundriss-rooms' && Array.isArray(d.rooms)) { lsSet(LS_PLANROOMS, JSON.stringify(d.rooms.filter(x => typeof x === 'string').slice(0, 300))); render(); }
   else if (d.type === 'grundriss-room' && typeof d.name === 'string') openRoom(d.name);
+  else if (d.type === 'grundriss-nav') { document.body.classList.toggle('planopen', !!d.hide); if (ui.tab === 'plan') planLayout(); }
   else if (d.type === 'grundriss-fullscreen') document.body.classList.toggle('planfull', !!d.on);
 });
 function openRoom(name){

@@ -232,6 +232,9 @@ Aufgaben hinzufügen, abhaken, nach Gewerken sortieren, den Fortschritt sehen un
   Abstand als festes Maß; Maße am Fenster, in der Maßkette und in der Wandansicht antippbar; Messen rastet an Fensterkanten ein.
 - 19.12.2026: **1.0.32 – Ausbau, Leitungen, Material (Grundrissplaner 1.2.29 und 1.2.30).** Fußbodenaufbau mit Heizkreisen,
   abgehängte Decke mit Profil- und Plattenplan, Meterriss, Leitungen aller Medien, Versorgungsschacht, Materialliste mit Paketgrößen.
+- 20.12.2026: **1.0.33 – Mehr Platz im Grundriss (Grundrissplaner 1.2.31).** Reiterleiste unten ausgeblendet, solange ein Projekt
+  offen ist (Nachricht `grundriss-nav`), Reiter „Grundriss“ öffnet wieder das letzte Projekt (`bau-open`). Im Plan: Filter,
+  zuklappbare Abschnitte, am Handy nur ansehen.
 
 ## Offen / Ideen
 
