@@ -244,6 +244,8 @@ Aufgaben hinzufügen, abhaken, nach Gewerken sortieren, den Fortschritt sehen un
   (direkt darüber oder ganz oben), Höhen, löschen. Am Bauablaufplan selbst ist nichts geändert.
 - 20.12.2026: **1.0.37 – Treppenloch und Treppenhaus (Grundrissplaner 1.2.35).** Loch rechteckig, Kanten ziehbar, Treppenauge
   einstellbar, Treppen übereinander sind begehbar. Am Bauablaufplan selbst ist nichts geändert.
+- 20.12.2026: **1.0.38 – Dach, Balkenlage und Keller (Grundrissplaner 1.2.36).** Sieben Dachformen mit Holzliste, Keller-Dialog
+  mit Wänden und Treppe. Am Bauablaufplan selbst ist nichts geändert. Offen: Dachfenster und Gauben.
 
 ## Offen / Ideen
 
