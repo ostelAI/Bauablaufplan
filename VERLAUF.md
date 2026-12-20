@@ -242,6 +242,8 @@ Aufgaben hinzufügen, abhaken, nach Gewerken sortieren, den Fortschritt sehen un
   damit der sie nicht doppelt abzieht. `planfull` liegt unter den Blättern (z-index 6), sonst ginge ein Raum-Blatt unsichtbar auf.
 - 20.12.2026: **1.0.36 – Geschosse verwalten (Grundrissplaner 1.2.34).** Menü ▾ am gewählten Geschoss: umbenennen, duplizieren
   (direkt darüber oder ganz oben), Höhen, löschen. Am Bauablaufplan selbst ist nichts geändert.
+- 20.12.2026: **1.0.37 – Treppenloch und Treppenhaus (Grundrissplaner 1.2.35).** Loch rechteckig, Kanten ziehbar, Treppenauge
+  einstellbar, Treppen übereinander sind begehbar. Am Bauablaufplan selbst ist nichts geändert.
 
 ## Offen / Ideen
 
