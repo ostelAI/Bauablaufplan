@@ -21,6 +21,7 @@
   --bg:#15171a;--card:#1f2226;--text:#eceae6;--muted:#9a9ea5;--line:#2e3238;
   --accent:#f0a04b;--accent-soft:#3a2a18;--ok:#4cc184;--ok-soft:#1b3326;
 }}
+:root{--sat:env(safe-area-inset-top,0px);--sar:env(safe-area-inset-right,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);
   padding:env(safe-area-inset-top) 0 calc(90px + env(safe-area-inset-bottom))}
@@ -192,8 +193,10 @@ body{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
 .news ul{margin:4px 0 0;padding-left:20px}
 .news li{margin:4px 0;font-size:15px}
 /* Reiter Grundriss: Grundrissplaner eingebettet, füllt den Platz zwischen Kopf und Reiterleiste */
-#viewPlan{position:fixed;left:0;right:0;top:var(--plantop,64px);bottom:var(--planbot,61px);z-index:4;background:var(--bg)}
-body.planfull #viewPlan{top:0;bottom:0;z-index:200}   /* 3D-Vollbild aus dem Grundriss */
+#viewPlan{position:fixed;left:0;right:0;top:var(--plantop,64px);bottom:var(--planbot,61px);z-index:4;background:var(--bg);padding:0 var(--sar) 0 var(--sal)}
+/* 3D-Vollbild aus dem Grundriss. Uhr und Kamera-Aussparung bleiben frei: dort nimmt das iPhone kein Tippen an, Knöpfe wären unerreichbar.
+   z-index über der Reiterleiste (5), unter Blättern und Dialogen (ab 10), sonst ginge ein Raum-Blatt unsichtbar dahinter auf. */
+body.planfull #viewPlan{top:0;bottom:0;z-index:6;padding:var(--sat) var(--sar) var(--sab) var(--sal)}
 #viewPlan iframe{width:100%;height:100%;border:0;display:block}
 body.planmode{overflow:hidden}
 body.planmode.planopen .tabbar{display:none}   /* Projekt im Grundriss offen: Reiter unten weg, das Haus-Symbol führt ins Hauptmenü zurück */
@@ -367,7 +370,7 @@ body.planmode.planopen .tabbar{display:none}   /* Projekt im Grundriss offen: Re
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 // Bei jeder Änderung hochzählen – und version.json auf denselben Wert setzen!
-const APP_VERSION = '1.0.34';
+const APP_VERSION = '1.0.35';
 const KEY = 'hausausbau-v1'; // Schlüssel bewusst unverändert, damit vorhandene Daten bleiben
 
 // Supabase: dasselbe Projekt wie Haushaltsbuch und Familienplaner (gleicher Login, gleicher Haushalt).
@@ -384,6 +387,10 @@ const LS_SEEN    = 'bauablaufplan.gelesen';   // Version, deren „Was ist neu�
 /* „Was ist neu“: Bei jeder Version oben einen Eintrag ergänzen (kurz, in Alltagssprache).
    Ist die App neuer als die zuletzt gelesene Version, erscheint das Fenster beim Öffnen von selbst. */
 const NEWS = [
+  { v: '1.0.35', d: '20.12.2026', items: [
+    'Behoben: Im Vollbild lag die Leiste der Wandansicht am iPhone unter der Uhr, man kam nicht mehr heraus. Der Rand oben bleibt jetzt frei, im Querformat auch neben der Kamera.',
+    'Zweiter Ausweg: im Grundriss unten die Karte öffnen und „Wandansicht schließen“ antippen.',
+  ] },
   { v: '1.0.34', d: '20.12.2026', items: [
     'Grundriss am Handy: Maße lassen sich jetzt vor Ort ändern. In 3D auf Fenster, Tür oder Steckdose tippen, dann das unterstrichene Maß antippen und den neuen Wert eingeben. Neu einzeichnen geht weiterhin nur am Rechner.',
     'Grundriss am Handy: Beim Antippen einer Wand zählt nur noch der eine Abschnitt, nicht die ganze Hauslänge.',
@@ -1398,7 +1405,7 @@ $('#noteClear').onclick = async () => {
    → bau-open                                                     Reiter „Grundriss“ angetippt → zuletzt benutztes Projekt öffnen
    Die Zeichnung speichert und gleicht der Grundrissplaner selbst ab (IndexedDB + Supabase bau_grundriss*, Nachtrag 1.0.9). */
 const LS_PLANROOMS = 'bauablaufplan.grundriss-raeume';
-const PLAN_URL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? 'http://localhost:8765/?embed=bau' : '../Grundrissapp/?embed=bau';
+const PLAN_URL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? 'http://localhost:8765/?embed=bau&safe=1' : '../Grundrissapp/?embed=bau&safe=1';
 const roomKey = r => String(r || '').trim().toLowerCase();
 function planRooms(){ try { const a = JSON.parse(lsGet(LS_PLANROOMS)); return Array.isArray(a) ? a.filter(x => typeof x === 'string') : []; } catch { return []; } }
 function planLayout(){
@@ -1410,7 +1417,7 @@ function planLayout(){
 function planOpen(){
   planLayout();
   const fr = $('#planFrame');
-  if (!fr.getAttribute('src')) fr.src = PLAN_URL + '&t=' + Date.now();   // erst beim ersten Öffnen laden; t umgeht den Browser-Zwischenspeicher → immer die neueste Grundriss-Version
+  if (!fr.getAttribute('src')) fr.src = PLAN_URL + '&t=' + Date.now();   // safe=1: Ränder fürs iPhone hält dieser Rahmen frei. Erst beim ersten Öffnen laden; t umgeht den Browser-Zwischenspeicher → immer die neueste Grundriss-Version
   else fr.contentWindow.postMessage({ type: 'bau-open' }, '*');
 }
 window.addEventListener('resize', () => { if (ui.tab === 'plan') planLayout(); });

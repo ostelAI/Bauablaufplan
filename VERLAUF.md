@@ -237,6 +237,9 @@ Aufgaben hinzufügen, abhaken, nach Gewerken sortieren, den Fortschritt sehen un
   zuklappbare Abschnitte, am Handy nur ansehen.
 - 20.12.2026: **1.0.34 – Maße am Handy ändern (Grundrissplaner 1.2.32).** In 3D Fenster, Tür oder Dose antippen, Maß antippen,
   neuen Wert eingeben. Als Wand zählt am Handy nur der angetippte Abschnitt. Am Bauablaufplan selbst ist nichts geändert.
+- 20.12.2026: **1.0.35 – Vollbild am iPhone (Grundrissplaner 1.2.33).** Wandansicht im Vollbild lag unter der Uhr, ✕ war nicht
+  antippbar. `#viewPlan` hält jetzt die Ränder fürs iPhone selbst frei (`--sat/--sar/--sab/--sal`) und lädt den Grundriss mit `&safe=1`,
+  damit der sie nicht doppelt abzieht. `planfull` liegt unter den Blättern (z-index 6), sonst ginge ein Raum-Blatt unsichtbar auf.
 
 ## Offen / Ideen
 
