@@ -235,6 +235,8 @@ Aufgaben hinzufügen, abhaken, nach Gewerken sortieren, den Fortschritt sehen un
 - 20.12.2026: **1.0.33 – Mehr Platz im Grundriss (Grundrissplaner 1.2.31).** Reiterleiste unten ausgeblendet, solange ein Projekt
   offen ist (Nachricht `grundriss-nav`), Reiter „Grundriss“ öffnet wieder das letzte Projekt (`bau-open`). Im Plan: Filter,
   zuklappbare Abschnitte, am Handy nur ansehen.
+- 20.12.2026: **1.0.34 – Maße am Handy ändern (Grundrissplaner 1.2.32).** In 3D Fenster, Tür oder Dose antippen, Maß antippen,
+  neuen Wert eingeben. Als Wand zählt am Handy nur der angetippte Abschnitt. Am Bauablaufplan selbst ist nichts geändert.
 
 ## Offen / Ideen
 
