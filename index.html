@@ -370,7 +370,7 @@ body.planmode.planopen .tabbar{display:none}   /* Projekt im Grundriss offen: Re
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 // Bei jeder Änderung hochzählen – und version.json auf denselben Wert setzen!
-const APP_VERSION = '1.0.42';
+const APP_VERSION = '1.0.43';
 const KEY = 'hausausbau-v1'; // Schlüssel bewusst unverändert, damit vorhandene Daten bleiben
 
 // Supabase: dasselbe Projekt wie Haushaltsbuch und Familienplaner (gleicher Login, gleicher Haushalt).
@@ -387,6 +387,10 @@ const LS_SEEN    = 'bauablaufplan.gelesen';   // Version, deren „Was ist neu�
 /* „Was ist neu“: Bei jeder Version oben einen Eintrag ergänzen (kurz, in Alltagssprache).
    Ist die App neuer als die zuletzt gelesene Version, erscheint das Fenster beim Öffnen von selbst. */
 const NEWS = [
+  { v: '1.0.43', d: '27.12.2026', items: [
+    'Grundriss: Treppen und Objekte lassen sich an Ecken und Kanten aufziehen, Wände am Ende. Was durch feste Maße bestimmt ist, bleibt stehen.',
+    'Grundriss: Zwischenpodest mit Treppen, die fest an der Podestkante hängen und beim Verschieben mitgehen.',
+  ] },
   { v: '1.0.42', d: '27.12.2026', items: [
     'Grundriss: Räume können jetzt ein paar Stufen tiefer oder höher liegen, zum Beispiel der Vorraum zum Hauseingang. Raum anklicken, dann Bodenhöhe.',
     'Grundriss: neu mit Zählerschrank und Unterverteiler, dazu Kabel und biegsame Rohre im Bogen.',

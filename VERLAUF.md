@@ -254,6 +254,8 @@ Aufgaben hinzufügen, abhaken, nach Gewerken sortieren, den Fortschritt sehen un
   (Plan, Karte, Wandansicht). Am Bauablaufplan selbst ist nichts geändert.
 - 27.12.2026: **1.0.42 – Zwischenebene, Zählerschrank, Leitungsbögen (Grundrissplaner 1.2.40).** Räume mit eigener Bodenhöhe samt Stufen
   und passender Kellertreppe. Am Bauablaufplan selbst ist nichts geändert.
+- 27.12.2026: **1.0.43 – Aufziehen und Zwischenpodest (Grundrissplaner 1.2.41).** Treppen, Objekte und Wände mit Griffen aufziehen,
+  Podeste mit angedockten Treppen. Am Bauablaufplan selbst ist nichts geändert.
 
 ## Offen / Ideen
 
