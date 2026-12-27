@@ -256,6 +256,8 @@ Aufgaben hinzufügen, abhaken, nach Gewerken sortieren, den Fortschritt sehen un
   und passender Kellertreppe. Am Bauablaufplan selbst ist nichts geändert.
 - 27.12.2026: **1.0.43 – Aufziehen und Zwischenpodest (Grundrissplaner 1.2.41).** Treppen, Objekte und Wände mit Griffen aufziehen,
   Podeste mit angedockten Treppen. Am Bauablaufplan selbst ist nichts geändert.
+- 27.12.2026: **1.0.44 – Treppe nach unten, Zwischengeschoss als Reiter, Dosen in der Laibung (Grundrissplaner 1.2.42).** Treppen im Treppenhaus
+  sind unten offen, „Abbrechen“ in Dialogen behoben. Am Bauablaufplan selbst ist nichts geändert.
 
 ## Offen / Ideen
 
