@@ -252,6 +252,8 @@ Aufgaben hinzufügen, abhaken, nach Gewerken sortieren, den Fortschritt sehen un
   die Wandstärke ergibt sich daraus. Am Bauablaufplan selbst ist nichts geändert.
 - 27.12.2026: **1.0.41 – Raummaße am Handy eintragen (Grundrissplaner 1.2.39).** Lichte Maße sind im Betrachter antippbar
   (Plan, Karte, Wandansicht). Am Bauablaufplan selbst ist nichts geändert.
+- 27.12.2026: **1.0.42 – Zwischenebene, Zählerschrank, Leitungsbögen (Grundrissplaner 1.2.40).** Räume mit eigener Bodenhöhe samt Stufen
+  und passender Kellertreppe. Am Bauablaufplan selbst ist nichts geändert.
 
 ## Offen / Ideen
 
