@@ -248,6 +248,8 @@ Aufgaben hinzufügen, abhaken, nach Gewerken sortieren, den Fortschritt sehen un
   mit Wänden und Treppe. Am Bauablaufplan selbst ist nichts geändert.
 - 20.12.2026: **1.0.39 – Dachfenster und Gauben (Grundrissplaner 1.2.37).** Sechs Gaubenformen, Dachfenster und Lichtkuppeln mit festen
   Maßen, Schnittzeichnung und Holzliste. Am Bauablaufplan selbst ist nichts geändert.
+- 27.12.2026: **1.0.40 – Wandstärken gleichen sich an (Grundrissplaner 1.2.38).** Außenmaß und gemessenes lichtes Maß sind beide fest,
+  die Wandstärke ergibt sich daraus. Am Bauablaufplan selbst ist nichts geändert.
 
 ## Offen / Ideen
 
