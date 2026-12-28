@@ -258,6 +258,8 @@ Aufgaben hinzufügen, abhaken, nach Gewerken sortieren, den Fortschritt sehen un
   Podeste mit angedockten Treppen. Am Bauablaufplan selbst ist nichts geändert.
 - 27.12.2026: **1.0.44 – Treppe nach unten, Zwischengeschoss als Reiter, Dosen in der Laibung (Grundrissplaner 1.2.42).** Treppen im Treppenhaus
   sind unten offen, „Abbrechen“ in Dialogen behoben. Am Bauablaufplan selbst ist nichts geändert.
+- 28.12.2026: **1.0.45 – Höhen und Schalterprogramm (Grundrissplaner 1.2.43).** Rohbauhöhe, Fußbodenaufbau und abgehängte Decke je Stockwerk oder Raum,
+  Schalter + Steckdose im gemeinsamen Rahmen (Gira E2 anthrazit) mit Bestellliste. Am Bauablaufplan selbst ist nichts geändert.
 
 ## Offen / Ideen
 
