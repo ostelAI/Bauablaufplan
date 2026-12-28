@@ -370,7 +370,7 @@ body.planmode.planopen .tabbar{display:none}   /* Projekt im Grundriss offen: Re
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 // Bei jeder Änderung hochzählen – und version.json auf denselben Wert setzen!
-const APP_VERSION = '1.0.45';
+const APP_VERSION = '1.0.46';
 const KEY = 'hausausbau-v1'; // Schlüssel bewusst unverändert, damit vorhandene Daten bleiben
 
 // Supabase: dasselbe Projekt wie Haushaltsbuch und Familienplaner (gleicher Login, gleicher Haushalt).
@@ -387,6 +387,12 @@ const LS_SEEN    = 'bauablaufplan.gelesen';   // Version, deren „Was ist neu�
 /* „Was ist neu“: Bei jeder Version oben einen Eintrag ergänzen (kurz, in Alltagssprache).
    Ist die App neuer als die zuletzt gelesene Version, erscheint das Fenster beim Öffnen von selbst. */
 const NEWS = [
+  { v: '1.0.46', d: '28.12.2026', items: [
+    'Grundriss: 60 neue Objekte, darunter mehrere Kleiderschränke, mit Suche und Bildern.',
+    'Grundriss: In der Leiste ist alles zugeklappt, es ist immer nur ein Abschnitt offen.',
+    'Grundriss: Objekte, Treppen und Podeste rasten an Linien ein und bleiben auf jeder Seite einzeln verankert.',
+    'Grundriss: Wände schließen richtig an, dadurch wird jeder abgetrennte Bereich ein eigener Raum.',
+  ] },
   { v: '1.0.45', d: '28.12.2026', items: [
     'Grundriss: Rohbauhöhe, Fußbodenaufbau und abgehängte Decke eingeben, die fertige Raumhöhe rechnet sich aus. Geht auch am Handy.',
     'Grundriss: Schalter und Steckdose in einem Rahmen, Doppelwippe und Dimmer im Programm Gira E2 anthrazit.',
