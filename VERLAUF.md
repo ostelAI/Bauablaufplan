@@ -264,6 +264,8 @@ Aufgaben hinzufügen, abhaken, nach Gewerken sortieren, den Fortschritt sehen un
   Objekte an Linien verankern, lose Wandenden schließen an und bilden eigene Räume. Am Bauablaufplan selbst ist nichts geändert.
 - 28.12.2026: **1.0.47 – Senkrechte Rohre (Grundrissplaner 1.2.45).** Fallrohre und Steigleitungen durch alle Stockwerke, Versatz, Entlüftung über Dach,
   sichtbares Gefälle beim Abwasser, Materialliste ergänzt. Am Bauablaufplan selbst ist nichts geändert.
+- 28.12.2026: **1.0.48 – Vorsatzwand (Grundrissplaner 1.2.46).** Wand vor eine Mauer setzen (Trockenbau, wedi, OSB) mit Schnittbild, 3D-Schnitt und Material,
+  Leitungen im Fußboden liegen in 3D im Boden. Am Bauablaufplan selbst ist nichts geändert.
 
 ## Offen / Ideen
 
