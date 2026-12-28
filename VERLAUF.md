@@ -262,6 +262,8 @@ Aufgaben hinzufügen, abhaken, nach Gewerken sortieren, den Fortschritt sehen un
   Schalter + Steckdose im gemeinsamen Rahmen (Gira E2 anthrazit) mit Bestellliste. Am Bauablaufplan selbst ist nichts geändert.
 - 28.12.2026: **1.0.46 – Objekte, Verankern, Wandanschluss (Grundrissplaner 1.2.44).** 60 neue Objekte mit Suche, Leiste immer nur mit einem offenen Abschnitt,
   Objekte an Linien verankern, lose Wandenden schließen an und bilden eigene Räume. Am Bauablaufplan selbst ist nichts geändert.
+- 28.12.2026: **1.0.47 – Senkrechte Rohre (Grundrissplaner 1.2.45).** Fallrohre und Steigleitungen durch alle Stockwerke, Versatz, Entlüftung über Dach,
+  sichtbares Gefälle beim Abwasser, Materialliste ergänzt. Am Bauablaufplan selbst ist nichts geändert.
 
 ## Offen / Ideen
 
