@@ -53,6 +53,10 @@ Aufgaben werden nach **Gewerken** sortiert, abgehakt, und der Fortschritt wird a
 - Preisvergleich (seit 1.0.50): je Händler ein Eintrag in `state.notes` (`liste: 'einkauf'`, nie `done`) mit der letzten Zeile `#hdl|{json}`, Aufbau im Skript unter
   „Einkauf: Preisvergleich“. `auxRec(n)` = Material- oder Händler-Eintrag, beide nie als eigene Einträge zeigen, zählen oder löschen. `hCost` = Kosten einer Position,
   `hTotal` = Ware + Lieferung, `pvPlan` = günstigste Aufteilung. Wohnort und Postleitzahl nicht in den Code schreiben, das Repo ist öffentlich (`bauablaufplan.lieferort` nur im Gerät).
+- Marktpreise (seit 1.0.51): `MARKT` = `[Muster auf Schlüssel|Name, [Shop, Hornbach-Nummer oder Link, Name, Inhalt, Preis, [[ab, Preis]], Merker], …]`, Shops und Versand in `MSHOP`, Stand in `MSTAND`.
+  Merker `'u'` = nur aus einer Suchübersicht, nicht auf der Artikelseite geprüft, zählt nicht als bester Preis. „Guter Preis“ = `GOOD` × günstigster Weg inklusive Versandanteil, ab `HIGH` teuer.
+  Die App kann Shop-Preise nicht selbst abrufen. Auffrischen heißt: neu nachsehen, `MARKT` und `MSTAND` ändern, neue Version. Nie Preise schätzen. Shops, die automatische Abrufe
+  ablehnen (Blitz, OBI, seit 29.12.2026 auch Hornbach bei vielen Aufrufen), nicht umgehen.
 - Zuordnung Aufgabe ↔ Raum über den Namen (`room` der Aufgabe = Raumname im Plan, trim + klein).
 - Die Zeichnung speichert der Grundrissplaner selbst (IndexedDB) und gleicht sie seit 1.0.9 / Grundrissplaner 1.2.4
   selbst über Supabase ab: Tabellen `bau_grundriss` (eine Zeile je Projekt, JSON) und `bau_grundriss_bilder`

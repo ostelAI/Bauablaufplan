@@ -270,6 +270,8 @@ Aufgaben hinzufügen, abhaken, nach Gewerken sortieren, den Fortschritt sehen un
   nach Gewerk, mit Haken, Teilmengen, Teilen, Drucken und Excel. Gekauftes liegt als Eintrag in `bau_notizen`, kein neuer Nachtrag in Supabase nötig.
 - 29.12.2026: **1.0.50 – Preisvergleich im Einkauf (Grundrissplaner 1.2.48).** Preise je Händler eintragen, die App rechnet Mengenrabatt, Lieferung und Fahrt mit ein und
   schlägt vor, wo was gekauft wird. Preise kommen vom Nutzer: Löffler und RHG veröffentlichen keine, der Blitz-Shop lässt sich nicht automatisch lesen. Kein Nachtrag in Supabase nötig.
+- 29.12.2026: **1.0.51 – Preisvergleich mit recherchierten Preisen.** Der Nutzer wollte Preise nicht selbst eintragen, sondern wissen, was ein guter Preis ist und wo es am günstigsten ist
+  (wie idealo). Preise aus Online-Shops stehen jetzt fest in der App (`MARKT`, Stand `MSTAND`), eigene Angebote von Händlern vor Ort zählen weiter mit. Kein Nachtrag in Supabase nötig.
 
 ## Offen / Ideen
 

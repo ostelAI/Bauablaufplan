@@ -243,6 +243,20 @@ body.planmode.planopen .tabbar{display:none}   /* Projekt im Grundriss offen: Re
 .pchips span{border:1px solid var(--line);border-radius:8px;padding:3px 8px;font-size:12.5px;font-weight:500;color:var(--muted)}
 .pchips .best{border-color:var(--ok);background:var(--ok-soft);color:var(--ok);font-weight:700}
 .pchips .none{border-style:dashed}
+.bp{margin-top:4px;font-size:14px;color:var(--ok);font-weight:600}
+.bp.ref{color:var(--muted);font-weight:500}
+.gp{border:2px solid var(--ok);background:var(--ok-soft);border-radius:12px;padding:12px;margin:10px 0}
+.gp b{font-size:17px}
+.gp p{margin:4px 0 0;font-size:13.5px;line-height:1.45}
+.off{border-top:1px solid var(--line);padding:11px 0;display:flex;gap:12px}
+.off>div:first-child{flex:1;min-width:0}
+.off>div:last-child{text-align:right;white-space:nowrap;font-weight:700}
+.off small{display:block;color:var(--muted);font-size:12.5px;font-weight:400;margin-top:2px;line-height:1.4}
+.off a,.offl{color:var(--accent);font-size:13.5px;font-weight:600;text-decoration:none;display:inline-block;padding:5px 0}
+.off mark{background:var(--ok);color:#fff;border-radius:6px;padding:2px 7px;font-size:11.5px;font-weight:700;margin-left:6px;white-space:nowrap}
+.offh{font-size:13px;font-weight:700;color:var(--muted);margin:16px 0 4px}
+.rate{font-size:12.5px;font-weight:700;border-radius:6px;padding:2px 8px;align-self:center}
+.rate.a{background:var(--ok-soft);color:var(--ok)} .rate.b{border:1px solid var(--line);color:var(--muted)} .rate.c{border:1px solid var(--danger);color:var(--danger)}
 .mrow .tip{color:var(--ok)}
 .prh{border-top:1px solid var(--line);padding:12px 0 4px}
 .prh .nm{display:flex;justify-content:space-between;gap:10px;font-weight:600}
@@ -377,7 +391,7 @@ body.planmode.planopen .tabbar{display:none}   /* Projekt im Grundriss offen: Re
 </div>
 <div class="sheet" id="plSheet">
   <h2 id="plTitle"></h2>
-  <p class="small roomsub">Preise aus dem Angebot oder dem Shop eintragen, sie werden gleich gespeichert. Für Mengenrabatte auf den Namen tippen.</p>
+  <p class="small roomsub" id="plSub"></p>
   <div id="plBody"></div>
   <div class="btns"><button class="btn primary" id="plDone">Fertig</button></div>
 </div>
@@ -485,7 +499,7 @@ body.planmode.planopen .tabbar{display:none}   /* Projekt im Grundriss offen: Re
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 // Bei jeder Änderung hochzählen – und version.json auf denselben Wert setzen!
-const APP_VERSION = '1.0.50';
+const APP_VERSION = '1.0.51';
 const KEY = 'hausausbau-v1'; // Schlüssel bewusst unverändert, damit vorhandene Daten bleiben
 
 // Supabase: dasselbe Projekt wie Haushaltsbuch und Familienplaner (gleicher Login, gleicher Haushalt).
@@ -502,6 +516,12 @@ const LS_SEEN    = 'bauablaufplan.gelesen';   // Version, deren „Was ist neu�
 /* „Was ist neu“: Bei jeder Version oben einen Eintrag ergänzen (kurz, in Alltagssprache).
    Ist die App neuer als die zuletzt gelesene Version, erscheint das Fenster beim Öffnen von selbst. */
 const NEWS = [
+  { v: '1.0.51', d: '29.12.2026', items: [
+    'Einkauf, Preisvergleich: Die Preise sind jetzt schon drin. Zu fast jedem Material steht dort, was ein guter Preis ist und welcher Shop am günstigsten ist, mit Link zum Artikel.',
+    'Oben steht der günstigste Einkauf fürs ganze Haus, aufgeteilt nach Shops. Mengenpreise und Lieferung sind eingerechnet.',
+    'Tipp auf ein Material: alle gefundenen Preise. Trägst du dort ein Angebot von Löffler oder RHG ein, steht gleich dabei, ob es gut, üblich oder teuer ist.',
+    'Die Preise sind vom 29.12.2026 und können sich ändern.',
+  ] },
   { v: '1.0.50', d: '29.12.2026', items: [
     'Einkauf: neuer Preisvergleich. Er zeigt, bei welchem Händler das Material am wenigsten kostet und ob sich Aufteilen lohnt.',
     'Mengenrabatt, Rabatt auf den Warenwert, Skonto, Lieferkosten und die Fahrt beim Abholen werden mitgerechnet.',
@@ -1701,7 +1721,8 @@ async function matExport(how){
   if (how === 'print') { window.print(); return; }
   const rows = matRows().filter(r => !r.gone && (ui.mtab === 'all' || r.tab === ui.mtab)), what = ui.mtab === 'all' ? 'komplett' : ui.mtab, name = `Einkauf ${what}${matData.name ? ', ' + matData.name : ''}`;
   if (how === 'csv') {
-    const D = priceOn() ? dealers().filter(d => rows.some(r => hCost(d, r))) : [], T = [['Reiter', 'Bereich', 'Material', 'Bedarf', 'Kaufen', 'Gekauft', 'Hinweis', ...D.map(d => `${d.n} (€ mit MwSt.)`)], ...rows.map(r => [r.tab, r.sec, r.n, r.need, r.done ? r.buy : r.text, r.done ? 'ja' : r.amt ? amtText(r.amt, r.u) : '', r.info, ...D.map(d => { const c = !r.done && hCost(d, r); return c ? nf(c.eff, 2) : ''; })])];
+    const D = priceOn() ? dealers().filter(d => rows.some(r => hCost(d, r))) : [], V = priceOn() ? pvCalc(priceRows()).map : null, pv = r => { const e = V && V.get(r.k); return !V ? [] : !e ? ['', '', '', '', ''] : [e.d ? e.d.n : '', e.up ? upText(r, e.up) : '', e.c ? nf(e.c.eff, 2) : '', e.base ? 'bis ' + goodText(r, e.base) : '', e.d && e.d.mk ? mUrl(e.c.o) : '']; };
+    const T = [['Reiter', 'Bereich', 'Material', 'Bedarf', 'Kaufen', 'Gekauft', 'Hinweis', ...(V ? ['Günstig bei', 'Preis', 'Zusammen (€ mit MwSt.)', 'Guter Preis', 'Link'] : []), ...D.map(d => `${d.n} (€ mit MwSt.)`)], ...rows.map(r => [r.tab, r.sec, r.n, r.need, r.done ? r.buy : r.text, r.done ? 'ja' : r.amt ? amtText(r.amt, r.u) : '', r.info, ...pv(r), ...D.map(d => { const c = !r.done && hCost(d, r); return c ? nf(c.eff, 2) : ''; })])];
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + T.map(z => z.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(';')).join('\r\n')], { type: 'text/csv;charset=utf-8' }));
     a.download = name.replace(/[^\wäöüÄÖÜß -]+/g, '').replace(/\s+/g, '_') + '.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); return;
   }
@@ -1711,8 +1732,8 @@ async function matExport(how){
 }
 
 /* ============================== Einkauf: Preisvergleich ==============================
-   Preise trägt der Nutzer ein (Angebot oder Shop), die App holt keine. Je Händler ein Eintrag in state.notes (liste 'einkauf', nie erledigt),
-   letzte Zeile #hdl|{json}: { id, n, ort, mail, tel, web, mode: 'lief' | 'ab', ship, free, km, fahrt, ct, voff, vfrom, off, net, p: { Schlüssel: { b, v, t, at } }, del }
+   Zwei Quellen: MARKT = im Netz recherchierte Preise mit Stand und Link (die App kann Shops nicht selbst abfragen, die Liste wird mit einer neuen Version aufgefrischt),
+   dazu Angebote, die der Nutzer einträgt. Je eigenem Händler ein Eintrag in state.notes (liste 'einkauf', nie erledigt), letzte Zeile #hdl|{json}: { id, n, ort, mail, tel, web, mode: 'lief' | 'ab', ship, free, km, fahrt, ct, voff, vfrom, off, net, p: { Schlüssel: { b, v, t, at } }, del }
    b = Preis gilt je: 'u' Einheit der Zeile (Platte, Stange, m², kg …) | 'p2.5' Gebinde mit 2,5 Einheiten | 'm' m² je Platte oder m je Stange.
    t = Mengenrabatt [[ab Menge, Preis], …], Menge in derselben Einheit wie b. Lieferkosten leer = unbekannt. DEALERS0 gilt, bis jemand etwas ändert. */
 const LS_ORT = 'bauablaufplan.lieferort';
@@ -1721,7 +1742,278 @@ const DEALERS0 = [
   { id: 'rhg', n: 'RHG', ort: 'Reichenbach', tel: '03765 78890', mail: 'info-reichenbach@rhg-baucentrum.de', web: 'https://www.rhg-baustoffe.com' },
   { id: 'blitz', n: 'Blitz Baustoffe', ort: 'Duisburg', mail: 'info@blitz-baustoffe.de', web: 'https://www.blitz-baustoffe.de' },
 ];
-const PV_MIN = 20;   // weniger Ersparnis als so viele Euro: lieber alles bei einem Händler
+const PV_MIN = 20, PV_SHOP = 10;   // weniger Ersparnis als so viele Euro: lieber alles bei einem Händler; je weiterem Händler mindestens 10 €
+/* Recherchierte Preise. MSHOP: ship/free = Versand und „frei ab“, st = Versand nach Warenwert, k = Zuschlag auf alle Preise, also = verkauft auch die Artikel dieses Eintrags,
+   far = nur zum Vergleich (kein Markt in der Nähe oder Lieferung offen), zählt nie als bester Preis.
+   MARKT: [Muster auf „Schlüssel|Name“ der Zeile, Angebote …], Angebot = [Shop, Hornbach-Artikelnummer oder Link, Name, Inhalt in m²/m/Stück/kg/l, Preis mit MwSt.,
+   Staffel [[ab Gebinde, Preis]], Zusatz: 'h' nur Heizung, 'g' nur Gira, 'u' nicht nachgeprüft (zählt nicht), { len } Preis je Rohrlänge [Artikel, Preis, ab, Preis]]. */
+const MSTAND = '29.12.2026', GOOD = 1.1, HIGH = 1.3;   // gut = höchstens 10 % über dem günstigsten Weg, teuer = mehr als 30 % darüber
+const MSHOP = {
+  hb: { n: 'Hornbach', ship: 49, info: 'Lieferung aus dem Markt ab 49 €, Abholen kostenlos. Die Preise zeigt der Shop für den Markt Bornheim, in deinem Markt können sie etwas abweichen.' },
+  to: { n: 'toom', ship: 15, est: 1, info: 'Abholen im Markt, für die Fahrt sind 15 € angesetzt.' },
+  he: { n: 'heim-baustoffe.de', ship: 99, free: 2000, k: 1.03, info: 'Spedition 99 €, frei ab 2.000 €. 3 % Zuschlag für Maut und Treibstoff sind im Preis eingerechnet.' },
+  kd: { n: 'kaufdas.online', ship: 7, est: 1, info: 'Der Versand steht erst im Warenkorb, 7 € sind angesetzt.' },
+  ds: { n: 'daemmung.shop', ship: 250, est: 1, info: 'Lieferung je nach Menge etwa 195 bis 300 €, 250 € sind angesetzt.' },
+  fs: { n: 'fussbodenheizungdirekt.de', ship: 59, free: 1500, also: 'fp', info: 'Spedition 59 €, frei ab 1.500 €.' },
+  ss: { n: 'selfio.de', ship: 89, free: 2500, also: 'sp', info: 'Spedition 89 €, frei ab 2.500 €.' },
+  fp: { n: 'fussbodenheizungdirekt.de', ship: 6.5, free: 149, info: 'Paket 6,50 €, frei ab 149 €.' },
+  sp: { n: 'selfio.de', ship: 6.9, free: 150, info: 'Paket 6,90 €, frei ab 150 €.' },
+  hp: { n: 'homeperfect.de', ship: 6.5, free: 149, info: 'Paket 6,50 €, frei ab 149 €.' },
+  sb: { n: 'stabilo-sanitaer.de', ship: 5.9, free: 75, info: 'Paket 5,90 €, frei ab 75 €.' },
+  ks: { n: 'kabelscheune.de', ship: 4.99, free: 29, info: 'Versand 4,99 €, frei ab 29 €.' },
+  hh: { n: 'holzhandel-deutschland.de', st: [[0, 349], [1000, 199], [2000, 149], [3500, 99], [5000, 49], [7500, 0]], info: 'Lieferung 349 €, ab 1.000 € Warenwert 199 €, frei ab 7.500 €.' },
+  gl: { n: 'Globus Baumarkt', far: 1, info: 'Kein Markt in der Nähe gefunden.' },
+  hl: { n: 'Holzland', far: 1, info: 'Ob und zu welchem Preis geliefert wird, vorher klären.' },
+};
+const FBH_SET = { shop: 'nitschkeshop.de', url: q => `https://nitschkeshop.de/${q}QM-Fussbodenheizung-30mm-16x2-PE-RT-Rohr-Tackersystem`, pipe: 7.5, p: [[40, 399.9], [80, 749.9], [120, 1139.9], [160, 1539.9], [200, 1889.9]] };   // Tackerplatte 30 mm, Rohr 16 × 2, Nadeln, Randstreifen, Versand frei
+const MARKT = [
+  [/^(gkgkb|vgkb12\.5|sgk\|.*)(2000x1250|2,00)/, ["hb",3286520,"Knauf GKB 2000 × 1250 mm",2.5,11.05,[[50,9.87]]], ["hb",10103254,"Knauf GKB, Palette mit 50 Platten",125,489.0], ["to","https://toom.de/p/gipskartonplatte-200-x-125-x-125-cm/3254141","GKB 2000 × 1250 mm",2.5,11.23], ["gl","https://www.globus-baumarkt.de/p/knauf-gipskarton-bauplatte-gkb-200-x-125-cm-12-5-mm-50-st-palettenabnahme-0779251402/","Knauf GKB, Palette mit 50 Platten",125,489.9]],
+  [/^(gkgkb|vgkb12\.5)2500x1250/, ["hb",203225,"Knauf GKB 2500 × 1250 mm",3.125,13.8,[[50,12.95]]]],
+  [/^(gkgkb|vgkb12\.5)2600x1250/, ["hb",8626002,"Knauf GKB 2600 × 1250 mm",3.25,15.85,[[50,14.75]]]],
+  [/^(gkgkb|vgkb12\.5)3000x1250/, ["hb",8626004,"Knauf GKB 3000 × 1250 mm",3.75,18.6,[[40,17.25]]]],
+  [/^(gkgkb|vgkb12\.5)2600x600/, ["hb",3664526,"Knauf GKB 2600 × 600 mm",1.56,6.9,[[60,6.45]]]],
+  [/^(gkgkb|vgkb12\.5)2000x600/, ["hb",10103259,"Knauf GKB 2000 × 600 mm, Palette mit 60 Platten",72,285.0], ["hb",3664526,"Knauf GKB 2600 × 600 mm, zuschneiden",1.56,6.9,[[60,6.45]]]],
+  [/^(gkgkbi|vgkbi12\.5)2000x1250/, ["hb",3324241,"Knauf GKBI 2000 × 1250 mm",2.5,15.95,[[50,14.95]]], ["hb",10103255,"Knauf GKBI, Palette mit 50 Platten",125,745.0], ["to","https://toom.de/p/gipskartonplatte-impraegniert-200-x-125-x-125-cm/3254185","GKBI 2000 × 1250 mm",2.5,15.98]],
+  [/^(gkgkbi|vgkbi12\.5)2500x1250/, ["hb",203236,"Knauf GKBI 2500 × 1250 mm",3.125,18.95,[[50,17.51]]]],
+  [/^(gkgkbi|vgkbi12\.5)2600x1250/, ["hb",8626015,"Knauf GKBI 3000 × 1250 mm, auf 2,60 m kürzen",3.25,19.85,[[40,18.34]]]],
+  [/^(gkgkbi|vgkbi12\.5)3000x1250/, ["hb",8626015,"Knauf GKBI 3000 × 1250 mm",3.75,19.85,[[40,18.34]]]],
+  [/^(gkgkbi|vgkbi12\.5)2600x600/, ["hb",3842627,"Knauf GKBI 2600 × 600 mm",1.56,9.95,[[60,9.35]]]],
+  [/^(gkgkbi|vgkbi12\.5)2000x600/, ["hb",10103253,"Knauf GKBI 2000 × 600 mm, Palette mit 60 Platten",72,399.0], ["hb",3842627,"Knauf GKBI 2600 × 600 mm, zuschneiden",1.56,9.95,[[60,9.35]]]],
+  [/^(gkgkf|vgkf12\.5)2000x1250/, ["hb",3882427,"Knauf GKF 2000 × 1250 mm",2.5,13.15,[[50,12.45]]]],
+  [/^(gkgkf|vgkf12\.5)2500x1250/, ["hb",203247,"Knauf GKF 2500 × 1250 mm",3.125,15.45,[[50,14.65]]]],
+  [/^(gkgkf|vgkf12\.5)2600x1250/, ["hb",8626005,"Knauf GKF 3000 × 1250 mm, auf 2,60 m kürzen",3.25,17.8,[[40,16.5]],"u"]],
+  [/^(gkgkf|vgkf12\.5)3000x1250/, ["hb",8626005,"Knauf GKF 3000 × 1250 mm",3.75,17.8,[[40,16.5]],"u"]],
+  [/^vgkf15/, ["hb",8626006,"Knauf GKF 15 mm, 2500 × 1250 mm",3.125,18.9,[[40,17.5]]]],
+  [/^vgf12\.5/, ["hb",3682835,"fermacell Gipsfaser 1500 × 1000 mm",1.5,14.95,[[60,13.95]]], ["hb",5199316,"fermacell Gipsfaser 2000 × 1250 mm",2.5,33.05,[[48,30.01]]]],
+  [/^vgf10/, ["to","https://toom.de/p/gipsfaserplatte-150-x-100-x-1-cm/3510199","fermacell Gipsfaser 10 mm, 1500 × 1000 mm",1.5,14.79]],
+  [/^vwedi4(1250|2500)x/, ["hb",10591660,"swisspor BOARD 4 mm, 1300 × 600 mm (Bauplatte wie wedi)",0.78,13.55,[[10,11.55]]]],
+  [/^vwedi6(1250|2500)x/, ["hb",10591654,"swisspor BOARD 6 mm, 1300 × 600 mm (Bauplatte wie wedi)",0.78,15.25,[[10,12.25]]]],
+  [/^vwedi10(1250|2500)x/, ["hb",10591657,"swisspor BOARD 10 mm, 1300 × 600 mm (Bauplatte wie wedi)",0.78,16.15,[[10,13.15]]]],
+  [/^vwedi20(1250|2500)x/, ["hb",10591653,"swisspor BOARD 20 mm, 1300 × 600 mm (Bauplatte wie wedi)",0.78,18.95,[[10,15.45]]]],
+  [/^vwedi30(1250|2500)x/, ["hb",10591658,"swisspor BOARD 30 mm, 1300 × 600 mm (Bauplatte wie wedi)",0.78,19.75,[[10,16.25]]]],
+  [/^v?osb12(2050|2500)x6/, ["hb",7226146,"OSB/3 N+F 2500 × 675 × 12 mm",1.6875,9.69,[[78,9.16]]], ["hb",5195805,"OSB/3 N+F 2050 × 675 × 12 mm",1.3838,8.23,[[78,7.94]]], ["to","https://toom.de/p/osb3-verlegeplatte-cityboard-ungeschliffen-1690-x-634-x-12-mm/7700359","OSB/3 N+F 1690 × 634 × 12 mm",1.0715,6.42]],
+  [/^v?osb15(2050|2500)x6/, ["hb",7226147,"OSB/3 N+F 2500 × 675 × 15 mm",1.6875,11.93,[[60,11.4]]], ["hb",5195801,"OSB/3 N+F 2050 × 675 × 15 mm",1.3838,10.23,[[60,9.78]]]],
+  [/^v?osb18(2050|2500)x6/, ["hb",7226148,"OSB/3 N+F 2500 × 675 × 18 mm",1.6875,15.14,[[52,14.62]]], ["hb",5195804,"OSB/3 N+F 2050 × 675 × 18 mm",1.3838,12.86,[[52,12.42]]], ["to","https://toom.de/p/osb3-verlegeplatte-cityboard-ungeschliffen-1690-x-634-x-18-mm/7700361","OSB/3 N+F 1690 × 634 × 18 mm",1.0715,10.28]],
+  [/^v?osb22(2050|2500)x6/, ["hb",5218311,"OSB/3 N+F 2050 × 675 × 22 mm",1.3838,16.04,[[42,15.6]]], ["gl","https://www.globus-baumarkt.de/p/osb-3-nut-und-feder-verlegeplatte-22-mm-205-x-62-5-cm-22-mm-ungeschliffen-0780700211/","OSB/3 N+F 2050 × 625 × 22 mm",1.2813,15.22]],
+  [/^v?osb25(2050|2500)x6/, ["hb",8472889,"OSB/3 N+F 2050 × 675 × 25 mm",1.3838,18.11,[[38,16.66]]], ["to","https://toom.de/p/osb3-verlegeplatte-cityboard-ungeschliffen-1690-x-634-x-25-mm/7700639","OSB/3 N+F 1690 × 634 × 25 mm",1.0715,13.92]],
+  [/^v?osb122500x1250/, ["hb","https://www.hornbach.de/s/OSB3%20Platte%202500%20x%201250","OSB/3 stumpf 2500 × 1250 × 12 mm",3.125,19.97,0,"u"]],
+  [/^v?osb152500x1250/, ["hb","https://www.hornbach.de/s/OSB3%20Platte%202500%20x%201250","OSB/3 stumpf 2500 × 1250 × 15 mm",3.125,25.94,0,"u"]],
+  [/^v?osb182500x1250/, ["hb","https://www.hornbach.de/s/OSB3%20Platte%202500%20x%201250","OSB/3 stumpf 2500 × 1250 × 18 mm",3.125,31.09,0,"u"]],
+  [/^v?osb222500x1250/, ["hb","https://www.hornbach.de/s/OSB3%20Platte%202500%20x%201250","OSB/3 stumpf 2500 × 1250 × 22 mm",3.125,38.13,0,"u"]],
+  [/^span22/, ["hl","https://www.holzland.de/p/strong-board-esb-platte-p5-e1e05-mit-nut-und-feder/HL1258543/","ESB-Platte P5 22 mm, Nut + Feder",1,9.66]],
+  [/^(osbs(12|15|16|18|19)|rsch50)\|/, ["hb",12666652,"Eurotec 5 × 60 mm, 200 Stück (etwas länger)",200,7.49], ["hb",12666626,"Eurotec 4,5 × 50 mm, 500 Stück",500,12.99,0,"u"]],
+  [/^(osbs22|rsch60)\|/, ["hb",12666652,"Eurotec 5 × 60 mm, 200 Stück",200,7.49], ["hb",12666657,"Eurotec 4,5 × 60 mm, 200 Stück",200,6.36,0,"u"]],
+  [/^(osbs(25|28)|rsch70)\|/, ["hb",12666632,"Eurotec 5 × 70 mm, 200 Stück",200,9.49], ["hb",12666633,"Eurotec 4,5 × 70 mm, 200 Stück",200,7.49,0,"u"]],
+  [/^rsch80\|/, ["hb",12666629,"Eurotec 5 × 80 mm, 200 Stück",200,11.99]],
+  [/^(osbs38|rsch90)\|/, ["hb",12666646,"Eurotec 5 × 100 mm, 200 Stück",200,13.99]],
+  [/^leim\|/, ["hb",12352908,"ROXOLID Holzleim D3, 2,5 kg",2.5,16.95], ["hb",10247433,"ROXOLID Holzleim D3, 750 g",0.75,8.95]],
+  [/^rau(19|21)x96/, ["hb",3882564,"Rauspund Fichte 18 × 96 mm",1.2098,14.82], ["hb",5010847,"Profil Kiefer 19 × 96 mm",1.1522,19.53]],
+  [/^rau(19|21)x/, ["hb",8813832,"Rauspund Lärche 21 × 116 mm",1.1598,26.56]],
+  [/^rau(24|28)x146/, ["hb",5140732,"Kiefer 27 × 146 mm, Nut + Feder",1.1678,27.97]],
+  [/^rau24x/, ["hh","https://holzhandel-deutschland.de/fichte-tanne-rauspund-24x121-mm-kd-egalisiert-nut-feder/00021286","Rauspund Fichte/Tanne 24 × 121 mm",1,13.14], ["hb",5115937,"Kiefer 23 × 121 mm, Nut + Feder",0.9681,21.25]],
+  [/^lag60\|/, ["hb",1000040,"Kantholz Fichte 60 × 60 mm, 3 m",3,10.05,[[72,9.5]]]],
+  [/^lag80\|/, ["hb",1000391,"Kantholz Fichte 60 × 80 mm, 3 m",3,11.95], ["hb",5958901,"KVH 60 × 80 mm, 3 m",3,13.39]],
+  [/^eps20\|/, ["hb",8073657,"EPS DEO 035, 20 mm, Paket 12 m²",12,35.5,[[15,33.12]]], ["ds","https://www.daemmung.shop/daemmung-aus-eps-styropor/styropor-frei-baustelle/waermedaemmplatte-eps-100-wlg-035-deowab.html","EPS 100 DEO 035, 20 mm",1,1.61]],
+  [/^eps30\|/, ["hb",8073658,"EPS DEO 035, 30 mm, Paket 8 m²",8,35.5,[[15,33.76]]], ["ds","https://www.daemmung.shop/daemmung-aus-eps-styropor/styropor-frei-baustelle/waermedaemmplatte-eps-100-wlg-035-deowab.html","EPS 100 DEO 035, 30 mm",1,2.65]],
+  [/^eps40\|/, ["hb",8073659,"EPS DEO 035, 40 mm, Paket 6 m²",6,35.5,[[15,34.68]]], ["ds","https://www.daemmung.shop/daemmung-aus-eps-styropor/styropor-frei-baustelle/waermedaemmplatte-eps-100-wlg-035-deowab.html","EPS 100 DEO 035, 40 mm",1,3.53]],
+  [/^eps50\|/, ["hb",8073660,"EPS DEO 035, 50 mm, Paket 4,5 m²",4.5,31.95,[[15,27.6]]], ["ds","https://www.daemmung.shop/daemmung-aus-eps-styropor/styropor-frei-baustelle/waermedaemmplatte-eps-100-wlg-035-deowab.html","EPS 100 DEO 035, 50 mm",1,4.42]],
+  [/^eps60\|/, ["hb",8073661,"EPS DEO 035, 60 mm, Paket 4 m²",4,35.5,[[15,28.66]]], ["ds","https://www.daemmung.shop/daemmung-aus-eps-styropor/styropor-frei-baustelle/waermedaemmplatte-eps-100-wlg-035-deowab.html","EPS 100 DEO 035, 60 mm",1,5.3]],
+  [/^eps70\|/, ["hb",8851066,"EPS DEO 035, 70 mm, Paket 3 m²",3,33.6,[[15,31.95]]]],
+  [/^eps80\|/, ["hb",8073662,"EPS DEO 035, 80 mm, Paket 3 m²",3,35.5,[[15,33.73]]], ["ds","https://www.daemmung.shop/daemmung-aus-eps-styropor/styropor-frei-baustelle/waermedaemmplatte-eps-100-wlg-035-deowab.html","EPS 100 DEO 035, 80 mm",1,7.07]],
+  [/^eps100\|/, ["hb",8073663,"EPS DEO 035, 100 mm, Paket 2 m²",2,29.6,[[15,28.07]]], ["ds","https://www.daemmung.shop/daemmung-aus-eps-styropor/styropor-frei-baustelle/waermedaemmplatte-eps-100-wlg-035-deowab.html","EPS 100 DEO 035, 100 mm",1,8.83]],
+  [/^eps120\|/, ["hb",8637690,"EPS DEO 035, 120 mm, Paket 2 m²",2,35.5,[[15,33.79]]], ["ds","https://www.daemmung.shop/daemmung-aus-eps-styropor/styropor-frei-baustelle/waermedaemmplatte-eps-100-wlg-035-deowab.html","EPS 100 DEO 035, 120 mm",1,10.6]],
+  [/^tsd15\|/, ["hb",3566812,"Trittschallplatte EPS DES 15 mm, Paket 15 m²",15,19.95,[[15,19.15]]]],
+  [/^tsd20\|/, ["hb",3566834,"Trittschallplatte EPS DES 20 mm, Paket 11 m²",11,26.25,[[15,22.85]]]],
+  [/^tsd25\|/, ["hb",3566641,"Trittschallplatte EPS DES 25 mm, Paket 9 m²",9,19.95,[[15,17.64]]]],
+  [/^tsd30\|/, ["hb",3566709,"Trittschallplatte EPS DES 30 mm, Paket 7,5 m²",7.5,26.9,[[15,23.1]]]],
+  [/^xps20\|/, ["hb",8293273,"XPS 20 mm, Paket 15 m²",15,70.15,[[10,67.7]]]],
+  [/^xps30\|/, ["hb",8453603,"XPS 30 mm, Paket 10,5 m²",10.5,58.45,[[10,56.15]]], ["ds","https://www.daemmung.shop/perimeterdaemmung-xps/perimeterdaemmung-xps-glatte-oberflaeche/xps-300-wlg-035-60-mm.html","XPS 300, 30 mm",1,5.87]],
+  [/^xps40\|/, ["hb",8453604,"XPS 40 mm, Paket 7,5 m²",7.5,62.15,[[10,59.63]]], ["ds","https://www.daemmung.shop/perimeterdaemmung-xps/perimeterdaemmung-xps-glatte-oberflaeche/xps-300-wlg-035-60-mm.html","XPS 300, 40 mm",1,7.55]],
+  [/^xps50\|/, ["hb",5752861,"XPS 50 mm, Paket 6 m²",6,55.45,0,"u"], ["ds","https://www.daemmung.shop/perimeterdaemmung-xps/perimeterdaemmung-xps-glatte-oberflaeche/xps-300-wlg-035-60-mm.html","XPS 300, 50 mm",1,9.22]],
+  [/^xps60\|/, ["hb",8453606,"XPS 60 mm, Paket 5,25 m²",5.25,55.5,[[10,53.25]]], ["ds","https://www.daemmung.shop/perimeterdaemmung-xps/perimeterdaemmung-xps-glatte-oberflaeche/xps-300-wlg-035-60-mm.html","XPS 300, 60 mm",1,11.07]],
+  [/^xps80\|/, ["hb",8453607,"XPS 80 mm, Paket 3,75 m²",3.75,61.8,[[10,59.9]]], ["ds","https://www.daemmung.shop/perimeterdaemmung-xps/perimeterdaemmung-xps-glatte-oberflaeche/xps-300-wlg-035-60-mm.html","XPS 300, 80 mm",1,15.09]],
+  [/^xps100\|/, ["hb",8453608,"XPS 100 mm, Paket 3 m²",3,53.95,[[10,52.33]]], ["ds","https://www.daemmung.shop/perimeterdaemmung-xps/perimeterdaemmung-xps-glatte-oberflaeche/xps-300-wlg-035-60-mm.html","XPS 300, 100 mm",1,18.44]],
+  [/^xps120\|/, ["hb",8453609,"XPS 120 mm, Paket 3 m²",3,67.45,[[10,65.4]]], ["ds","https://www.daemmung.shop/perimeterdaemmung-xps/perimeterdaemmung-xps-glatte-oberflaeche/xps-300-wlg-035-60-mm.html","XPS 300, 120 mm",1,22.13]],
+  [/^pur20\|/, ["hb",8847799,"Bachl PUR/PIR 024, 20 mm, Paket 15,63 m²",15.63,193.81,[[10,168.53]]]],
+  [/^pur30\|/, ["hb",8847801,"Bachl PUR/PIR 024, 30 mm, Paket 10,94 m²",10.94,164.1,[[10,142.7]]]],
+  [/^pur40\|/, ["hb",8847802,"Bachl PUR/PIR 024, 40 mm, Paket 7,81 m²",7.81,140.58,[[10,122.24]]]],
+  [/^pur50\|/, ["hb",8847803,"Bachl PUR/PIR 024, 50 mm, Paket 6,25 m²",6.25,125.0,[[10,108.7]]]],
+  [/^pur60\|/, ["hb",8847804,"Bachl PUR/PIR 024, 60 mm, Paket 5,47 m²",5.47,131.28,[[10,114.15]]]],
+  [/^pur80\|/, ["hb",8847806,"Bachl PUR/PIR 024, 80 mm, Paket 3,91 m²",3.91,112.61,[[10,97.92]]]],
+  [/^pur100\|/, ["hb",8847813,"Bachl PUR/PIR 024, 100 mm, Paket 3,13 m²",3.13,112.68,[[10,97.97]]]],
+  [/^hfd40\|/, ["hb",12571241,"GUTEX Thermosafe-homogen 40 mm, Druckfestigkeit im Datenblatt prüfen",0.78,7.65,[[114,6.5]]]],
+  [/^hfd60\|/, ["hb",12571252,"GUTEX Thermosafe-homogen 60 mm, Druckfestigkeit im Datenblatt prüfen",0.78,11.46,[[76,9.92]]]],
+  [/^hfd80\|/, ["hb",12571253,"GUTEX Thermosafe-homogen 80 mm, Druckfestigkeit im Datenblatt prüfen",0.78,13.64,[[56,12.7]]]],
+  [/^hfd100\|/, ["hb",12571255,"GUTEX Thermosafe-homogen 100 mm, Druckfestigkeit im Datenblatt prüfen",0.78,16.9,[[46,16.05]]]],
+  [/^hfd120\|/, ["hb",12571254,"GUTEX Thermosafe-homogen 120 mm, Druckfestigkeit im Datenblatt prüfen",0.78,21.9,[[38,18.96]]]],
+  [/^hfd140\|/, ["hb",12571256,"GUTEX Thermosafe-homogen 140 mm, Druckfestigkeit im Datenblatt prüfen",0.78,29.46,[[32,26.75]]]],
+  [/^hfd160\|/, ["hb",12571257,"GUTEX Thermosafe-homogen 160 mm, Druckfestigkeit im Datenblatt prüfen",0.78,30.53,[[28,25.95]]]],
+  [/^hft8\|/, ["hb",12541118,"GUTEX Standard-n 8 mm, 2500 × 1200 mm",3,9.52,[[130,8.65]]]],
+  [/^hft10\|/, ["hb",12541119,"GUTEX Standard-n 10 mm, 2500 × 1200 mm",3,12.87,[[144,11.7]]]],
+  [/^hft12\|/, ["hb",12541120,"GUTEX Standard-n 12 mm, 2500 × 1200 mm",3,14.65,[[95,13.32]],"u"]],
+  [/^hft15\|/, ["hb",12541121,"GUTEX Standard-n 15 mm, 2500 × 1200 mm",3,17.05,[[76,15.45]],"u"]],
+  [/^hft19\|/, ["hb",12541122,"GUTEX Standard-n 18 mm, 2500 × 1200 mm",3,20.65,[[60,18.75]],"u"]],
+  [/^hft20\|/, ["hb",12541156,"GUTEX Thermofloor 20 mm",0.72,5.75,[[224,5.45]]]],
+  [/^hft30\|/, ["hb",12541157,"GUTEX Thermofloor 30 mm",0.72,8.11,[[140,8.02]]]],
+  [/^lagihf40\|/, ["hb",12553637,"GUTEX Thermoflex 40 mm, Paket 6,21 m²",6.21,27.05,[[14,25.7]]]],
+  [/^lagihf60\|/, ["hb",12553638,"GUTEX Thermoflex 60 mm, Paket 6,21 m²",6.21,40.6,[[10,38.55]]]],
+  [/^lagihf80\|/, ["hb",12553639,"GUTEX Thermoflex 80 mm, Paket 4,66 m²",4.66,43.1,[[10,40.95]]]],
+  [/^lagihf100\|/, ["hb",12553640,"GUTEX Thermoflex 100 mm, Paket 3,10 m²",3.105,35.2,[[12,33.4]]]],
+  [/^lagihf120\|/, ["hb",12553641,"GUTEX Thermoflex 120 mm, Paket 3,10 m²",3.105,40.85,[[10,38.8]]]],
+  [/^(v?mw|lagimw)40\|/, ["hb",12212382,"ISOVER Akustic TP 1, 40 mm, Paket 10,93 m²",10.934,30.06,[[24,27.34]]], ["to","https://toom.de/p/trennwandplatte-akustic-tp-1-lanae-40-mm/3150591","ISOVER Akustic TP 1, 40 mm",10.934,29.45]],
+  [/^(v?mw|lagimw)50\|/, ["hb",12212386,"ISOVER Akustic TP 1, 50 mm, Paket 9,38 m²",9.375,33.47,[[24,30.09]]]],
+  [/^(v?mw|lagimw)60\|/, ["hb",12212387,"ISOVER Akustic TP 1, 60 mm, Paket 7,81 m²",7.81,31.51,[[24,29.37]]]],
+  [/^(v?mw|lagimw)80\|/, ["hb",12212385,"ISOVER Akustic TP 1, 80 mm, Paket 5,47 m²",5.467,30.06,[[24,27.01]]]],
+  [/^(v?mw|lagimw)100\|/, ["hb",12212389,"ISOVER Akustic TP 1, 100 mm, Paket 4,69 m²",4.686,28.94,[[24,26.11]]]],
+  [/^(v?mw|lagimw)120\|/, ["hb",12212388,"ISOVER Akustic TP 1, 120 mm, Paket 3,90 m²",3.905,31.05,[[24,28.32]]]],
+  [/^schutt\|/, ["hb",6206064,"PRECIT Ausgleichsschüttung, 55 l",55,17.25,[[27,15.55]]], ["hb",6660152,"Knauf Staubex, 100 l",100,22.45,[[24,18.75]]], ["to","https://toom.de/p/ausgleichsschuettung-50-l/3510003","Ausgleichsschüttung, 50 l",50,18.49]],
+  [/^vlies\|/, ["hb",7387215,"fermacell Rieselschutz, 22,5 m²",22.5,17.35]],
+  [/^abd4\|/, ["hb",258048,"Schweißbahn V60 S4, 5 m²",5,22.95,[[30,20.15]]]],
+  [/^abdv\|/, ["hb",10715656,"Bostik Bitumenvoranstrich, 10 l",10,25.95]],
+  [/^trock20\|/, ["hb",207329,"fermacell Estrichelement 2 E 11, 20 mm",0.75,18.55,[[74,16.9]]]],
+  [/^trk\|/, ["hb",10486235,"Knauf Estrichkleber GIFAbond, 1,2 kg",1.2,16.95,[[6,15.25]]], ["hb",8176440,"fermacell Estrichkleber greenline, 1 kg",1,19.95,[[18,17.85]]]],
+  [/^trs\|/, ["hb",3830997,"Gipsfaserschraube 3,9 × 19 mm, 1000 Stück",1000,11.8], ["hb",3830998,"Gipsfaserschraube 3,9 × 19 mm, 250 Stück",250,4.6]],
+  [/^ct\|/, ["hb",10015855,"Baumit Estrich CT-C25-F4, Palette 42 × 25 kg",1050,144.9], ["hb",7798655,"Baumit Estrich CT-C25-F4, 25 kg",25,3.85,[[42,3.45]]], ["gl","https://www.globus-baumarkt.de/p/betonestrich-40-kg-0779100383/","Betonestrich, 40 kg",40,5.29]],
+  [/^ca\|/, ["hb",12823813,"Knauf Fließestrich FE 50 Largo, 25 kg",25,10.4,[[42,9.4]]], ["hb",12823814,"Knauf Fließestrich FE 80 Allegro, 25 kg",25,10.35,[[42,9.95]]]],
+  [/^masse\|/, ["hb",12686696,"Akkit 201 Ausgleichsmasse, 25 kg",25,19.89,[[48,16.89]],"u"], ["hb",5029970,"Lugato Ausgleichsmasse, 30 kg",30,27.95,[[42,23.95]]]],
+  [/^park1[01]\|/, ["hb",5820984,"Parkett Eiche 10 mm",2.03,56.74,[[27,54.71]]], ["hb",10606612,"SKANDOR Parkett Eiche 11 mm",1.891,52.85,[[24,50.96]]]],
+  [/^park1[345]\|/, ["hb",10171770,"Parkett Eiche 14 mm",3.18,101.6,[[40,98.42]]]],
+  [/^parkk\|/, ["hb",6545340,"Lugato Parkettklebstoff, 9 kg",9,64.95], ["hb",10321392,"SOUDAL Parkettkleber 68 A, 5 kg",5,32.05]],
+  [/^lam5\|/, ["hb",10136009,"Laminat Basic 6 mm",2.921,14.46,[[56,13.0]]]],
+  [/^lam7\|/, ["hb",8812850,"SKANDOR Laminat 7 mm",2.135,14.84,[[60,13.77]]]],
+  [/^lam8\|/, ["hb",12467726,"SKANDOR Laminat 9 mm",2.402,23.9,[[44,22.7]]]],
+  [/^lamu\|/, ["hb",12571287,"Selitac Unterlage 1,6 mm, 20 m²",20,22.95,0,"u"], ["hb",8698626,"SKANDOR Aqua Stop 2 mm, 20 m²",20,32.95]],
+  [/^fli\|/, ["hb",12026209,"Feinsteinzeug TERAMO 60 × 60 cm (Einstiegspreis)",1.44,21.53,[[30,18.65]]], ["hb",12149385,"Feinsteinzeug MESSINA 61,5 × 61,5 cm (Einstiegspreis)",1.5,20.93,[[36,19.43]]]],
+  [/^vfli\|/, ["hb",12409010,"Wandfliese OLBIA weiß 30 × 60 cm (Einstiegspreis)",1.44,14.04,[[40,12.6]]]],
+  [/^(flik|vflk|vkl|vklw)\|/, ["hb",12609167,"Akkit 401 Fliesenkleber C2 TE, 25 kg",25,12.45], ["hb",7147242,"Lugato Flexkleber C2TE, 30 kg",30,19.85,[[42,17.85]]]],
+  [/^(flif|vflf)\|/, ["hb",12041262,"Lugato Fugenmörtel, 20 kg",20,23.95], ["hb",245294,"PCI Fugenmörtel, 5 kg",5,8.95], ["hb",12041256,"Lugato Fugenmörtel, 5 kg",5,9.95]],
+  [/^flu\|/, ["hb",12621640,"epoxid1 Epoxid-Bodenbeschichtung, 5 kg",5,94.99]],
+  [/^sockel\|/, ["hb",3847122,"Kernsockelleiste weiß 60 mm, 2,5 m",2.5,8.45,[[20,7.2]]], ["hb",8279182,"MDF-Sockelleiste weiß 58 mm, 2,4 m",2.4,8.7,[[30,7.15]]], ["hb",5491029,"Sockelleiste Fichte roh, 2,4 m",2.4,7.9]],
+  [/^v?cd2\.6\|/, ["hb",265394,"Knauf CD 60/27, 2,60 m",2.6,7.65,[[12,7.0]]], ["to","https://toom.de/p/cd-deckenprofil-6027-2600-mm-verzinkt/3156769","Knauf CD 60/27, 2,60 m",2.6,7.69]],
+  [/^v?cd3\|/, ["hb",260720,"Knauf CD 60/27, 3,10 m",3.1,9.15,[[12,8.2]]], ["he","https://www.heim-baustoffe.de/Innenausbau/Trockenbau/Trockenbauprofile/CD-Profil/CD-Profil-60-x-27-mm-300-m.html","CD-Profil 60/27, 3,00 m",3,4.05,[[12,3.87],[180,3.63],[540,3.45]]]],
+  [/^v?cd4\|/, ["hb",260731,"Knauf CD 60/27, 4,00 m",4,11.35,[[12,10.35]]]],
+  [/^(ud|vud3)\|/, ["hb",265383,"Knauf UD 28/27, 3,00 m",3,7.2,[[16,6.85]]]],
+  [/^vcw502\.6\|/, ["hb",265269,"Knauf CW 50, 2,60 m",2.6,6.35,[[8,5.65]]], ["to","https://toom.de/p/cw-db-profil-2600-x-50-mm/3152930","Knauf CW 50, 2,60 m",2.6,5.79]],
+  [/^scw\|.*2,60 m/, ["hb",265269,"Knauf CW 50, 2,60 m",1,6.35,[[8,5.65]]], ["to","https://toom.de/p/cw-db-profil-2600-x-50-mm/3152930","Knauf CW 50, 2,60 m",1,5.79]],
+  [/^vcw502\.75\|/, ["hb",4009607,"Knauf CW 50, 2,75 m",2.75,8.25,[[8,7.55]]]],
+  [/^scw\|.*2,75 m/, ["hb",4009607,"Knauf CW 50, 2,75 m",1,8.25,[[8,7.55]]]],
+  [/^vcw503\|/, ["hb",265292,"Knauf CW 50, 3,00 m",3.0,7.35,[[8,6.7]]]],
+  [/^scw\|.*3,00 m/, ["hb",265292,"Knauf CW 50, 3,00 m",1,7.35,[[8,6.7]]]],
+  [/^vcw503\.5\|/, ["hb",265327,"Knauf CW 50, 3,50 m",3.5,8.45,[[8,7.6]]]],
+  [/^vcw504\|/, ["hb",8626027,"Knauf CW 50, 4,00 m",4.0,12.45,[[8,11.15]]]],
+  [/^scw\|.*4,00 m/, ["hb",8626027,"Knauf CW 50, 4,00 m",1,12.45,[[8,11.15]]]],
+  [/^vcw752\.6\|/, ["hb",265270,"Knauf CW 75, 2,60 m",2.6,7.55,[[8,6.65]]]],
+  [/^vcw752\.75\|/, ["hb",8626028,"Knauf CW 75, 2,75 m",2.75,7.55,[[8,6.95]]]],
+  [/^vcw753\|/, ["hb",265305,"Knauf CW 75, 3,00 m",3.0,8.7,[[8,7.5]]]],
+  [/^vcw753\.5\|/, ["hb",265338,"Knauf CW 75, 3,50 m",3.5,10.15,[[8,8.9]]]],
+  [/^vcw754\|/, ["hb",8626031,"Knauf CW 75, 4,00 m",4.0,11.95,[[8,11.15]]]],
+  [/^vcw1002\.6\|/, ["hb",265281,"Knauf CW 100, 2,60 m",2.6,8.7,[[8,7.85]]]],
+  [/^vcw1003\|/, ["hb",265316,"Knauf CW 100, 3,00 m",3.0,9.95,[[8,8.95]]]],
+  [/^vcw1003\.5\|/, ["hb",265349,"Knauf CW 100, 3,50 m",3.5,11.75,[[8,10.95]]]],
+  [/^vcw1004\|/, ["hb",8626036,"Knauf CW 100, 4,00 m",4.0,11.45,[[8,10.75]]]],
+  [/^(vuw504|suw)\|/, ["hb",265236,"Knauf UW 50, 4,00 m",4,9.8,[[8,9.2]]]],
+  [/^vuw754\|/, ["hb",265225,"Knauf UW 75, 2,00 m",2,5.75,[[8,5.05]]]],
+  [/^(dir125|vdir)\|/, ["kd","https://kaufdas.online/43-100-stueck-direktabhaenger-125mm-u-abhaenger-08mm.html","Direktabhänger 125 mm, 100 Stück",100,13.2], ["hb",265463,"Knauf Direktabhänger 125 mm, 100 Stück",100,42.4]],
+  [/^dir200\|/, ["hb",8626175,"Knauf Direktabhänger 200 mm, 100 Stück",100,52.9]],
+  [/^kreuz\|/, ["kd","https://kaufdas.online/38-100-stueck-kreuzverbinder-08-mm-fuer-cd-6027.html","Kreuzverbinder, 100 Stück",100,15.6], ["hb",265474,"Knauf Kreuzverbinder, 100 Stück",100,32.6]],
+  [/^lv\|/, ["hb",260708,"Knauf Multiverbinder, 100 Stück",100,28.15]],
+  [/^(udd|vdue)\|/, ["hb",12543933,"Nageldübel Tox 6 × 40, 100 Stück",100,8.5]],
+  [/^(tn25|vsfalsefalse25)\|/, ["kd","https://kaufdas.online/29-1000-stueck-35x25mm-ksgm-schnellbauschrauben-feingewinde.html","Schnellbauschraube 3,5 × 25, 1000 Stück",1000,7.82], ["hb",7026779,"Knauf TN 3,5 × 25, 1000 Stück",1000,10.55], ["hb",3831016,"Schnellbauschraube 3,9 × 25, 500 Stück",500,6.55], ["to","https://toom.de/p/schnellbauschrauben-35-x-25-mm-250-stueck/3156990","Knauf TN 3,5 × 25, 250 Stück",250,6.99]],
+  [/^(tn35|vsfalsefalse35)\|/, ["kd","https://kaufdas.online/30-1000-stueck-35x35mm-ksgm-schnellbauschrauben-feingewinde.html","Schnellbauschraube 3,5 × 35, 1000 Stück",1000,10.33], ["hb",3831018,"Schnellbauschraube 3,9 × 35, 250 Stück",250,5.7]],
+  [/^vsfalsefalse(45|55)\|/, ["hb",3831319,"Schnellbauschraube 3,9 × 55, 200 Stück",200,6.0]],
+  [/^vsfalsetrue25\|/, ["hb",3831008,"Schnellbauschraube grob 3,9 × 25, 1000 Stück",1000,10.45]],
+  [/^vsfalsetrue35\|/, ["hb",3831321,"Schnellbauschraube grob 3,9 × 35, 250 Stück",250,5.2]],
+  [/^vsfalsetrue(45|55)\|/, ["hb",3831011,"Schnellbauschraube grob 3,9 × 55, 500 Stück",500,12.15]],
+  [/^vstrue(true|false)(25|35)\|/, ["hb",275763,"fermacell Schraube 3,9 × 30, 250 Stück",250,8.45]],
+  [/^(spachtel|vspa)\|/, ["hb",3129268,"Knauf Fugenfüller Leicht, 25 kg",25,33.85,[[42,31.1]]], ["hb",251581,"Knauf Fugenfüller Leicht, 5 kg",5,8.25], ["hb",251605,"Knauf Fugenfüller Leicht, 10 kg",10,13.25]],
+  [/^vkleb\|/, ["hb",205209,"Knauf Perlfix, 30 kg",30,12.55,[[40,11.65]]]],
+  [/^(band|vfb)\|/, ["hb",5675496,"PRECIT Fugendeckstreifen, 90 m",90,6.95], ["hb",10549201,"Knauf Glasfaserstreifen, 25 m",25,2.95]],
+  [/^(trenn|vtr)\|/, ["hb",10549199,"Knauf Trenn-Fix, 50 m",50,10.35]],
+  [/^vband30\|/, ["hb",12523887,"ACP Trennwandband 30 mm, 30 m",30,5.99]],
+  [/^vband50\|/, ["hb",12523891,"ACP Trennwandband 50 mm, 30 m",30,8.99]],
+  [/^vband75\|/, ["hb",12523890,"ACP Trennwandband 75 mm, 30 m",30,11.99]],
+  [/^tack20\|/, ["fs","https://fussbodenheizungdirekt.de/fussbodenheizung/tackersystem/systemplatten/","Tackerplatte 20 mm, 10 m²",10,40.5], ["ss","https://www.selfio.de/fussbodenheizung/tackersystem/","Tackerplatte 20 mm, 10 m²",10,40.3]],
+  [/^tack25\|/, ["fs","https://fussbodenheizungdirekt.de/fussbodenheizung/tackersystem/systemplatten/","Tackerplatte 25 mm, 10 m²",10,50.6], ["ss","https://www.selfio.de/fussbodenheizung/tackersystem/","Tackerplatte 25 mm, 10 m²",10,49.9]],
+  [/^tack30\|/, ["fs","https://fussbodenheizungdirekt.de/fussbodenheizung/tackersystem/systemplatten/","Tackerplatte 30 mm, 10 m²",10,42.9], ["ss","https://www.selfio.de/fussbodenheizung/tackersystem/","Tackerplatte 30 mm, 10 m²",10,42.9]],
+  [/^tack35\|/, ["fs","https://fussbodenheizungdirekt.de/fussbodenheizung/tackersystem/systemplatten/","Tackerplatte 35 mm, 10 m²",10,45.8], ["ss","https://www.selfio.de/fussbodenheizung/tackersystem/","Tackerplatte 35 mm, 10 m²",10,44.6]],
+  [/^tack40\|/, ["fs","https://fussbodenheizungdirekt.de/fussbodenheizung/tackersystem/systemplatten/","Tackerplatte 40 mm, 10 m²",10,67.2], ["ss","https://www.selfio.de/fussbodenheizung/tackersystem/","Tackerplatte 40 mm, 10 m²",10,67.4]],
+  [/^rohr16x2\|/, ["fs","https://fussbodenheizungdirekt.de/heizrohr/pe-rt/","PE-RT 16 × 2, 600 m",600,284.6], ["fs","https://fussbodenheizungdirekt.de/heizrohr/pe-rt/","PE-RT 16 × 2, 200 m",200,130.2], ["ss","https://www.selfio.de/","PE-RT 16 × 2, 600 m",600,284.6]],
+  [/^rohr17x2\|/, ["fs","https://fussbodenheizungdirekt.de/heizrohr/pe-rt/","PE-RT 17 × 2, 600 m",600,265.4], ["fs","https://fussbodenheizungdirekt.de/heizrohr/pe-rt/","PE-RT 17 × 2, 200 m",200,103.2], ["fs","https://fussbodenheizungdirekt.de/heizrohr/pe-rt/","PE-RT 17 × 2, 100 m",100,49.2]],
+  [/^nadel\|/, ["fp","https://fussbodenheizungdirekt.de/fussbodenheizung/tackersystem/","Tackernadeln, 300 Stück",300,8.99], ["fp","https://fussbodenheizungdirekt.de/fussbodenheizung/tackersystem/","Tackernadeln, 1000 Stück",1000,19.95], ["sp","https://www.selfio.de/fussbodenheizung/tackersystem/","Tackernadeln, 1000 Stück",1000,16.64]],
+  [/^rand\|/, ["fp","https://fussbodenheizungdirekt.de/PE-Randdaemmstreifen-selbstklebende-Lasche-150x8-mm-50m/","Randdämmstreifen 150 × 8 mm, 50 m",50,24.5], ["fp","https://fussbodenheizungdirekt.de/PE-Randdaemmstreifen-selbstklebende-Lasche-150x8-mm-50m/","Randdämmstreifen 150 × 8 mm, 25 m",25,12.3], ["sp","https://www.selfio.de/fussbodenheizung/tackersystem/","Randdämmstreifen 150 × 8 mm, 25 m",25,12.0], ["hb",12501330,"swisspor Randdämmstreifen 150 × 8 mm, 50 m",50,28.45]],
+  [/^folie\|/, ["sp","https://www.selfio.de/produkte/pe-folie-als-trennschicht-100-m2","PE-Folie 0,2 mm, 100 m²",100,39.0], ["hp","https://homeperfect.de/PE-Trennschutzfolie-0-2-mm-Rolle-a-100-m2/","PE-Folie 0,2 mm, 100 m²",100,40.5]],
+  [/^hkv2\|/, ["fp","https://fussbodenheizungdirekt.de/heizkreisverteiler/","Verteiler Edelstahl, 2 Heizkreise",1,55.5]],
+  [/^hkv3\|/, ["fp","https://fussbodenheizungdirekt.de/heizkreisverteiler/","Verteiler Edelstahl, 3 Heizkreise",1,72.2]],
+  [/^hkv4\|/, ["fp","https://fussbodenheizungdirekt.de/heizkreisverteiler/","Verteiler Edelstahl, 4 Heizkreise",1,85.7]],
+  [/^hkv5\|/, ["fp","https://fussbodenheizungdirekt.de/heizkreisverteiler/","Verteiler Edelstahl, 5 Heizkreise",1,100.1]],
+  [/^hkv6\|/, ["fp","https://fussbodenheizungdirekt.de/heizkreisverteiler/","Verteiler Edelstahl, 6 Heizkreise",1,107.2]],
+  [/^hkv7\|/, ["fp","https://fussbodenheizungdirekt.de/heizkreisverteiler/","Verteiler Edelstahl, 7 Heizkreise",1,110.6]],
+  [/^hkv8\|/, ["fp","https://fussbodenheizungdirekt.de/heizkreisverteiler/","Verteiler Edelstahl, 8 Heizkreise",1,121.5]],
+  [/^hkv9\|/, ["fp","https://fussbodenheizungdirekt.de/heizkreisverteiler/","Verteiler Edelstahl, 9 Heizkreise",1,139.2]],
+  [/^hks0\.495\|/, ["fp","https://fussbodenheizungdirekt.de/verteilerschrank/","Verteilerschrank Unterputz, 2 bis 3 Heizkreise",1,46.2]],
+  [/^hks0\.575\|/, ["fp","https://fussbodenheizungdirekt.de/verteilerschrank/","Verteilerschrank Unterputz, 4 bis 5 Heizkreise",1,55.7]],
+  [/^hks0\.725\|/, ["fp","https://fussbodenheizungdirekt.de/verteilerschrank/","Verteilerschrank Unterputz, 6 bis 8 Heizkreise",1,66.0]],
+  [/^hks0\.875\|/, ["fp","https://fussbodenheizungdirekt.de/verteilerschrank/","Verteilerschrank Unterputz, 9 bis 11 Heizkreise",1,78.1]],
+  [/^hks1\.075\|/, ["fp","https://fussbodenheizungdirekt.de/verteilerschrank/","Verteilerschrank Unterputz, 12 Heizkreise",1,95.4]],
+  [/^klemm\|/, ["fp","https://fussbodenheizungdirekt.de/heizrohr/verschraubungen/","Klemmverschraubung 16 × 2, 2 Stück",2,5.0], ["hb",10353534,"Klemmverschraubung 16 × 2",1,2.1]],
+  [/^stell\|/, ["fp","https://fussbodenheizungdirekt.de/stellantriebe/","Stellantrieb 230 V, stromlos zu",1,10.29], ["sp","https://www.selfio.de/fussbodenheizung/","Stellantrieb 230 V, 10 Stück",10,99.81]],
+  [/^ltmv16x2\|/, ["sb","https://www.stabilo-sanitaer.de/aluverbundrohr-mehrschichtverbundrohr-16x2mm-100m-weiss/a-440400/","Verbundrohr 16 × 2 mit DVGW, 100 m",100,143.99], ["hb",12613437,"Verbundrohr 16 × 2 mit DVGW, gedämmt, 50 m",50,99.0], ["fs","https://fussbodenheizungdirekt.de/heizrohr/","Verbundrohr 16 × 2, 200 m, nur für Heizung",200,144.7,0,"h"], ["ss","https://www.selfio.de/fussbodenheizung/tackersystem/","Verbundrohr 16 × 2, 200 m, nur für Heizung",200,156.0,0,"h"]],
+  [/^ltmv20x2\|/, ["sb","https://www.stabilo-sanitaer.de/aluverbundrohr-mehrschichtverbundrohr-16x2mm-100m-weiss/a-440400/","Verbundrohr 20 × 2, gedämmt, 50 m",50,180.29], ["hb",6258091,"Verbundrohr 20 × 2, 10 m, nur für Heizung",10,22.1,0,"h"]],
+  [/^ltmv26x3\|/, ["sb","https://www.stabilo-sanitaer.de/aluverbundrohr-mehrschichtverbundrohr-16x2mm-100m-weiss/a-440400/","Verbundrohr 26 × 3, 25 m",25,111.99], ["hb",6258093,"Verbundrohr 26 × 3, 10 m, nur für Heizung",10,37.35,0,"h"]],
+  [/^iso1316x2\|/, ["hb",10151752,"PE-Schlauch 18 × 13 mm, 2 m",2,2.5]],
+  [/^iso1320x2\|/, ["hb",12824080,"veporit Rohrschale 22 × 13 mm, 2 m",2,1.5]],
+  [/^iso1326x3\|/, ["hb",12824052,"veporit Rohrschale 28 × 13 mm, 2 m",2,1.8]],
+  [/^iso2016x2\|/, ["hb",12824025,"Rohrschale Steinwolle 18 × 20 mm, 1 m",1,4.7]],
+  [/^iso2020x2\|/, ["hb",12343826,"CLIMAFLEX 22 × 20 mm, 2 m",2,6.53]],
+  [/^iso2026x3\|/, ["hb",12824029,"Rohrschale Steinwolle 28 × 20 mm, 1 m",1,6.0]],
+  [/^wi26x3\|/, ["hb",6424703,"veporit Presswinkel 90°, 26 mm",1,5.1]],
+  [/^t16x216x2\|/, ["hb",6424676,"veporit Press-T-Stück 16 mm",1,4.1]],
+  [/^ws16x2\|/, ["hb",6424712,"veporit Wandscheibe 16 mm × ½″",1,3.8]],
+  [/^ws20x2\|/, ["hb",6424713,"veporit Wandscheibe 20 mm × ½″",1,4.4]],
+  [/^ht110\|/, ["hb",266955,"HT-Rohr DN 110, alle Längen",2,13.95,[[4,12.54]],{"len":{"2":[266955,13.95,4,12.54],"1":[266933,7.65,4,6.79],"0.5":[266911,4.95,10,4.45],"0.25":[266900,3.35,10,2.92],"0.15":[266897,3.25,10,2.87]}}]],
+  [/^ht75\|/, ["hb",266626,"HT-Rohr DN 75, alle Längen",2,7.45,[[6,6.65]],{"len":{"2":[266626,7.45,6,6.65],"1":[266604,4.25],"0.5":[266580,2.95,20,2.57],"0.25":[266579,2.25,20,1.9],"0.15":[266568,1.95,20,1.62]}}]],
+  [/^ht50\|/, ["hb",262975,"HT-Rohr DN 50, alle Längen",2,4.95,[[10,4.47]],{"len":{"2":[262975,4.95,10,4.47],"1":[262942,2.05,10,1.8],"0.5":[262873,1.35,20,1.15],"0.25":[262862,1.25,10,1.07],"0.15":[262679,1.05,20,0.9]}}]],
+  [/^ab45110\|/, ["hb",266988,"HT-Bogen 45°, DN 110",1,1.85,[[20,1.63]]]],
+  [/^ab4550\|/, ["hb",263285,"HT-Bogen 45°, DN 50",1,0.65,[[20,0.5]]]],
+  [/^ab8750\|/, ["hb",266284,"HT-Bogen 87°, DN 50",1,0.65,[[20,0.5]]]],
+  [/^aba110110\|/, ["hb",267049,"HT-Abzweig 45°, DN 110/110",1,4.25,[[4,3.77]]]],
+  [/^aba11050\|/, ["hb",267027,"HT-Abzweig 45°, DN 110/50",1,4.25,[[8,3.77]]]],
+  [/^abs110110\|/, ["hb",267107,"HT-Abzweig 87°, DN 110/110",1,4.25,[[5,3.77]]]],
+  [/^abs11050\|/, ["hb",267083,"HT-Abzweig 87°, DN 110/50",1,4.25,[[4,3.77]]]],
+  [/^abs11075\|/, ["hb",267094,"HT-Abzweig 87°, DN 110/75",1,4.25,[[16,3.76]]]],
+  [/^abr110\|/, ["hb",267174,"HT-Reinigungsrohr DN 110",1,6.15,[[20,5.55]]]],
+  [/^ltnym3x1,5\|/, ["hb",5042092,"NYM-J 3 × 1,5, 100 m",100,76.18], ["hb",834195,"NYM-J 3 × 1,5, 50 m",50,38.09], ["ks","https://www.kabelscheune.de/NYM-Mantelleitung/","NYM-J 3 × 1,5, 100 m",100,97.89]],
+  [/^ltnym5x1,5\|/, ["hb",5042105,"NYM-J 5 × 1,5, 100 m",100,124.65], ["hb",846297,"NYM-J 5 × 1,5, 50 m",50,62.33], ["ks","https://www.kabelscheune.de/NYM-Mantelleitung/","NYM-J 5 × 1,5, 100 m",100,199.1]],
+  [/^ltnym3x2,5\|/, ["hb",6109250,"NYM-J 3 × 2,5, 100 m",100,123.69], ["hb",4068593,"NYM-J 3 × 2,5, 50 m",50,61.84]],
+  [/^ltnym5x2,5\|/, ["hb",6109251,"NYM-J 5 × 2,5, 100 m",100,204.88], ["hb",4068595,"NYM-J 5 × 2,5, 50 m",50,102.44], ["ks","https://www.kabelscheune.de/NYM-Mantelleitung/","NYM-J 5 × 2,5, 100 m",100,274.75]],
+  [/^ltnym5x4\|/, ["hb",3869045,"NYM-J 5 × 4, Meterware",1,4.07,[[100,3.46]]]],
+  [/^ltnym5x6\|/, ["hb",3869047,"NYM-J 5 × 6, Meterware",1,6.5,[[100,5.34]]]],
+  [/^ltnym5x10\|/, ["hb",3869053,"NYM-J 5 × 10, Meterware",1,10.64,[[100,8.91]]]],
+  [/^ltnym5x16\|/, ["hb",5158385,"NYM-J 5 × 16, Meterware",1,18.18,[[80,14.66]]]],
+  [/^ltcat1\|/, ["ks","https://www.kabelscheune.de/Netzwerkkabel-Verlegekabel/","Cat 7 Simplex, 100 m",100,88.99], ["hb",12051525,"Cat 7 Simplex, 100 m",100,102.0]],
+  [/^ltcat2\|/, ["ks","https://www.kabelscheune.de/Netzwerkkabel-Verlegekabel/","Cat 7 Duplex, 100 m",100,178.99], ["hb",12051532,"Cat 7 Duplex, 100 m",100,190.0]],
+  [/^ltleerM20\|/, ["hb",5005537,"Wellrohr M20, 25 m",25,7.95]],
+  [/^ltleerM25\|/, ["hb",5005538,"Wellrohr M25, 25 m",25,10.19]],
+  [/^ltleerM40\|/, ["hb",5005548,"Panzer-Wellrohr M40, 25 m",25,37.95]],
+  [/^swr1\|/, ["hb",7358856,"Gira E2 Abdeckrahmen 1-fach, anthrazit",1,5.03,[[10,4.57]],"g"]],
+  [/^swr2\|/, ["hb",7358864,"Gira E2 Abdeckrahmen 2-fach, anthrazit",1,7.28,[[10,6.59]],"g"]],
+  [/^swr3\|/, ["hb",7358872,"Gira E2 Abdeckrahmen 3-fach, anthrazit",1,12.6,[[10,11.42]],"g"]],
+  [/^swr4\|/, ["hb",7358880,"Gira E2 Abdeckrahmen 4-fach, anthrazit",1,20.31,0,"g"]],
+  [/^swdose0\|/, ["hb",7360987,"Gira Steckdose 418828, anthrazit",1,5.69,[[10,5.14]],"g"]],
+  [/^swwippe0\|/, ["hb",12209569,"Gira Wechselschalter-Einsatz 310600",1,5.79,[[10,5.57]],"g"]],
+  [/^swwippe1\|/, ["hb",12269894,"Gira Wippe 329628, anthrazit",1,3.13,[[10,2.84]],"g"]],
+  [/^swserie0\|/, ["hb",12209556,"Gira Serienschalter-Einsatz 310500",1,8.81,[[10,8.34]],"g"]],
+  [/^swserie1\|/, ["hb",12269886,"Gira Serienwippe 329528, anthrazit",1,5.44,[[10,4.93]],"g"]],
+  [/^swdimmer1\|/, ["hb",7361008,"Gira Dimmer-Abdeckung 065028, anthrazit",1,6.13,0,"g"]],
+  [/^swnetz0\|/, ["hb",7360992,"Gira Netzwerk-Abdeckung 027028, anthrazit",1,4.78,0,"g"]],
+  [/^swtv0\|/, ["hb",7361010,"Gira Antennen-Abdeckung 086928, anthrazit",1,5.91,0,"g"]],
+  [/^swnetz1\|/, ["hb",12519805,"ProfiPatch Netzwerkdose Cat 6A, 2 Buchsen",1,7.63]],
+  [/^swup\|/, ["hb",12798062,"Kaiser Gerätedose 66 mm tief, 20 Stück",20,17.43,[[10,16.91]]], ["hb",12798060,"Kaiser Gerätedose 66 mm tief",1,1.03]],
+  [/^ltluft125\|/, ["hb",12799424,"Wickelfalzrohr DN 125, 2 m",2,15.91]],
+  [/^ltluft160\|/, ["hb",12799491,"Wickelfalzrohr DN 160, 2 m",2,20.91]],
+  [/^lub125\|/, ["hb",12799432,"Bogen 90° DN 125 mit Dichtung",1,8.41]],
+  [/^lub100\|/, ["hb",12799466,"Bogen 90° DN 100 mit Dichtung",1,6.38]],
+];
 function priceOn(){ return ui.tab === 'shop' && ui.mview === 'price' && ui.mtab !== 'own' && !!matData; }
 const eur = v => (+v || 0).toLocaleString('de-DE', { style: 'currency', currency: 'EUR' });
 const numIn = t => { t = String(t).trim(); const v = parseFloat(t.replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.')); return t && v >= 0 ? v : null; };
@@ -1749,16 +2041,36 @@ function hCost(d, r){   // Kosten einer Position: g = Warenwert wie im Angebot, 
   const g = q * v; for (const t of T) if (t[0] > q + 1e-6 && t[0] * t[1] < g - 0.5 && (!tip || t[0] * t[1] < tip.g)) tip = { ab: t[0], g: t[0] * t[1] };
   const k = hGross(d) * (1 - (d.off || 0) / 100); return { g, q, v, eff: g * k, tip: tip && { ab: tip.ab, save: (g - tip.g) * k } };
 }
+const mShops = Object.entries(MSHOP).filter(([, s]) => !s.far).map(([sid, s]) => ({ ...s, id: '@' + sid, sid, mk: true, p: {} }));
+const cuOf = r => r.pm ? r.mu : r.u, cuAmt = (r, v = r.rest) => r.pm ? v * r.pm : v;   // Vergleichseinheit: m² bei Platten, m bei Stangen
+const mOffs = r => { const t = r.k + '|' + r.n, w = r.info || '', e = MARKT.find(x => x[0].test(t)); return e ? e.slice(1).filter(o => o[6] !== 'h' || !/wasser|zirk/i.test(w)).filter(o => o[6] !== 'g' || /Gira/.test(w)) : []; };
+const mUrl = o => typeof o[1] === 'number' ? `https://www.hornbach.de/p/artikel/${o[1]}/` : o[1];
+function oCost(o, r){   // Angebot für die Menge der Zeile: g = zusammen, n = Gebinde, up = Preis je Vergleichseinheit, save = gespart, weil ab n der Staffelpreis gilt
+  if (!(r.rest > 0)) return null; const [s, , , q, v, t, x] = o, k = MSHOP[s].k || 1;
+  if (x && x.len) {   // HT-Rohre: jede Länge hat ihren Preis
+    const L = [...r.text.matchAll(/(\d+) × ([\d,]+) m/g)].map(z => [+z[1], parseFloat(z[2].replace(',', '.'))]);
+    if (L.length) { let g = 0, m = 0; for (const [n, l] of L) { const e = x.len[l]; if (!e) return null; g += n * (e[2] && n >= e[2] ? e[3] : e[1]); m += n * l; } return { o, g, eff: g, n: L.reduce((a, z) => a + z[0], 0), up: g / m, L }; }
+  }
+  const bar = r.pm && r.mu === 'm' && q >= r.pm - 0.001 && q < r.pm * 1.5, n0 = Math.ceil((bar ? r.rest : cuAmt(r) / q) - 1e-6), at = n => (t || []).reduce((p, z) => z[0] <= n ? z[1] : p, v);
+  let n = n0, g = n0 * at(n0); const g0 = g; for (const [ab, p] of t || []) if (ab > n0 && ab * p < g - 0.005) { n = ab; g = ab * p; }
+  return { o, g: g * k, eff: g * k, n, n0, v: at(n) * k, up: at(n) * k / q, save: n > n0 ? (g0 - g) * k : 0 };
+}
+function mCost(d, r){   // günstigstes nachgeprüftes Angebot eines Shops
+  let best = null; for (const o of mOffs(r)) if ((o[0] === d.sid || o[0] === d.also) && o[6] !== 'u') { const c = oCost(o, r); if (c && (!best || c.eff < best.eff - 0.005)) best = c; } return best;
+}
+const anyCost = (d, r) => d.mk ? mCost(d, r) : hCost(d, r);
+const hUp = (d, r, c) => { const f = c && baseF(d.p[r.k].b, r); return f ? c.v / f / (r.pm || 1) * hGross(d) * (1 - (d.off || 0) / 100) : 0; };   // Angebotspreis je Vergleichseinheit
 function hTotal(d, g){   // Ware, Rabatt und Weg zusammen, alles mit MwSt.
   if (!(g > 0)) return { ware: 0, ship: 0, sum: 0, unk: false };
   const m = hGross(d), rab = d.voff > 0 && g >= (d.vfrom || 0) ? d.voff : 0, ware = g * (1 - rab / 100) * (1 - (d.off || 0) / 100) * m; let ship = 0, unk = false;
   if (d.mode === 'ab') { unk = d.km == null; ship = 2 * (d.km || 0) * (d.fahrt || 1) * (d.ct == null ? 0.3 : d.ct); }
+  else if (d.st) ship = d.st.filter(s => s[0] <= g).pop()[1];
   else if (d.free != null && g >= d.free) ship = 0; else if (d.ship == null) unk = true; else ship = d.ship * m;
   return { ware, ship, sum: ware + ship, unk, rab };
 }
 function pvPlan(D, I){   // günstigste Aufteilung: jede Auswahl von Händlern durchrechnen
-  const J = I.filter(i => i.c.some(Boolean)); if (!J.length) return null;
-  const use = D.map((d, k) => k).filter(k => J.some(j => j.c[k])).slice(0, 8), tot = (k, g) => g < 1e-6 ? 0 : hTotal(D[k], g).sum, singles = []; let best = null;
+  const use = D.map((d, k) => k).filter(k => I.some(i => i.c[k])).slice(0, 8), J = I.filter(i => use.some(k => i.c[k])); if (!J.length) return null;
+  const tot = (k, g) => g < 1e-6 ? 0 : hTotal(D[k], g).sum, singles = []; let best = null;
   const gain = (S, o, k, go, gk) => tot(k, S[k] + gk) + tot(o, S[o] - go) - tot(k, S[k]) - tot(o, S[o]);
   const move = (a, S, i, k) => { S[a[i]] -= J[i].c[a[i]].g; S[k] += J[i].c[k].g; a[i] = k; };
   const better = (a, S, K, swap) => {   // einzelne Positionen umhängen, mit swap auch je zwei gegeneinander tauschen
@@ -1768,7 +2080,7 @@ function pvPlan(D, I){   // günstigste Aufteilung: jede Auswahl von Händlern d
     }
     return K.reduce((s, k) => s + tot(k, S[k]), 0);
   };
-  const take = (a, S, K, sum) => { const P = { a, S, sum, K: K.filter(k => a.includes(k)) }; if (!best || sum < best.sum - 0.005 || (sum < best.sum + 0.005 && P.K.length < best.K.length)) best = P; return P; };
+  const take = (a, S, K, sum) => { const P = { a, S, sum, K: K.filter(k => a.includes(k)) }; P.w = sum + PV_SHOP * P.K.length; if (!best || P.w < best.w - 0.005) best = P; return P; };
   for (let mask = 1; mask < 1 << use.length; mask++) {
     const K = use.filter((k, i) => mask >> i & 1); if (!J.every(j => K.some(k => j.c[k]))) continue;
     const a0 = J.map(j => K.filter(q => j.c[q]).reduce((x, y) => j.c[y].eff < j.c[x].eff ? y : x)), sums = a => { const S = D.map(() => 0); a.forEach((k, i) => S[k] += J[i].c[k].g); return S; };
@@ -1787,35 +2099,83 @@ function pvPlan(D, I){   // günstigste Aufteilung: jede Auswahl von Händlern d
 let pvLast = null;   // letzter Vergleich, für die Bestelllisten
 const shipText = d => d.mode === 'ab' ? (d.km == null ? 'Selbst abholen, Weg fehlt noch' : `Selbst abholen, ${nf(d.km, 1)} km`) : d.free === 0 ? 'Lieferung frei' : d.ship == null && d.free == null ? 'Lieferkosten fehlen noch' : [d.ship == null ? 'Lieferkosten fehlen noch' : d.ship ? `Lieferung ${eur(d.ship)}` : 'Lieferung frei', d.ship !== 0 && d.free != null ? `frei ab ${nf(d.free)} €` : ''].filter(Boolean).join(', ');
 const cnt1 = n => `${n} ${n === 1 ? 'Position' : 'Positionen'}`;
+function mPick(rows){   // höchstens 8 Shops für die Aufteilung: zuerst, wer etwas allein hat, dann, wer nach Versand am meisten spart
+  const C = mShops.map(d => rows.map(r => mCost(d, r))), low = rows.map(() => 1e6), K = [];
+  while (K.length < 8) {
+    let top = null; C.forEach((c, k) => { if (K.includes(k)) return; let win = 0, g = 0; c.forEach((x, i) => { if (x && x.eff < low[i]) { win += low[i] - x.eff; g += x.eff; } }); win -= hTotal(mShops[k], g).ship; if (g && (!top || win > top.win + 0.005)) top = { k, win }; });
+    if (!top || top.win < PV_SHOP) break; K.push(top.k); C[top.k].forEach((x, i) => { if (x && x.eff < low[i]) low[i] = x.eff; });
+  }
+  return K.map(k => mShops[k]);
+}
+let pvMemo = null;
+function pvCalc(rows){   // { D, P, map }: P = Vorschlag mit allen Preisen, map je Zeile { best, d, base, ref }; der gute Preis richtet sich nur nach den recherchierten Preisen
+  const own = dealers().filter(d => rows.some(r => hCost(d, r))).slice(0, 5), sig = JSON.stringify([rows.map(r => [r.k, r.rest, r.text, r.info]), own]); if (pvMemo && pvMemo.sig === sig) return pvMemo;
+  const M = mPick(rows), plan = D => pvPlan(D, rows.map(r => ({ r, c: D.map(d => anyCost(d, r)) }))), PM = plan(M), D = own.length ? [...own, ...M].slice(0, 8) : M, P = own.length ? plan(D) : PM, map = new Map(rows.map(r => [r.k, {}]));
+  if (PM) { const F = M.map((d, k) => { const t = hTotal(d, PM.plan.S[k]); return t.ware > 0 ? 1 + t.ship / t.ware : 0; });   // Versand anteilig: so vergleicht sich ein Angebot frei Haus richtig
+    PM.J.forEach((j, i) => { map.get(j.r.k).base = Math.min(...PM.plan.K.filter(k => j.c[k]).map(k => j.c[k].up * F[k])); }); }
+  if (P) P.J.forEach((j, i) => { const k = P.plan.a[i], c = j.c[k], e = map.get(j.r.k); e.d = D[k]; e.c = c; e.up = D[k].mk ? c.up : hUp(D[k], j.r, c); });
+  for (const r of rows) { const e = map.get(r.k); if (!e.base) for (const o of mOffs(r)) { const c = oCost(o, r); if (c && (!e.ref || c.up < e.ref.up)) e.ref = c; } }   // nur Vergleichswerte
+  return pvMemo = { sig, own, D, P, map };
+}
+const eurU = v => v < 0.5 ? v.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 3 }) + ' €' : eur(v);   // 0,138 €/kg: bei kleinen Preisen zählt die dritte Stelle
+const upText = (r, up) => { const u = cuOf(r); return u === 'Stück' ? r.packs || up < 0.5 ? `${eur(up * 100)} je 100 Stück` : `${eur(up)} je Stück` : `${eurU(up)}/${u}`; };
+const goodUp = b => { const v = b * GOOD, f = v < 0.5 ? 1000 : 100; return Math.floor(v * f + 1e-6) / f; }, goodText = (r, b) => upText(r, cuOf(r) === 'Stück' && (r.packs || b < 0.5) ? b * GOOD : goodUp(b));
+const rateOf = (up, b) => up <= b * GOOD + 0.005 ? ['a', 'guter Preis'] : up <= b * HIGH ? ['b', 'üblich'] : ['c', 'teuer'];
+const rowAmt = r => r.text.replace(/^noch /, '');
+function setTip(rows, D, P){   // Fußbodenheizung: Komplettset statt einzelner Teile
+  const R0 = k => rows.find(r => r.k === k), T = R0('tack30'), O = R0('rohr16x2'); if (!P || !T || !O) return ''; const A = T.rest; if (O.rest > A * FBH_SET.pipe * 1.05) return '';
+  let best = null; const go = (left, sum, list, from) => { if (left <= 0.5) { if (!best || sum < best.sum) best = { sum, list }; return; } if (list.length > 5) return; for (let i = from; i >= 0; i--) go(left - FBH_SET.p[i][0], sum + FBH_SET.p[i][1], [...list, FBH_SET.p[i][0]], i); }; go(A, 0, [], FBH_SET.p.length - 1); if (!best) return '';
+  const K = ['tack30', 'rohr16x2', 'nadel', 'rand'], S = P.plan.S.slice(); let one = 0; P.J.forEach((j, i) => { if (K.includes(j.r.k)) { const k = P.plan.a[i]; one += j.c[k].eff; S[k] -= j.c[k].g; } });
+  const ship = P.plan.K.reduce((x, k) => x + hTotal(D[k], P.plan.S[k]).ship - (S[k] > 0.01 ? hTotal(D[k], S[k]).ship : 0), 0), win = one + ship - best.sum; if (win < 15) return '';
+  return `💡 Fußbodenheizung als Komplettset bei ${FBH_SET.shop}: ${best.list.map(q => `<a class="offl" href="${FBH_SET.url(q)}" target="_blank" rel="noopener">${q} m² ↗</a>`).join(' + ')} für ${eur(best.sum)} mit Versand. Platten, Rohr, Nadeln und Randstreifen sind drin, das spart etwa ${eur(win)}.`;
+}
 function priceView(rows, show, q){
-  const D = dealers(), I = rows.map(r => ({ r, c: D.map(d => hCost(d, r)) })), P = pvPlan(D, I); pvLast = P && { D, P }; let H = '';
   if (!rows.length) return '<div class="empty">Alles besorgt 👍</div>';
-  if (!P) H += `<div class="pvbox"><h3>So findest du den günstigsten Händler</h3><ol><li>Bei jedem Händler auf „Anfrage“ tippen und die Liste schicken.</li><li>Kommt das Angebot, auf „Preise eintragen“ tippen. Bei einem Online-Shop kannst du die Preise dort ablesen.</li><li>Hier steht dann, wo es am billigsten ist, mit Mengenrabatt und Lieferung.</li></ol></div>`;
+  const { own, D, P, map } = pvCalc(rows), loc = dealers(); pvLast = P && { D, P }; let H = '';
+  if (!P) H += '<div class="pvbox"><h3>Noch keine Preise gefunden</h3><p>Für diese Positionen gibt es noch keinen nachgeprüften Preis. Schick einem Händler eine Anfrage und trag sein Angebot ein.</p></div>';
   else {
-    const { plan, best, single, singles, J } = P, one = J.filter(j => j.c.filter(Boolean).length === 1).length, none = rows.length - J.length, K = plan.K;
-    const solo = one === J.length, head = solo ? 'Noch kein Vergleich möglich, bisher eingetragen' : (none || one ? 'Zwischenstand, am günstigsten: ' : 'Am günstigsten: ') + (K.length > 1 ? 'aufteilen' : `alles bei ${esc(D[K[0]].n)}`);
-    H += `<div class="pvbox ${solo ? '' : 'best'}"><h3>${head}</h3><div class="big">${eur(plan.sum)}</div>`;
-    for (const k of K) { const t = hTotal(D[k], plan.S[k]); H += `<div class="pvline"><div><b>${esc(D[k].n)}</b><small>${cnt1(plan.a.filter(x => x === k).length)} · Ware ${eur(t.ware)}${t.rab ? ` (${nf(t.rab, 1)} % Rabatt)` : ''} · ${D[k].mode === 'ab' ? 'Fahrt' : 'Lieferung'} ${t.unk ? 'unbekannt' : t.ship ? eur(t.ship) : 'frei'}</small></div><b>${eur(t.sum)}</b><button type="button" data-hlist="${k}">Bestellliste</button></div>`; }
-    const T = [];
+    const { plan, single, J } = P, none = rows.length - J.length, K = plan.K, T = [];
+    H += `<div class="pvbox best"><h3>${K.length > 1 ? 'Günstigster Einkauf' : `Am günstigsten alles bei ${esc(D[K[0]].n)}`}</h3><div class="big">rund ${eur(Math.round(plan.sum)).replace(/,00/, '')}</div><p style="margin:0 0 8px">${none ? `für ${J.length} von ${cnt1(rows.length)}` : `für alle ${cnt1(rows.length)}`}, mit Lieferung</p>`;
+    for (const k of K) { const d = D[k], t = hTotal(d, plan.S[k]); H += `<div class="pvline"><div><b>${esc(d.n)}</b><small>${cnt1(plan.a.filter(x => x === k).length)} · Ware ${eur(t.ware)}${t.rab ? ` (${nf(t.rab, 1)} % Rabatt)` : ''} · ${d.mode === 'ab' || d.sid === 'to' ? 'Fahrt' : 'Lieferung'} ${t.unk ? 'unbekannt' : t.ship ? (d.sid === 'hb' ? 'ab ' : d.est ? 'etwa ' : '') + eur(t.ship) : 'frei'}</small></div><b>${eur(t.sum)}</b><button type="button" data-hlist="${k}">${d.mk ? 'Artikel' : 'Bestellliste'}</button></div>`; }
     if (K.length > 1 && single) T.push(`Alles bei ${esc(D[single.K[0]].n)} kostet ${eur(single.sum)}. Aufteilen spart ${eur(single.sum - plan.sum)}.`);
-    if (K.length === 1 && best !== plan && single.sum - best.sum > 0.5) T.push(`Aufteilen würde nur ${eur(single.sum - best.sum)} sparen, das lohnt den Aufwand kaum.`);
-    if (K.length === 1) for (const s of singles.slice(1, 3)) T.push(`Bei ${esc(D[s.K[0]].n)} kostet alles ${eur(s.sum)}, also ${eur(s.sum - plan.sum)} mehr.`);
-    if (K.length > 1 && !single) T.push('Kein Händler hat schon für alles einen Preis. Erst dann lässt sich „alles bei einem“ vergleichen.');
+    const set = setTip(rows, D, P); if (set) T.push(set);
     for (const k of K) { const d = D[k], g = plan.S[k], t = hTotal(d, g); if (d.mode !== 'ab' && d.free != null && g < d.free && g > d.free * 0.65 && (t.ship || t.unk)) T.push(`Bei ${esc(d.n)} fehlen noch ${eur(d.free - g)} Warenwert bis zur freien Lieferung.`); if (d.voff > 0 && d.vfrom > g && g > d.vfrom * 0.65) T.push(`Bei ${esc(d.n)} fehlen noch ${eur(d.vfrom - g)} bis zu ${nf(d.voff, 1)} % Rabatt.`); }
-    const unk = D.filter((d, k) => J.some(j => j.c[k]) && (d.mode === 'ab' ? d.km == null : d.ship == null && !(d.free === 0))); if (unk.length) T.push(`⚠️ ${esc(unk.map(d => d.n).join(', '))}: Lieferkosten oder Weg fehlen noch und sind mit 0 € gerechnet.`);
-    if (none) T.push(`⚠️ Für ${none} von ${cnt1(rows.length)} fehlt noch jeder Preis, sie sind nicht mitgerechnet.`);
-    if (solo) T.push('Für den Vergleich braucht es zu jeder Position Preise von mindestens zwei Händlern.'); else if (one) T.push(`Bei ${cnt1(one)} gibt es erst einen Preis, dort ist noch kein Vergleich möglich.`);
+    const unk = own.filter(d => d.mode === 'ab' ? d.km == null : d.ship == null && d.free !== 0); if (unk.length) T.push(`⚠️ ${esc(unk.map(d => d.n).join(', '))}: Lieferkosten oder Weg fehlen noch und sind mit 0 € gerechnet.`);
+    if (none) T.push(`${cnt1(none)} ohne nachgeprüften Preis ${none > 1 ? 'sind' : 'ist'} nicht dabei, siehe unten.`);
     H += T.map(t => `<p>${t}</p>`).join('') + '</div>';
   }
-  H += `<div class="section">Händler</div><div class="mats">${D.map((d, k) => { const c = I.map(i => i.c[k]).filter(Boolean), t = hTotal(d, c.reduce((s, x) => s + x.g, 0)); return `
-    <div class="hrow"><div class="top"><div>${esc(d.n)}<small>${esc([d.ort, shipText(d), d.net ? 'Preise netto' : ''].filter(Boolean).join(' · '))}</small></div><div>${c.length ? eur(t.sum) : ''}<small>${c.length ? `${c.length} von ${rows.length} Preisen` : 'noch keine Preise'}</small></div></div>
-      <div class="hbtns"><button type="button" class="main" data-hprices="${esc(d.id)}">Preise eintragen</button><button type="button" data-hask="${esc(d.id)}">Anfrage</button><button type="button" data-hedit="${esc(d.id)}">Lieferung und Angaben</button></div></div>`; }).join('')}</div>
-    <div class="matacts"><button type="button" data-hedit="">＋ Händler dazu</button><button type="button" class="pc" data-mact="csv">Excel (.csv)</button><button type="button" class="pc" data-mact="print">🖨 Drucken</button></div>
-    <div class="section">Preise je Position</div>`;
-  const L = I.filter(i => show.has(i.r.k));
-  H += L.length ? `<div class="mats">${L.map(({ r, c }) => { const min = Math.min(...c.filter(Boolean).map(x => x.eff)), tips = c.map((x, k) => x && x.tip ? `${esc(D[k].n)}: ${nf(x.tip.ab, 1)} statt ${nf(x.q, 1)} ${esc(baseM(D[k].p[r.k].b, r))} kosten ${eur(x.tip.save)} weniger.` : '').filter(Boolean);
-    return `<div class="mrow"><div class="body" data-hitem="${esc(r.k)}"><div class="n">${esc(r.n)}<div class="pchips">${c.some(Boolean) ? c.map((x, k) => x ? `<span class="${x.eff < min + 0.005 && c.filter(Boolean).length > 1 ? 'best' : ''}">${esc(D[k].n)} ${eur(x.eff)}</span>` : '').join('') : '<span class="none">Preis eintragen</span>'}</div>${tips.map(t => `<small class="tip">${t}</small>`).join('')}</div><div class="q">${esc(r.text.replace(/^noch /, ''))}</div></div></div>`; }).join('')}</div>` : `<div class="empty">${q ? 'Kein Material gefunden' : ''}</div>`;
-  return H + '<p class="small" style="margin:8px 2px 0">Alle Summen mit MwSt. Die Preise trägst du selbst ein, die App holt keine aus dem Internet. Grün ist der günstigste Preis je Position, ohne Lieferung.</p>';
+  const L = rows.filter(r => show.has(r.k)), S = [...new Set(L.map(r => r.sec))];
+  const row = r => {
+    const e = map.get(r.k), c = e.c, off = c && mOffs(r).filter(o => o[6] !== 'u' && !MSHOP[o[0]].far).map(o => oCost(o, r)).filter(Boolean).reduce((x, y) => !x || y.up < x.up ? y : x, null), less = off && e.up && off.up < e.up * 0.93 && off.o[0] !== e.d.sid && off.o[0] !== e.d.also ? off : null, sh = less && MSHOP[less.o[0]];
+    return `<div class="mrow"><div class="body" data-hitem="${esc(r.k)}"><div class="n">${esc(r.n)}
+      ${c ? `<div class="bp">${upText(r, e.up)} bei ${esc(e.d.n)}</div>` : e.ref ? `<div class="bp ref">Richtwert ${upText(r, e.ref.up)} (${esc(MSHOP[e.ref.o[0]].n)}, ${MSHOP[e.ref.o[0]].far ? 'nicht in der Nähe' : 'nicht nachgeprüft'})</div>` : '<div class="bp ref">Noch kein Preis gefunden</div>'}
+      ${e.base ? `<small>Guter Preis: bis ${goodText(r, e.base)}</small>` : ''}${c && c.save > 0.5 ? `<small class="tip">${nf(c.n)} statt ${nf(c.n0)} nehmen, durch den Mengenrabatt ${eur(c.save)} billiger.</small>` : ''}${less ? `<small>Je Einheit billiger bei ${esc(sh.n)} (${upText(r, less.up)}), lohnt sich hier wegen Menge oder Versand nicht.</small>` : ''}${/^c[ta]$/.test(r.k) && r.rest > 1500 ? `<small>Das sind ${nf(r.rest / 1000, 1)} t (${esc(r.info.replace(/^= /, ''))}). Hol dafür auch ein Angebot vom Estrichleger.</small>` : ''}</div>
+      <div class="q">${c ? eur(c.eff) : '–'}<small>${esc(rowAmt(r))}</small></div></div></div>`;
+  };
+  H += L.length ? S.map(s => `<div class="section">${esc(s)}</div><div class="mats">${L.filter(r => r.sec === s).map(row).join('')}</div>`).join('') : `<div class="empty">${q ? 'Kein Material gefunden' : ''}</div>`;
+  H += `<div class="matacts"><button type="button" class="pc" data-mact="csv">Excel (.csv)</button><button type="button" class="pc" data-mact="print">🖨 Drucken</button></div>
+    <div class="section">Händler vor Ort</div><p class="small" style="margin:0 2px 8px">Löffler und RHG stellen keine Preise ins Netz, bei Blitz ließen sich keine nachprüfen. Schick eine Anfrage und vergleiche das Angebot mit den guten Preisen oben. Trägst du es ein, rechnet die App es mit.</p>
+    <div class="mats">${loc.map(d => { const c = rows.map(r => hCost(d, r)).filter(Boolean), t = hTotal(d, c.reduce((s, x) => s + x.g, 0)); return `
+    <div class="hrow"><div class="top"><div>${esc(d.n)}<small>${esc([d.ort, c.length ? shipText(d) : '', d.net ? 'Preise netto' : ''].filter(Boolean).join(' · '))}</small></div><div>${c.length ? eur(t.sum) : ''}<small>${c.length ? `${c.length} von ${rows.length} Preisen` : 'noch kein Angebot'}</small></div></div>
+      <div class="hbtns"><button type="button" class="main" data-hask="${esc(d.id)}">Anfrage</button><button type="button" data-hprices="${esc(d.id)}">Angebot eintragen</button><button type="button" data-hedit="${esc(d.id)}">Lieferung und Angaben</button></div></div>`; }).join('')}</div>
+    <div class="matacts"><button type="button" data-hedit="">＋ Händler dazu</button></div>`;
+  return H + `<p class="small" style="margin:8px 2px 0">Preise im Netz nachgesehen am ${MSTAND}, alle mit MwSt. Sie können sich täglich ändern, der Link führt zum Artikel. „Guter Preis“ heißt: höchstens 10 % über dem günstigsten Weg für deine Menge, der Versand ist anteilig mitgerechnet. Ein weiterer Händler kommt nur dazu, wenn er nach Versand mindestens ${PV_SHOP} € spart.</p>`;
+}
+const offRow = (r, c, mark) => { const o = c.o, sh = MSHOP[o[0]], u = cuOf(r); return `<div class="off"><div><b>${esc(sh.n)}</b>${mark ? '<mark>Vorschlag</mark>' : ''}<small>${esc(c.L ? `${o[2]}: ${c.L.map(([n, l]) => `${n} × ${nf(l, 2)} m`).join(', ')}` : `${nf(c.n)} × ${o[2]}, je ${eur(c.v)}`)}</small><small>${esc(o[6] === 'u' ? 'Preis nur aus der Suche, nicht nachgeprüft.' : sh.info)}</small><a href="${esc(mUrl(o))}" target="_blank" rel="noopener">Zum Shop ↗</a></div><div>${upText(r, c.up)}<small>${u === 'Stück' && !r.packs ? '' : 'zusammen '}${eur(c.eff)}</small></div></div>`; };
+function offers(r){   // Angebote einer Position, günstigste zuerst; je Shop nur das beste
+  const e = pvCalc(priceRows()).map.get(r.k) || {}, A = mOffs(r).map(o => oCost(o, r)).filter(Boolean).sort((a, b) => a.eff - b.eff), seen = new Set(), ok = [], ref = [];
+  for (const c of A) { const sh = MSHOP[c.o[0]], far = sh.far || c.o[6] === 'u', id = sh.n + !!far; if (seen.has(id)) continue; seen.add(id); (far ? ref : ok).push(c); }
+  const b = e.base, per = b && r.pm ? `, also ${eur(goodUp(b) * r.pm)} je ${unit1(r)}` : b && r.packs && r.u !== 'Stück' ? `, also ${eur(goodUp(b) * Math.max(...r.packs))} je ${r.pn} mit ${nf(Math.max(...r.packs), 2)} ${r.u}` : '';
+  return `${b ? `<div class="gp"><b>Guter Preis: bis ${goodText(r, b)}</b><p>Das sind höchstens 10 % mehr als der günstigste Weg für deine Menge, Versand anteilig mitgerechnet${per}. Über ${upText(r, b * HIGH)} ist teuer.</p>${ok.length < 2 ? '<p>Bisher nur bei einem Shop gefunden, daher eher ein Anhaltspunkt.</p>' : ''}</div>` : ''}
+    ${ok.length ? `<div class="offh">Nachgeprüft am ${MSTAND}</div>${ok.map(c => offRow(r, c, e.d && e.d.mk && e.d.n === MSHOP[c.o[0]].n)).join('')}` : `<p class="small">${ref.length ? 'Noch kein nachgeprüfter Preis, nur Vergleichswerte.' : 'Für dieses Material ist noch kein Preis hinterlegt.'}</p>`}
+    ${ref.length ? `<div class="offh">Nur zum Vergleich</div>${ref.map(c => offRow(r, c)).join('')}` : ''}
+    <a class="offl" href="https://www.idealo.de/preisvergleich/MainSearchProductCategory.html?q=${encodeURIComponent(r.n.split(' (')[0])}" target="_blank" rel="noopener">Bei idealo suchen ↗</a>
+    <div class="offh">Angebot vom Händler vor Ort</div>`;
+}
+const rateTag = (d, r) => { const e = pvMemo && pvMemo.map.get(r.k), c = e && e.base && hCost(d, r); if (!c) return ''; const [k, t] = rateOf(hUp(d, r, c), e.base); return `<span class="rate ${k}">${t}</span>`; };
+function shopOpen(k){   // Artikel des Vorschlags bei einem Shop, mit Link
+  const { D, P } = pvLast, d = D[k], X = P.J.map((j, i) => [j.r, j.c[k], P.plan.a[i]]).filter(x => x[2] === k); plId = null; $('#plTitle').textContent = `${d.n}: ${cnt1(X.length)}`; $('#plSub').textContent = `${d.info} Preise vom ${MSTAND}.`;
+  $('#plBody').innerHTML = X.map(([r, c]) => `<div class="off"><div>${esc(r.n)}<small>${esc(c.L ? c.L.map(([n, l]) => `${n} × ${nf(l, 2)} m`).join(', ') : `${nf(c.n)} × ${c.o[2]}, je ${eur(c.v)}`)}</small><a href="${esc(mUrl(c.o))}" target="_blank" rel="noopener">Zum Artikel ↗</a></div><div>${eur(c.eff)}</div></div>`).join(''); openSheet('#plSheet'); $('#plSheet').scrollTop = 0;
 }
 
 /* Preise eintragen: jede Eingabe wird kurz danach gespeichert, damit auch ein Tipp neben das Blatt nichts verliert */
@@ -1825,7 +2185,7 @@ const curDealer = id => prDirty.get(id) || dealers().find(d => d.id === id);
 function prFlush(){ clearTimeout(prTimer); prTimer = null; if (!prDirty.size) return; for (const d of prDirty.values()) hdlSave(d); prDirty.clear(); renderNotes(); }
 function prSet(id, r, fn){   // Preis eines Händlers ändern
   const d = curDealer(id); if (!d) return; const p = d.p[r.k] || { b: base0(r), v: null, t: [] }; fn(p);
-  if (p.v > 0 || (p.t || []).length) d.p[r.k] = { ...p, at: Date.now() }; else delete d.p[r.k];
+  if (p.v > 0 || (p.t || []).length || p.b !== base0(r)) d.p[r.k] = { ...p, at: Date.now() }; else delete d.p[r.k];
   prDirty.set(id, d); clearTimeout(prTimer); prTimer = setTimeout(prFlush, 700);
 }
 const baseSel = (d, r, p) => { const B = bases(r); if (p && !B.includes(p.b)) B.push(p.b); const b = p ? p.b : base0(r); return `<select data-prb="${esc(d.id)}" data-k="${esc(r.k)}" aria-label="Preis gilt für">${B.map(x => `<option value="${esc(x)}" ${x === b ? 'selected' : ''}>je ${esc(baseN(x, r))}</option>`).join('')}</select>`; };
@@ -1834,13 +2194,13 @@ const shopUrl = (d, r) => { let host = ''; try { host = new URL(d.web).hostname.
 function prRender(){
   const r = matRows().find(x => x.k === prKey); if (!r) { closeSheets(); return; }
   $('#prTitle').textContent = r.n; $('#prSub').textContent = `Noch zu kaufen: ${r.text.replace(/^noch /, '')}${r.pm && r.u !== 'm²' ? ` (${nf(matBuy(r, r.rest).sum * r.pm, 1)} ${r.mu})` : ''}`;
-  $('#prBody').innerHTML = dealers().map(d0 => { const d = curDealer(d0.id), p = d.p[r.k], b = p ? p.b : base0(r), u = shopUrl(d, r); return `<div class="prh"><div class="nm"><span>${esc(d.n)}</span>${u ? `<a href="${esc(u)}" target="_blank" rel="noopener">auf der Webseite suchen ↗</a>` : ''}</div>
+  $('#prBody').innerHTML = offers(r) + dealers().map(d0 => { const d = curDealer(d0.id), p = d.p[r.k], b = p ? p.b : base0(r), u = shopUrl(d, r); return `<div class="prh"><div class="nm"><span>${esc(d.n)} <span data-rate="${esc(d.id)}">${rateTag(d, r)}</span></span>${u ? `<a href="${esc(u)}" target="_blank" rel="noopener">auf der Webseite suchen ↗</a>` : ''}</div>
     <div class="prl">${priceIn(d, r, p)}</div>
     ${((p && p.t) || []).map((t, i) => `<div class="prl"><span>ab</span><input data-pta="${esc(d.id)}" data-i="${i}" inputmode="decimal" autocomplete="off" placeholder="Menge" aria-label="ab Menge" value="${numOut(t[0])}"><span>${esc(baseN(b, r))}</span><input data-ptv="${esc(d.id)}" data-i="${i}" inputmode="decimal" autocomplete="off" placeholder="Preis" aria-label="Preis ab dieser Menge" value="${eurOut(t[1])}"><span>€</span><button type="button" data-ptx="${esc(d.id)}" data-i="${i}" aria-label="Mengenrabatt entfernen">✕</button></div>`).join('')}
     <button type="button" class="linkbtn" data-ptadd="${esc(d.id)}">+ Mengenrabatt</button></div>`; }).join('');
 }
 function plRender(){
-  const d = curDealer(plId); if (!d) { closeSheets(); return; } $('#plTitle').textContent = `Preise bei ${d.n}`; const R = priceRows();
+  const d = curDealer(plId); if (!d) { closeSheets(); return; } $('#plTitle').textContent = `Angebot von ${d.n}`; $('#plSub').textContent = 'Preise aus dem Angebot eintragen, sie werden gleich gespeichert. Ob ein Preis gut ist und Mengenrabatte: auf den Namen tippen.'; const R = priceRows();
   $('#plBody').innerHTML = R.map(r => { const p = d.p[r.k], n = ((p && p.t) || []).length; return `<div class="pli"><b data-plitem="${esc(r.k)}">${esc(r.n)}</b><small>${esc(r.text.replace(/^noch /, ''))}${n ? ` · ${n} ${n > 1 ? 'Mengenrabatte' : 'Mengenrabatt'}` : ''}</small><div class="prl">${priceIn(d, r, p)}</div></div>`; }).join('') || '<div class="empty">Nichts offen</div>';
 }
 document.addEventListener('input', e => {
@@ -1848,6 +2208,7 @@ document.addEventListener('input', e => {
   const r = matRows().find(x => x.k === (t.dataset.k || prKey)); if (!r) return; const i = +t.dataset.i;
   prSet(id, r, p => { if (t.dataset.prv) p.v = numIn(t.value); else if (t.dataset.prb) p.b = t.value; else (p.t[i] = p.t[i] || [null, null])[t.dataset.pta ? 0 : 1] = numIn(t.value); });
   if (t.dataset.prb && $('#prSheet').classList.contains('show')) prRender();
+  const tag = document.querySelector(`#prBody [data-rate="${id}"]`); if (tag) tag.innerHTML = rateTag(curDealer(id), r);
 });
 $('#prDone').onclick = () => { prFlush(); closeSheets(); if (prBack) { plId = prBack; prBack = null; plRender(); openSheet('#plSheet'); } };
 $('#plDone').onclick = () => { prFlush(); closeSheets(); };
@@ -1869,7 +2230,7 @@ $('#hdSave').onclick = () => {
   hdlSave(d); closeSheets(); renderNotes();
 };
 $('#hdDel').onclick = async () => {
-  const d = hdCur, n = Object.keys(d.p).length; if (!await ask(`„${d.n}“ aus dem Vergleich löschen?${n ? ` Die ${n} eingetragenen Preise sind dann weg.` : ''}`, false, 'Löschen')) return;
+  const d = hdCur, n = Object.values(d.p).filter(p => p.v > 0).length; if (!await ask(`„${d.n}“ aus dem Vergleich löschen?${n ? ` Die ${n} eingetragenen Preise sind dann weg.` : ''}`, false, 'Löschen')) return;
   if (DEALERS0.some(x => x.id === d.id)) hdlSave({ id: d.id, n: d.n, p: {}, del: true }); else { const id = matId('hdl', d.id); state.notes = state.notes.filter(x => x.id !== id); dropNote(id); save(); }
   closeSheets(); renderNotes();
 };
@@ -1900,7 +2261,7 @@ document.addEventListener('click', e => {
   else if ((v = hit('hprices')) != null) { plId = v; plRender(); openSheet('#plSheet'); $('#plSheet').scrollTop = 0; }
   else if ((v = hit('hedit')) != null) hdOpen(v);
   else if ((v = hit('hask')) != null) anOpen(dealers().find(d => d.id === v), priceRows(), false);
-  else if ((v = hit('hlist')) != null && pvLast) { const { D, P } = pvLast; anOpen(D[v], P.J.filter((j, i) => P.plan.a[i] === +v).map(j => j.r), true); }
+  else if ((v = hit('hlist')) != null && pvLast) { const { D, P } = pvLast; if (D[v].mk) shopOpen(+v); else anOpen(D[v], P.J.filter((j, i) => P.plan.a[i] === +v).map(j => j.r), true); }
   else if ((v = hit('ptadd')) != null) { const r = matRows().find(x => x.k === prKey); prSet(v, r, p => { p.t = [...(p.t || []), [null, null]]; }); prRender(); }
   else if ((v = hit('ptx')) != null) { const i = +e.target.closest('[data-ptx]').dataset.i, r = matRows().find(x => x.k === prKey); prSet(v, r, p => { p.t.splice(i, 1); }); prRender(); }
 });
