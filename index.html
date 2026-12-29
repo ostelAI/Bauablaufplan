@@ -499,7 +499,7 @@ body.planmode.planopen .tabbar{display:none}   /* Projekt im Grundriss offen: Re
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 // Bei jeder Änderung hochzählen – und version.json auf denselben Wert setzen!
-const APP_VERSION = '1.0.52';
+const APP_VERSION = '1.0.53';
 const KEY = 'hausausbau-v1'; // Schlüssel bewusst unverändert, damit vorhandene Daten bleiben
 
 // Supabase: dasselbe Projekt wie Haushaltsbuch und Familienplaner (gleicher Login, gleicher Haushalt).
@@ -516,6 +516,7 @@ const LS_SEEN    = 'bauablaufplan.gelesen';   // Version, deren „Was ist neu�
 /* „Was ist neu“: Bei jeder Version oben einen Eintrag ergänzen (kurz, in Alltagssprache).
    Ist die App neuer als die zuletzt gelesene Version, erscheint das Fenster beim Öffnen von selbst. */
 const NEWS = [
+  { v: '1.0.53', d: '29.12.2026', items: ['Preisvergleich: Die automatischen Preise kommen jetzt auch dann an, wenn GitHub kurz nicht antwortet.'] },
   { v: '1.0.52', d: '29.12.2026', items: [
     'Preisvergleich: Die Preise frischen sich jetzt von selbst auf, zweimal pro Woche. An jedem Preis steht, wann er zuletzt geprüft wurde.',
     'Ausnahme Hornbach: Der Shop lässt automatisches Nachsehen nicht zu, dort bleibt der Preis mit seinem Datum stehen.',
@@ -2146,10 +2147,13 @@ function preiseSetzen(j){
 try { preiseSetzen(JSON.parse(lsGet(LS_PREISE))); } catch(e){}
 async function preiseHolen(){   // höchstens alle 3 Stunden; ohne Netz bleiben die letzten Preise
   if (Date.now() - pHol < 108e5) return; pHol = Date.now();
-  try {
-    const r = await fetch(PREIS_URL); if (!r.ok) throw 0; const j = await r.json(), vor = JSON.stringify([pStand, MARKT.map(e => e.slice(1).map(o => o[4]))]);
-    if (preiseSetzen(j)) { lsSet(LS_PREISE, JSON.stringify(j)); if (priceOn() && vor !== JSON.stringify([pStand, MARKT.map(e => e.slice(1).map(o => o[4]))]) && !document.querySelector('.sheet.show')) renderNotes(); }
-  } catch(e){ pHol = Date.now() - 105e5; }   // in 5 Minuten noch einmal
+  for (const u of [PREIS_URL, 'preise.json']) try {   // zweiter Weg: die Kopie neben der App
+    const r = await fetch(u); if (!r.ok) continue;
+    const j = await r.json(), bild = () => JSON.stringify([pStand, MARKT.map(e => e.slice(1).map(o => o[4]))]), vor = bild();
+    if (preiseSetzen(j)) { lsSet(LS_PREISE, JSON.stringify(j)); if (priceOn() && vor !== bild() && !document.querySelector('.sheet.show')) renderNotes(); }
+    return;
+  } catch(e){}
+  pHol = Date.now() - 105e5;   // in 5 Minuten noch einmal
 }
 /* Der Vergleich zeigt nur Trockenbau, Fußboden und Fußbodenheizung (Wunsch des Nutzers), der Rest auf Knopfdruck */
 const pvAll = () => lsGet(LS_PVALL) === '1', pvIn = r => pvAll() || r.tab === 'Trockenbau' || r.tab === 'Fußboden' || r.sec === 'Fußbodenheizung';

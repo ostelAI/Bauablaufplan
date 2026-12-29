@@ -56,7 +56,7 @@ Aufgaben werden nach **Gewerken** sortiert, abgehakt, und der Fortschritt wird a
 - Marktpreise (seit 1.0.51): `MARKT` = `[Muster auf Schlüssel|Name, [Shop, Hornbach-Nummer oder Link, Name, Inhalt, Preis, [[ab, Preis]], Merker], …]`, Shops und Versand in `MSHOP`, Stand in `MSTAND`.
   Merker `'u'` = nur aus einer Suchübersicht, nicht auf der Artikelseite geprüft, zählt nicht als bester Preis. „Guter Preis“ = `GOOD` × günstigster Weg inklusive Versandanteil, ab `HIGH` teuer.
   Auffrischen (seit 1.0.52): `.github/workflows/preise.yml` startet Mo und Do `preise/aktualisieren.py`. Das Skript liest die Angebote aus `MARKT` und `FBH_SET`, ruft die Seiten ab und schreibt
-  `preise.json` = `{ stand, p: { "<shop>|<Name>": { v, t, d, w? } } }`; die App lädt sie über raw.githubusercontent.com (`preiseHolen`) und überschreibt damit `MARKT` (`preiseSetzen`).
+  `preise.json` = `{ stand, p: { "<shop>|<Name>": { v, t, d, w? } }, lauf }`, in `lauf` steht je Shop, wie viele Preise der letzte Lauf gelesen hat; die App lädt sie über raw.githubusercontent.com, sonst neben sich (`preiseHolen`), und überschreibt damit `MARKT` (`preiseSetzen`).
   Deshalb: Angebote in `MARKT` als gültiges JSON schreiben, Namen je Shop eindeutig halten, neuer Shop = neuer Leser in `LESER`. Vor dem Pushen `git pull --rebase`, weil der Zeitplan selbst committet.
   Test ohne Netzlast: `python preise/aktualisieren.py --ordner <Zwischenspeicher>`. Hornbach (`fix`) nur von Hand: `MARKT` und `MSTAND` ändern, neue Version. Nie Preise schätzen.
   Shops, die automatische Abrufe ablehnen (Blitz, OBI, Hornbach bei vielen Aufrufen), nicht umgehen.

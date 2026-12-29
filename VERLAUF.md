@@ -275,6 +275,7 @@ Aufgaben hinzufügen, abhaken, nach Gewerken sortieren, den Fortschritt sehen un
 - 29.12.2026: **1.0.52 – Preise frischen sich selbst auf.** Wunsch des Nutzers: nur Trockenbau, Fußboden und Fußbodenheizung vergleichen, und die Preise sollen sich von selbst aktualisieren.
   GitHub Actions ruft montags und donnerstags die Artikelseiten ab (`preise/aktualisieren.py`) und schreibt `preise.json`, die App lädt die Datei. Hornbach bleibt von Hand gepflegt.
   Neu als Shop: heim-baustoffe.de. Kein Nachtrag in Supabase nötig.
+- 29.12.2026: **1.0.53 – Zweiter Weg für die Preise.** Antwortet raw.githubusercontent.com nicht, lädt die App `preise.json` neben sich. Kein Nachtrag in Supabase nötig.
 
 ## Offen / Ideen
 

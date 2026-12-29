@@ -1,7 +1,8 @@
 """Preise für den Preisvergleich auffrischen (läuft in GitHub Actions, siehe .github/workflows/preise.yml).
 
 Liest die Angebote aus MARKT in index.html, ruft die Artikelseiten der Shops ab und schreibt preise.json:
-  { "stand": "JJJJ-MM-TT", "p": { "<shop>|<Name>": { "v": Preis je Gebinde, "t": [[ab Gebinde, Preis]], "d": zuletzt gelesen } } }
+  { "stand": "JJJJ-MM-TT", "p": { "<shop>|<Name>": { "v": Preis je Gebinde, "t": [[ab Gebinde, Preis]], "d": zuletzt gelesen } },
+    "lauf": { "zeit": UTC, "shops": { "<shop>": [gelesen, versucht] }, "hinweise": [Fehler und Preisänderungen] } }
 Regeln: robots.txt gilt, höchstens eine Anfrage je Sekunde und Shop, keine Wiederholung. Lehnt ein Shop ab oder zeigt er eine
 Bot-Prüfung, bleibt er für diesen Lauf stehen und die alten Preise behalten ihr altes Datum. Hornbach (hb) steht bewusst nicht in LESER.
 Große Sprünge (unter 60 % oder über 170 %) gelten erst, wenn der nächste Lauf sie bestätigt ("w").
@@ -159,9 +160,10 @@ def main():
     R = {}
     with cf.ThreadPoolExecutor(len(G) or 1) as ex:
         for r in ex.map(lambda g: shop_lauf(g, ordner), G.values()): R.update(r)
-    neu, zeilen, gut = {}, [], 0
+    neu, zeilen, gut, shops = {}, [], 0, {}
     for k, o in A.items():
         a = alt.get(k); war = a['v'] if a else o[4]; r = R.get(k)
+        if r is not None: z = shops.setdefault(o[0], [0, 0]); z[1] += 1; z[0] += isinstance(r, tuple)
         if isinstance(r, tuple) and r[0] > 0:
             v, t = r; gut += 1; t = [x for x in t if x[0] > 1 and x[1] < v]
             if 0.6 <= v / war <= 1.7 or (a and a.get('w') and abs(a['w'] / v - 1) < 0.02):
@@ -171,12 +173,13 @@ def main():
         else:
             if a: neu[k] = a
             if r is not None: zeilen.append(f'{k}: {r}')
-    kopf = f'{gut} von {len(R)} Preisen gelesen'
+    kopf = f'{gut} von {len(R)} Preisen gelesen'; zeilen.insert(0, ', '.join(f'{k} {a}/{b}' for k, (a, b) in shops.items()))
     print(kopf); print('\n'.join(zeilen))
     if os.environ.get('GITHUB_STEP_SUMMARY'): open(os.environ['GITHUB_STEP_SUMMARY'], 'a', encoding='utf-8').write(f'### {kopf}\n\n' + '\n'.join('- ' + z for z in zeilen) + '\n')
     if not gut: sys.exit('Kein einziger Preis gelesen, preise.json bleibt unverändert.')
     with open(ziel, 'w', encoding='utf-8', newline='\n') as f:
-        f.write('{"stand": "%s", "p": {\n' % heute + ',\n'.join(f'{json.dumps(k, ensure_ascii=False)}: {json.dumps(v, ensure_ascii=False)}' for k, v in sorted(neu.items())) + '\n}}\n')
+        f.write('{"stand": "%s", "p": {\n' % heute + ',\n'.join(f'{json.dumps(k, ensure_ascii=False)}: {json.dumps(v, ensure_ascii=False)}' for k, v in sorted(neu.items())) + '\n},\n"lauf": '
+                + json.dumps({'zeit': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%MZ'), 'shops': shops, 'hinweise': zeilen[1:60]}, ensure_ascii=False) + '}\n')
 
 
 if __name__ == '__main__': main()
