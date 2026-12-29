@@ -1,0 +1,29 @@
+name: Preise auffrischen
+# Montag und Donnerstag früh, dazu von Hand (Reiter „Actions“) und nach Änderungen an der Abfrage
+on:
+  schedule:
+    - cron: '17 3 * * 1,4'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['preise/**', '.github/workflows/preise.yml']
+permissions:
+  contents: write
+concurrency: preise
+jobs:
+  preise:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Preise bei den Shops nachsehen
+        run: python3 preise/aktualisieren.py
+      - name: Ergebnis speichern
+        run: |
+          git add preise.json
+          git diff --cached --quiet && exit 0
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "Preise aufgefrischt"
+          git pull --rebase
+          git push

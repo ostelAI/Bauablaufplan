@@ -55,8 +55,12 @@ Aufgaben werden nach **Gewerken** sortiert, abgehakt, und der Fortschritt wird a
   `hTotal` = Ware + Lieferung, `pvPlan` = günstigste Aufteilung. Wohnort und Postleitzahl nicht in den Code schreiben, das Repo ist öffentlich (`bauablaufplan.lieferort` nur im Gerät).
 - Marktpreise (seit 1.0.51): `MARKT` = `[Muster auf Schlüssel|Name, [Shop, Hornbach-Nummer oder Link, Name, Inhalt, Preis, [[ab, Preis]], Merker], …]`, Shops und Versand in `MSHOP`, Stand in `MSTAND`.
   Merker `'u'` = nur aus einer Suchübersicht, nicht auf der Artikelseite geprüft, zählt nicht als bester Preis. „Guter Preis“ = `GOOD` × günstigster Weg inklusive Versandanteil, ab `HIGH` teuer.
-  Die App kann Shop-Preise nicht selbst abrufen. Auffrischen heißt: neu nachsehen, `MARKT` und `MSTAND` ändern, neue Version. Nie Preise schätzen. Shops, die automatische Abrufe
-  ablehnen (Blitz, OBI, seit 29.12.2026 auch Hornbach bei vielen Aufrufen), nicht umgehen.
+  Auffrischen (seit 1.0.52): `.github/workflows/preise.yml` startet Mo und Do `preise/aktualisieren.py`. Das Skript liest die Angebote aus `MARKT` und `FBH_SET`, ruft die Seiten ab und schreibt
+  `preise.json` = `{ stand, p: { "<shop>|<Name>": { v, t, d, w? } } }`; die App lädt sie über raw.githubusercontent.com (`preiseHolen`) und überschreibt damit `MARKT` (`preiseSetzen`).
+  Deshalb: Angebote in `MARKT` als gültiges JSON schreiben, Namen je Shop eindeutig halten, neuer Shop = neuer Leser in `LESER`. Vor dem Pushen `git pull --rebase`, weil der Zeitplan selbst committet.
+  Test ohne Netzlast: `python preise/aktualisieren.py --ordner <Zwischenspeicher>`. Hornbach (`fix`) nur von Hand: `MARKT` und `MSTAND` ändern, neue Version. Nie Preise schätzen.
+  Shops, die automatische Abrufe ablehnen (Blitz, OBI, Hornbach bei vielen Aufrufen), nicht umgehen.
+  Der Vergleich zeigt nur Trockenbau, Fußboden und Fußbodenheizung (`pvIn`), der Rest kommt über den Knopf unten (`LS_PVALL`).
 - Zuordnung Aufgabe ↔ Raum über den Namen (`room` der Aufgabe = Raumname im Plan, trim + klein).
 - Die Zeichnung speichert der Grundrissplaner selbst (IndexedDB) und gleicht sie seit 1.0.9 / Grundrissplaner 1.2.4
   selbst über Supabase ab: Tabellen `bau_grundriss` (eine Zeile je Projekt, JSON) und `bau_grundriss_bilder`

@@ -272,6 +272,9 @@ Aufgaben hinzufügen, abhaken, nach Gewerken sortieren, den Fortschritt sehen un
   schlägt vor, wo was gekauft wird. Preise kommen vom Nutzer: Löffler und RHG veröffentlichen keine, der Blitz-Shop lässt sich nicht automatisch lesen. Kein Nachtrag in Supabase nötig.
 - 29.12.2026: **1.0.51 – Preisvergleich mit recherchierten Preisen.** Der Nutzer wollte Preise nicht selbst eintragen, sondern wissen, was ein guter Preis ist und wo es am günstigsten ist
   (wie idealo). Preise aus Online-Shops stehen jetzt fest in der App (`MARKT`, Stand `MSTAND`), eigene Angebote von Händlern vor Ort zählen weiter mit. Kein Nachtrag in Supabase nötig.
+- 29.12.2026: **1.0.52 – Preise frischen sich selbst auf.** Wunsch des Nutzers: nur Trockenbau, Fußboden und Fußbodenheizung vergleichen, und die Preise sollen sich von selbst aktualisieren.
+  GitHub Actions ruft montags und donnerstags die Artikelseiten ab (`preise/aktualisieren.py`) und schreibt `preise.json`, die App lädt die Datei. Hornbach bleibt von Hand gepflegt.
+  Neu als Shop: heim-baustoffe.de. Kein Nachtrag in Supabase nötig.
 
 ## Offen / Ideen
 

@@ -499,7 +499,7 @@ body.planmode.planopen .tabbar{display:none}   /* Projekt im Grundriss offen: Re
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 // Bei jeder Änderung hochzählen – und version.json auf denselben Wert setzen!
-const APP_VERSION = '1.0.51';
+const APP_VERSION = '1.0.52';
 const KEY = 'hausausbau-v1'; // Schlüssel bewusst unverändert, damit vorhandene Daten bleiben
 
 // Supabase: dasselbe Projekt wie Haushaltsbuch und Familienplaner (gleicher Login, gleicher Haushalt).
@@ -516,6 +516,12 @@ const LS_SEEN    = 'bauablaufplan.gelesen';   // Version, deren „Was ist neu�
 /* „Was ist neu“: Bei jeder Version oben einen Eintrag ergänzen (kurz, in Alltagssprache).
    Ist die App neuer als die zuletzt gelesene Version, erscheint das Fenster beim Öffnen von selbst. */
 const NEWS = [
+  { v: '1.0.52', d: '29.12.2026', items: [
+    'Preisvergleich: Die Preise frischen sich jetzt von selbst auf, zweimal pro Woche. An jedem Preis steht, wann er zuletzt geprüft wurde.',
+    'Ausnahme Hornbach: Der Shop lässt automatisches Nachsehen nicht zu, dort bleibt der Preis mit seinem Datum stehen.',
+    'Der Vergleich zeigt nur noch Trockenbau, Fußboden und Fußbodenheizung. Strom, Wasser und Abwasser holst du unten mit einem Knopf dazu. Die Einkaufsliste bleibt komplett.',
+    'Neu dabei ist heim-baustoffe.de mit gut 120 Artikeln für Trockenbau und Fußboden.',
+  ] },
   { v: '1.0.51', d: '29.12.2026', items: [
     'Einkauf, Preisvergleich: Die Preise sind jetzt schon drin. Zu fast jedem Material steht dort, was ein guter Preis ist und welcher Shop am günstigsten ist, mit Link zum Artikel.',
     'Oben steht der günstigste Einkauf fürs ganze Haus, aufgeteilt nach Shops. Mengenpreise und Lieferung sind eingerechnet.',
@@ -1652,11 +1658,11 @@ function matSet(r, amt){   // gekaufte Menge merken, 0 = Haken weg
 }
 function matWhen(){ const t = matData && matData.at; if (!t) return ''; const d = new Date(t), hm = d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }); return d.toDateString() === new Date().toDateString() ? 'heute ' + hm : d.toLocaleDateString('de-DE') + ' ' + hm; }
 function renderMat(q){   // Reiter, offene und gekaufte Zeilen; gibt die Anzahlen zurück
-  const all = matRows(), tabs = [...new Set(all.map(r => r.tab))], ownOpen = state.notes.filter(n => !n.done && listOf(n) === 'shop' && !auxRec(n)).length;
+  const pv = priceOn(), all = matRows().filter(r => !pv || pvIn(r)), tabs = [...new Set(all.map(r => r.tab))], ownOpen = state.notes.filter(n => !n.done && listOf(n) === 'shop' && !auxRec(n)).length;
   if (ui.mtab !== 'all' && ui.mtab !== 'own' && !tabs.includes(ui.mtab)) ui.mtab = 'all';
   const cnt = t => all.filter(r => !r.done && (t === 'all' || r.tab === t)).length;
   const chip = (k, label, n) => `<button type="button" class="chip ${ui.mtab === k ? 'on' : ''}" data-mtab="${esc(k)}">${esc(label)}<small>${n || '✓'}</small></button>`;
-  const T = $('#matTabs'), x = T.scrollLeft; T.hidden = !all.length; T.innerHTML = chip('all', 'Komplett', cnt('all') + ownOpen) + chip('own', 'Eigene', ownOpen || '0') + tabs.map(t => chip(t, t, cnt(t))).join(''); T.scrollLeft = x;
+  const T = $('#matTabs'), x = T.scrollLeft; T.hidden = !all.length; T.innerHTML = chip('all', 'Komplett', cnt('all') + (pv ? 0 : ownOpen)) + (pv ? '' : chip('own', 'Eigene', ownOpen || '0')) + tabs.map(t => chip(t, pv && t === 'Heizung & Wasser' && !pvAll() ? 'Fußbodenheizung' : t, cnt(t))).join(''); T.scrollLeft = x;
   const mat = ui.mtab !== 'own', hit = all.filter(r => mat && (ui.mtab === 'all' || r.tab === ui.mtab) && (!q || (r.n + ' ' + (r.sec || r.tab) + ' ' + (r.info || '')).toLowerCase().includes(q))), open = hit.filter(r => !r.done), done = hit.filter(r => r.done);
   const row = r => `
     <div class="mrow ${r.done ? 'done' : ''}">
@@ -1670,6 +1676,7 @@ function renderMat(q){   // Reiter, offene und gekaufte Zeilen; gibt die Anzahle
   let H = '';
   if (mat && matState === 'none' && !all.length) H = '<div class="matinfo box">Noch kein Grundriss da. Zeichne dein Haus im Reiter „Grundriss“, dann steht hier das Material dazu.</div>';
   else if (mat && !matData) H = `<div class="matinfo box">${late ? 'Der Grundriss antwortet gerade nicht. Öffne einmal den Reiter „Grundriss“ und komm dann zurück.' : 'Material wird aus dem Grundriss geholt …'}</div>`;
+  else if (pv && !all.length) H = '<div class="seg matseg"><button type="button" data-mview="list">🛒 Liste</button><button type="button" class="on" data-mview="price">💶 Preisvergleich</button></div><div class="matinfo box">Im Grundriss sind noch kein Trockenbau, kein Fußboden und keine Fußbodenheizung geplant.</div>' + pvMore();
   else if (mat && !all.length) H = '<div class="matinfo box">Im Grundriss ist noch kein Material geplant. Dort mit „Ausbau“ Fußboden, Decke oder Wand festlegen und Leitungen zeichnen.</div>';
   else if (mat) {
     H = `<div class="seg matseg"><button type="button" class="${ui.mview === 'price' ? '' : 'on'}" data-mview="list">🛒 Liste</button><button type="button" class="${ui.mview === 'price' ? 'on' : ''}" data-mview="price">💶 Preisvergleich</button></div><div class="matinfo">${src}${matState === 'load' ? ' · wird aufgefrischt …' : late ? ' · der Grundriss antwortet gerade nicht' : ''}</div>`;
@@ -1686,6 +1693,7 @@ function renderMat(q){   // Reiter, offene und gekaufte Zeilen; gibt die Anzahle
 const matShare = () => !!navigator.share && matchMedia('(pointer:coarse)').matches;
 function matAsk(on){ const w = $('#planFrame').contentWindow; if (w && $('#planFrame').getAttribute('src')) w.postMessage({ type: 'bau-material', on }, '*'); }
 function matStart(){   // Grundriss im Hintergrund laden, falls er noch nicht offen war
+  preiseHolen();
   matState = 'load'; clearTimeout(matTimer); matTimer = setTimeout(() => { if (matState === 'load') { matState = 'late'; if (ui.tab === 'shop') renderNotes(); } }, 25000);
   if (!planLoad()) matAsk(true); renderNotes();
 }
@@ -1699,7 +1707,7 @@ function matGot(d){
 document.addEventListener('click', e => {
   const tb = e.target.closest('[data-mtab]'); if (tb) { ui.mtab = tb.dataset.mtab; renderNotes(); $('#matTabs .on')?.scrollIntoView({ block: 'nearest', inline: 'center' }); return; }
   const vw = e.target.closest('[data-mview]'); if (vw) { ui.mview = vw.dataset.mview; renderNotes(); return; }
-  const act = e.target.closest('[data-mact]'); if (act) { matExport(act.dataset.mact); return; }
+  const act = e.target.closest('[data-mact]'); if (act) { if (act.dataset.mact === 'pvall') { lsSet(LS_PVALL, pvAll() ? null : '1'); ui.mtab = 'all'; renderNotes(); } else matExport(act.dataset.mact); return; }
   const tg = e.target.closest('[data-mtoggle]'), ed = e.target.closest('[data-medit]'); if (!tg && !ed) return;
   const key = tg ? tg.dataset.mtoggle : ed.dataset.medit, r = matRows().find(q => q.k === key); if (!r) return;
   if (tg) { if (navigator.vibrate) navigator.vibrate(15); matSet(r, r.done ? 0 : r.amt ? r.amt + matBuy(r, r.rest).sum : r.got); return; }
@@ -1744,14 +1752,15 @@ const DEALERS0 = [
 ];
 const PV_MIN = 20, PV_SHOP = 10;   // weniger Ersparnis als so viele Euro: lieber alles bei einem Händler; je weiterem Händler mindestens 10 €
 /* Recherchierte Preise. MSHOP: ship/free = Versand und „frei ab“, st = Versand nach Warenwert, k = Zuschlag auf alle Preise, also = verkauft auch die Artikel dieses Eintrags,
-   far = nur zum Vergleich (kein Markt in der Nähe oder Lieferung offen), zählt nie als bester Preis.
+   far = nur zum Vergleich (kein Markt in der Nähe oder Lieferung offen), zählt nie als bester Preis, fix = nicht automatisch lesbar, u = Anfang der Links, die mit / beginnen.
+   preise/aktualisieren.py liest die Zeilen mit; deshalb ein Angebot je Klammer in gültigem JSON und je Shop eindeutige Namen. Es schreibt preise.json, preiseSetzen übernimmt sie.
    MARKT: [Muster auf „Schlüssel|Name“ der Zeile, Angebote …], Angebot = [Shop, Hornbach-Artikelnummer oder Link, Name, Inhalt in m²/m/Stück/kg/l, Preis mit MwSt.,
    Staffel [[ab Gebinde, Preis]], Zusatz: 'h' nur Heizung, 'g' nur Gira, 'u' nicht nachgeprüft (zählt nicht), { len } Preis je Rohrlänge [Artikel, Preis, ab, Preis]]. */
 const MSTAND = '29.12.2026', GOOD = 1.1, HIGH = 1.3;   // gut = höchstens 10 % über dem günstigsten Weg, teuer = mehr als 30 % darüber
 const MSHOP = {
-  hb: { n: 'Hornbach', ship: 49, info: 'Lieferung aus dem Markt ab 49 €, Abholen kostenlos. Die Preise zeigt der Shop für den Markt Bornheim, in deinem Markt können sie etwas abweichen.' },
+  hb: { n: 'Hornbach', ship: 49, fix: 1, info: 'Lieferung aus dem Markt ab 49 €, Abholen kostenlos. Die Preise zeigt der Shop für den Markt Bornheim, in deinem Markt können sie etwas abweichen.' },
   to: { n: 'toom', ship: 15, est: 1, info: 'Abholen im Markt, für die Fahrt sind 15 € angesetzt.' },
-  he: { n: 'heim-baustoffe.de', ship: 99, free: 2000, k: 1.03, info: 'Spedition 99 €, frei ab 2.000 €. 3 % Zuschlag für Maut und Treibstoff sind im Preis eingerechnet.' },
+  he: { n: 'heim-baustoffe.de', u: 'https://www.heim-baustoffe.de', ship: 99, free: 2000, k: 1.03, info: 'Spedition 99 €, frei ab 2.000 €. 3 % Zuschlag für Maut und Treibstoff sind im Preis eingerechnet.' },
   kd: { n: 'kaufdas.online', ship: 7, est: 1, info: 'Der Versand steht erst im Warenkorb, 7 € sind angesetzt.' },
   ds: { n: 'daemmung.shop', ship: 250, est: 1, info: 'Lieferung je nach Menge etwa 195 bis 300 €, 250 € sind angesetzt.' },
   fs: { n: 'fussbodenheizungdirekt.de', ship: 59, free: 1500, also: 'fp', info: 'Spedition 59 €, frei ab 1.500 €.' },
@@ -1767,35 +1776,35 @@ const MSHOP = {
 };
 const FBH_SET = { shop: 'nitschkeshop.de', url: q => `https://nitschkeshop.de/${q}QM-Fussbodenheizung-30mm-16x2-PE-RT-Rohr-Tackersystem`, pipe: 7.5, p: [[40, 399.9], [80, 749.9], [120, 1139.9], [160, 1539.9], [200, 1889.9]] };   // Tackerplatte 30 mm, Rohr 16 × 2, Nadeln, Randstreifen, Versand frei
 const MARKT = [
-  [/^(gkgkb|vgkb12\.5|sgk\|.*)(2000x1250|2,00)/, ["hb",3286520,"Knauf GKB 2000 × 1250 mm",2.5,11.05,[[50,9.87]]], ["hb",10103254,"Knauf GKB, Palette mit 50 Platten",125,489.0], ["to","https://toom.de/p/gipskartonplatte-200-x-125-x-125-cm/3254141","GKB 2000 × 1250 mm",2.5,11.23], ["gl","https://www.globus-baumarkt.de/p/knauf-gipskarton-bauplatte-gkb-200-x-125-cm-12-5-mm-50-st-palettenabnahme-0779251402/","Knauf GKB, Palette mit 50 Platten",125,489.9]],
-  [/^(gkgkb|vgkb12\.5)2500x1250/, ["hb",203225,"Knauf GKB 2500 × 1250 mm",3.125,13.8,[[50,12.95]]]],
-  [/^(gkgkb|vgkb12\.5)2600x1250/, ["hb",8626002,"Knauf GKB 2600 × 1250 mm",3.25,15.85,[[50,14.75]]]],
-  [/^(gkgkb|vgkb12\.5)3000x1250/, ["hb",8626004,"Knauf GKB 3000 × 1250 mm",3.75,18.6,[[40,17.25]]]],
-  [/^(gkgkb|vgkb12\.5)2600x600/, ["hb",3664526,"Knauf GKB 2600 × 600 mm",1.56,6.9,[[60,6.45]]]],
-  [/^(gkgkb|vgkb12\.5)2000x600/, ["hb",10103259,"Knauf GKB 2000 × 600 mm, Palette mit 60 Platten",72,285.0], ["hb",3664526,"Knauf GKB 2600 × 600 mm, zuschneiden",1.56,6.9,[[60,6.45]]]],
-  [/^(gkgkbi|vgkbi12\.5)2000x1250/, ["hb",3324241,"Knauf GKBI 2000 × 1250 mm",2.5,15.95,[[50,14.95]]], ["hb",10103255,"Knauf GKBI, Palette mit 50 Platten",125,745.0], ["to","https://toom.de/p/gipskartonplatte-impraegniert-200-x-125-x-125-cm/3254185","GKBI 2000 × 1250 mm",2.5,15.98]],
-  [/^(gkgkbi|vgkbi12\.5)2500x1250/, ["hb",203236,"Knauf GKBI 2500 × 1250 mm",3.125,18.95,[[50,17.51]]]],
-  [/^(gkgkbi|vgkbi12\.5)2600x1250/, ["hb",8626015,"Knauf GKBI 3000 × 1250 mm, auf 2,60 m kürzen",3.25,19.85,[[40,18.34]]]],
-  [/^(gkgkbi|vgkbi12\.5)3000x1250/, ["hb",8626015,"Knauf GKBI 3000 × 1250 mm",3.75,19.85,[[40,18.34]]]],
-  [/^(gkgkbi|vgkbi12\.5)2600x600/, ["hb",3842627,"Knauf GKBI 2600 × 600 mm",1.56,9.95,[[60,9.35]]]],
-  [/^(gkgkbi|vgkbi12\.5)2000x600/, ["hb",10103253,"Knauf GKBI 2000 × 600 mm, Palette mit 60 Platten",72,399.0], ["hb",3842627,"Knauf GKBI 2600 × 600 mm, zuschneiden",1.56,9.95,[[60,9.35]]]],
-  [/^(gkgkf|vgkf12\.5)2000x1250/, ["hb",3882427,"Knauf GKF 2000 × 1250 mm",2.5,13.15,[[50,12.45]]]],
-  [/^(gkgkf|vgkf12\.5)2500x1250/, ["hb",203247,"Knauf GKF 2500 × 1250 mm",3.125,15.45,[[50,14.65]]]],
-  [/^(gkgkf|vgkf12\.5)2600x1250/, ["hb",8626005,"Knauf GKF 3000 × 1250 mm, auf 2,60 m kürzen",3.25,17.8,[[40,16.5]],"u"]],
-  [/^(gkgkf|vgkf12\.5)3000x1250/, ["hb",8626005,"Knauf GKF 3000 × 1250 mm",3.75,17.8,[[40,16.5]],"u"]],
-  [/^vgkf15/, ["hb",8626006,"Knauf GKF 15 mm, 2500 × 1250 mm",3.125,18.9,[[40,17.5]]]],
-  [/^vgf12\.5/, ["hb",3682835,"fermacell Gipsfaser 1500 × 1000 mm",1.5,14.95,[[60,13.95]]], ["hb",5199316,"fermacell Gipsfaser 2000 × 1250 mm",2.5,33.05,[[48,30.01]]]],
-  [/^vgf10/, ["to","https://toom.de/p/gipsfaserplatte-150-x-100-x-1-cm/3510199","fermacell Gipsfaser 10 mm, 1500 × 1000 mm",1.5,14.79]],
+  [/^(gkgkb|vgkb12\.5|sgk\|.*)(2000x1250|2,00)/, ["hb",3286520,"Knauf GKB 2000 × 1250 mm",2.5,11.05,[[50,9.87]]], ["hb",10103254,"Knauf GKB, Palette mit 50 Platten",125,489.0], ["to","https://toom.de/p/gipskartonplatte-200-x-125-x-125-cm/3254141","GKB 2000 × 1250 mm",2.5,11.23], ["gl","https://www.globus-baumarkt.de/p/knauf-gipskarton-bauplatte-gkb-200-x-125-cm-12-5-mm-50-st-palettenabnahme-0779251402/","Knauf GKB, Palette mit 50 Platten",125,489.9], ["he","/Innenausbau/Trockenbau/Gipskartonplatten/Gipskartonplatten-Standard/Gipskartonplatten-GKB/Gipskartonplatte-125-mm-2000-x-1250-mm.html","Gipskarton GKB 2000 × 1250 mm",2.5,9.62,[[50,9.22],[200,8.82]]]],
+  [/^(gkgkb|vgkb12\.5)2500x1250/, ["hb",203225,"Knauf GKB 2500 × 1250 mm",3.125,13.8,[[50,12.95]]], ["he","/Innenausbau/Trockenbau/Gipskartonplatten/Gipskartonplatten-Standard/Gipskartonplatten-GKB/Gipskartonplatte-125-mm-2500-x-1250-mm.html","Gipskarton GKB 2500 × 1250 mm",3.125,12.03,[[50,11.53],[200,11.03]]]],
+  [/^(gkgkb|vgkb12\.5)2600x1250/, ["hb",8626002,"Knauf GKB 2600 × 1250 mm",3.25,15.85,[[50,14.75]]], ["he","/Innenausbau/Trockenbau/Gipskartonplatten/Gipskartonplatten-Standard/Gipskartonplatten-GKB/Gipskartonplatte-125-mm-2600-x-1250-mm.html","Gipskarton GKB 2600 × 1250 mm",3.25,12.51,[[50,11.99],[200,11.47]]]],
+  [/^(gkgkb|vgkb12\.5)3000x1250/, ["hb",8626004,"Knauf GKB 3000 × 1250 mm",3.75,18.6,[[40,17.25]]], ["he","/Innenausbau/Trockenbau/Gipskartonplatten/Gipskartonplatten-Standard/Gipskartonplatten-GKB/Gipskartonplatte-125-mm-3000-x-1250-mm.html","Gipskarton GKB 3000 × 1250 mm",3.75,14.44,[[50,13.84],[200,13.24]]]],
+  [/^(gkgkb|vgkb12\.5)2600x600/, ["hb",3664526,"Knauf GKB 2600 × 600 mm",1.56,6.9,[[60,6.45]]], ["he","/Innenausbau/Trockenbau/Gipskartonplatten/Gipskartonplatten-Standard/Einmann-Gipskartonplatten/Einmann-Gipskartonplatte-125-mm-2600-x-600-mm.html","Gipskarton GKB 2600 × 600 mm",1.56,6.07,[[56,5.83],[224,5.57]]]],
+  [/^(gkgkb|vgkb12\.5)2000x600/, ["hb",10103259,"Knauf GKB 2000 × 600 mm, Palette mit 60 Platten",72,285.0], ["hb",3664526,"Knauf GKB 2600 × 600 mm, zuschneiden",1.56,6.9,[[60,6.45]]], ["he","/Innenausbau/Trockenbau/Gipskartonplatten/Gipskartonplatten-Standard/Einmann-Gipskartonplatten/Einmann-Gipskartonplatte-125-mm-2000-x-600-mm.html","Gipskarton GKB 2000 × 600 mm",1.2,4.67,[[56,4.49],[224,4.28]]]],
+  [/^(gkgkbi|vgkbi12\.5)2000x1250/, ["hb",3324241,"Knauf GKBI 2000 × 1250 mm",2.5,15.95,[[50,14.95]]], ["hb",10103255,"Knauf GKBI, Palette mit 50 Platten",125,745.0], ["to","https://toom.de/p/gipskartonplatte-impraegniert-200-x-125-x-125-cm/3254185","GKBI 2000 × 1250 mm",2.5,15.98], ["he","/Innenausbau/Trockenbau/Gipskartonplatten/impraegnierte-Gipskartonplatten/Gipskartonplatten-impraegniert/Gipskartonplatte-impraegniert-125-mm-2000-x-1250-mm.html","Gipskarton GKBI 2000 × 1250 mm",2.5,13.93,[[50,13.35],[200,12.82]]]],
+  [/^(gkgkbi|vgkbi12\.5)2500x1250/, ["hb",203236,"Knauf GKBI 2500 × 1250 mm",3.125,18.95,[[50,17.51]]], ["he","/Innenausbau/Trockenbau/Gipskartonplatten/impraegnierte-Gipskartonplatten/Gipskartonplatten-impraegniert/Gipskartonplatte-impraegniert-125-mm-2500-x-1250-mm.html","Gipskarton GKBI 2500 × 1250 mm",3.125,17.31,[[50,16.62],[200,15.91]]]],
+  [/^(gkgkbi|vgkbi12\.5)2600x1250/, ["hb",8626015,"Knauf GKBI 3000 × 1250 mm, auf 2,60 m kürzen",3.25,19.85,[[40,18.34]]], ["he","/Innenausbau/Trockenbau/Gipskartonplatten/impraegnierte-Gipskartonplatten/Gipskartonplatten-impraegniert/Gipskartonplatte-impraegniert-125-mm-2600-x-1250-mm.html","Gipskarton GKBI 2600 × 1250 mm",3.25,18.0,[[50,17.29],[200,16.54]]]],
+  [/^(gkgkbi|vgkbi12\.5)3000x1250/, ["hb",8626015,"Knauf GKBI 3000 × 1250 mm",3.75,19.85,[[40,18.34]]], ["he","/Innenausbau/Trockenbau/Gipskartonplatten/impraegnierte-Gipskartonplatten/Gipskartonplatten-impraegniert/Gipskartonplatte-impraegniert-125-mm-3000-x-1250-mm.html","Gipskarton GKBI 3000 × 1250 mm",3.75,20.77,[[50,19.95],[200,19.09]]]],
+  [/^(gkgkbi|vgkbi12\.5)2600x600/, ["hb",3842627,"Knauf GKBI 2600 × 600 mm",1.56,9.95,[[60,9.35]]], ["he","/Innenausbau/Trockenbau/Gipskartonplatten/impraegnierte-Gipskartonplatten/Einmann-Gipskartonplatten-impraegniert/Einmann-Gipskartonplatte-impraegn-125-mm-2600-x-600-mm.html","Gipskarton GKBI 2600 × 600 mm",1.56,8.69,[[56,8.33],[224,8.0]]]],
+  [/^(gkgkbi|vgkbi12\.5)2000x600/, ["hb",10103253,"Knauf GKBI 2000 × 600 mm, Palette mit 60 Platten",72,399.0], ["hb",3842627,"Knauf GKBI 2600 × 600 mm, zuschneiden",1.56,9.95,[[60,9.35]]], ["he","/Innenausbau/Trockenbau/Gipskartonplatten/impraegnierte-Gipskartonplatten/Einmann-Gipskartonplatten-impraegniert/Einmann-Gipskartonplatte-impraegn-125-mm-2000-x-600-mm.html","Gipskarton GKBI 2000 × 600 mm",1.2,6.68,[[56,6.41],[224,6.16]]]],
+  [/^(gkgkf|vgkf12\.5)2000x1250/, ["hb",3882427,"Knauf GKF 2000 × 1250 mm",2.5,13.15,[[50,12.45]]], ["he","/Innenausbau/Trockenbau/Gipskartonplatten/Feuerschutzplatten/Feuerschutzplatten/Feuerschutz-Gipsplatte-125-mm-2000-x-1250-mm.html","Gipskarton GKF 2000 × 1250 mm",2.5,11.07,[[50,10.43],[200,9.75]]]],
+  [/^(gkgkf|vgkf12\.5)2500x1250/, ["hb",203247,"Knauf GKF 2500 × 1250 mm",3.125,15.45,[[50,14.65]]], ["he","/Innenausbau/Trockenbau/Gipskartonplatten/Feuerschutzplatten/Feuerschutzplatten/Feuerschutz-Gipsplatte-125-mm-2500-x-1250-mm.html","Gipskarton GKF 2500 × 1250 mm",3.125,13.84,[[50,13.03],[200,12.19]]]],
+  [/^(gkgkf|vgkf12\.5)2600x1250/, ["hb",8626005,"Knauf GKF 3000 × 1250 mm, auf 2,60 m kürzen",3.25,17.8,[[40,16.5]],"u"], ["he","/Innenausbau/Trockenbau/Gipskartonplatten/Feuerschutzplatten/Feuerschutzplatten/Feuerschutz-Gipsplatte-125-mm-2600-x-1250-mm.html","Gipskarton GKF 2600 × 1250 mm",3.25,14.4,[[50,13.55],[200,12.67]]]],
+  [/^(gkgkf|vgkf12\.5)3000x1250/, ["hb",8626005,"Knauf GKF 3000 × 1250 mm",3.75,17.8,[[40,16.5]],"u"], ["he","/Innenausbau/Trockenbau/Gipskartonplatten/Feuerschutzplatten/Feuerschutzplatten/Feuerschutz-Gipsplatte-125-mm-2750-x-1250-mm.html","Gipskarton GKF 2750 × 1250 mm (25 cm kürzer)",3.438,15.23,[[50,14.34],[200,13.41]]]],
+  [/^vgkf15/, ["hb",8626006,"Knauf GKF 15 mm, 2500 × 1250 mm",3.125,18.9,[[40,17.5]]], ["he","/Innenausbau/Trockenbau/Gipskartonplatten/Feuerschutzplatten/Feuerschutzplatten/Feuerschutz-Gipsplatte-150-mm-2500-x-1250-mm.html","Gipskarton GKF 15 mm, 2500 × 1250 mm",3.125,18.94,[[40,17.81],[160,16.66]]]],
+  [/^vgf12\.5/, ["hb",3682835,"fermacell Gipsfaser 1500 × 1000 mm",1.5,14.95,[[60,13.95]]], ["hb",5199316,"fermacell Gipsfaser 2000 × 1250 mm",2.5,33.05,[[48,30.01]]], ["he","/Innenausbau/Trockenbau/Gipsfaserplatten/Gipsfaser-Platten/Gipsfaser-Platten-125-mm/Fermacell-Ein-Mann-Platte-125-mm-1500-x-1000-mm.html","fermacell 12,5 mm, 1500 × 1000 mm",1.5,19.07], ["he","/Innenausbau/Trockenbau/Gipsfaserplatten/Gipsfaser-Platten/Gipsfaser-Platten-125-mm/Fermacell-Grossformat-125-mm-2500-x-1250-mm.html","fermacell 12,5 mm, 2500 × 1250 mm",3.125,42.16]],
+  [/^vgf10/, ["to","https://toom.de/p/gipsfaserplatte-150-x-100-x-1-cm/3510199","fermacell Gipsfaser 10 mm, 1500 × 1000 mm",1.5,14.79], ["he","/Innenausbau/Trockenbau/Gipsfaserplatten/Gipsfaser-Platten/Gipsfaser-Platten-10-mm/Fermacell-Ein-Mann-Platte-10-mm-1500-x-1000-mm.html","fermacell 10 mm, 1500 × 1000 mm",1.5,15.6,[[75,13.73]]]],
   [/^vwedi4(1250|2500)x/, ["hb",10591660,"swisspor BOARD 4 mm, 1300 × 600 mm (Bauplatte wie wedi)",0.78,13.55,[[10,11.55]]]],
   [/^vwedi6(1250|2500)x/, ["hb",10591654,"swisspor BOARD 6 mm, 1300 × 600 mm (Bauplatte wie wedi)",0.78,15.25,[[10,12.25]]]],
   [/^vwedi10(1250|2500)x/, ["hb",10591657,"swisspor BOARD 10 mm, 1300 × 600 mm (Bauplatte wie wedi)",0.78,16.15,[[10,13.15]]]],
   [/^vwedi20(1250|2500)x/, ["hb",10591653,"swisspor BOARD 20 mm, 1300 × 600 mm (Bauplatte wie wedi)",0.78,18.95,[[10,15.45]]]],
   [/^vwedi30(1250|2500)x/, ["hb",10591658,"swisspor BOARD 30 mm, 1300 × 600 mm (Bauplatte wie wedi)",0.78,19.75,[[10,16.25]]]],
-  [/^v?osb12(2050|2500)x6/, ["hb",7226146,"OSB/3 N+F 2500 × 675 × 12 mm",1.6875,9.69,[[78,9.16]]], ["hb",5195805,"OSB/3 N+F 2050 × 675 × 12 mm",1.3838,8.23,[[78,7.94]]], ["to","https://toom.de/p/osb3-verlegeplatte-cityboard-ungeschliffen-1690-x-634-x-12-mm/7700359","OSB/3 N+F 1690 × 634 × 12 mm",1.0715,6.42]],
-  [/^v?osb15(2050|2500)x6/, ["hb",7226147,"OSB/3 N+F 2500 × 675 × 15 mm",1.6875,11.93,[[60,11.4]]], ["hb",5195801,"OSB/3 N+F 2050 × 675 × 15 mm",1.3838,10.23,[[60,9.78]]]],
-  [/^v?osb18(2050|2500)x6/, ["hb",7226148,"OSB/3 N+F 2500 × 675 × 18 mm",1.6875,15.14,[[52,14.62]]], ["hb",5195804,"OSB/3 N+F 2050 × 675 × 18 mm",1.3838,12.86,[[52,12.42]]], ["to","https://toom.de/p/osb3-verlegeplatte-cityboard-ungeschliffen-1690-x-634-x-18-mm/7700361","OSB/3 N+F 1690 × 634 × 18 mm",1.0715,10.28]],
-  [/^v?osb22(2050|2500)x6/, ["hb",5218311,"OSB/3 N+F 2050 × 675 × 22 mm",1.3838,16.04,[[42,15.6]]], ["gl","https://www.globus-baumarkt.de/p/osb-3-nut-und-feder-verlegeplatte-22-mm-205-x-62-5-cm-22-mm-ungeschliffen-0780700211/","OSB/3 N+F 2050 × 625 × 22 mm",1.2813,15.22]],
-  [/^v?osb25(2050|2500)x6/, ["hb",8472889,"OSB/3 N+F 2050 × 675 × 25 mm",1.3838,18.11,[[38,16.66]]], ["to","https://toom.de/p/osb3-verlegeplatte-cityboard-ungeschliffen-1690-x-634-x-25-mm/7700639","OSB/3 N+F 1690 × 634 × 25 mm",1.0715,13.92]],
+  [/^v?osb12(2050|2500)x6/, ["hb",7226146,"OSB/3 N+F 2500 × 675 × 12 mm",1.6875,9.69,[[78,9.16]]], ["hb",5195805,"OSB/3 N+F 2050 × 675 × 12 mm",1.3838,8.23,[[78,7.94]]], ["to","https://toom.de/p/osb3-verlegeplatte-cityboard-ungeschliffen-1690-x-634-x-12-mm/7700359","OSB/3 N+F 1690 × 634 × 12 mm",1.0715,6.42], ["he","/Innenausbau/Trockenbau/Holzbauprodukte/OSB-Platten/OSB-Verlegeplatte-2050-mm-x-625-mm-ungeschliffen-12-mm.html","OSB/3 N+F 2050 × 625 × 12 mm",1.2813,8.53,[[75,8.2]]]],
+  [/^v?osb15(2050|2500)x6/, ["hb",7226147,"OSB/3 N+F 2500 × 675 × 15 mm",1.6875,11.93,[[60,11.4]]], ["hb",5195801,"OSB/3 N+F 2050 × 675 × 15 mm",1.3838,10.23,[[60,9.78]]], ["he","/Innenausbau/Trockenbau/Holzbauprodukte/OSB-Platten/OSB-Verlegeplatte-2050-mm-x-625-mm-ungeschliffen-15-mm.html","OSB/3 N+F 2050 × 625 × 15 mm",1.2813,10.67,[[60,10.25]]]],
+  [/^v?osb18(2050|2500)x6/, ["hb",7226148,"OSB/3 N+F 2500 × 675 × 18 mm",1.6875,15.14,[[52,14.62]]], ["hb",5195804,"OSB/3 N+F 2050 × 675 × 18 mm",1.3838,12.86,[[52,12.42]]], ["to","https://toom.de/p/osb3-verlegeplatte-cityboard-ungeschliffen-1690-x-634-x-18-mm/7700361","OSB/3 N+F 1690 × 634 × 18 mm",1.0715,10.28], ["he","/Innenausbau/Trockenbau/Holzbauprodukte/OSB-Platten/OSB-Verlegeplatte-2050-mm-x-625-mm-ungeschliffen-18-mm.html","OSB/3 N+F 2050 × 625 × 18 mm",1.2813,12.8,[[49,12.29]]]],
+  [/^v?osb22(2050|2500)x6/, ["hb",5218311,"OSB/3 N+F 2050 × 675 × 22 mm",1.3838,16.04,[[42,15.6]]], ["gl","https://www.globus-baumarkt.de/p/osb-3-nut-und-feder-verlegeplatte-22-mm-205-x-62-5-cm-22-mm-ungeschliffen-0780700211/","OSB/3 N+F 2050 × 625 × 22 mm",1.2813,15.22], ["he","/Innenausbau/Trockenbau/Holzbauprodukte/OSB-Platten/OSB-Verlegeplatte-2050-mm-x-625-mm-ungeschliffen-22-mm.html","OSB/3 N+F 2050 × 625 × 22 mm",1.2813,15.64,[[40,15.02]]]],
+  [/^v?osb25(2050|2500)x6/, ["hb",8472889,"OSB/3 N+F 2050 × 675 × 25 mm",1.3838,18.11,[[38,16.66]]], ["to","https://toom.de/p/osb3-verlegeplatte-cityboard-ungeschliffen-1690-x-634-x-25-mm/7700639","OSB/3 N+F 1690 × 634 × 25 mm",1.0715,13.92], ["he","/Innenausbau/Trockenbau/Holzbauprodukte/OSB-Platten/OSB-Verlegeplatte-2050-mm-x-625-mm-ungeschliffen-25-mm.html","OSB/3 N+F 2050 × 625 × 25 mm",1.2813,18.2,[[35,17.47]]]],
   [/^v?osb122500x1250/, ["hb","https://www.hornbach.de/s/OSB3%20Platte%202500%20x%201250","OSB/3 stumpf 2500 × 1250 × 12 mm",3.125,19.97,0,"u"]],
   [/^v?osb152500x1250/, ["hb","https://www.hornbach.de/s/OSB3%20Platte%202500%20x%201250","OSB/3 stumpf 2500 × 1250 × 15 mm",3.125,25.94,0,"u"]],
   [/^v?osb182500x1250/, ["hb","https://www.hornbach.de/s/OSB3%20Platte%202500%20x%201250","OSB/3 stumpf 2500 × 1250 × 18 mm",3.125,31.09,0,"u"]],
@@ -1813,19 +1822,19 @@ const MARKT = [
   [/^rau24x/, ["hh","https://holzhandel-deutschland.de/fichte-tanne-rauspund-24x121-mm-kd-egalisiert-nut-feder/00021286","Rauspund Fichte/Tanne 24 × 121 mm",1,13.14], ["hb",5115937,"Kiefer 23 × 121 mm, Nut + Feder",0.9681,21.25]],
   [/^lag60\|/, ["hb",1000040,"Kantholz Fichte 60 × 60 mm, 3 m",3,10.05,[[72,9.5]]]],
   [/^lag80\|/, ["hb",1000391,"Kantholz Fichte 60 × 80 mm, 3 m",3,11.95], ["hb",5958901,"KVH 60 × 80 mm, 3 m",3,13.39]],
-  [/^eps20\|/, ["hb",8073657,"EPS DEO 035, 20 mm, Paket 12 m²",12,35.5,[[15,33.12]]], ["ds","https://www.daemmung.shop/daemmung-aus-eps-styropor/styropor-frei-baustelle/waermedaemmplatte-eps-100-wlg-035-deowab.html","EPS 100 DEO 035, 20 mm",1,1.61]],
-  [/^eps30\|/, ["hb",8073658,"EPS DEO 035, 30 mm, Paket 8 m²",8,35.5,[[15,33.76]]], ["ds","https://www.daemmung.shop/daemmung-aus-eps-styropor/styropor-frei-baustelle/waermedaemmplatte-eps-100-wlg-035-deowab.html","EPS 100 DEO 035, 30 mm",1,2.65]],
-  [/^eps40\|/, ["hb",8073659,"EPS DEO 035, 40 mm, Paket 6 m²",6,35.5,[[15,34.68]]], ["ds","https://www.daemmung.shop/daemmung-aus-eps-styropor/styropor-frei-baustelle/waermedaemmplatte-eps-100-wlg-035-deowab.html","EPS 100 DEO 035, 40 mm",1,3.53]],
-  [/^eps50\|/, ["hb",8073660,"EPS DEO 035, 50 mm, Paket 4,5 m²",4.5,31.95,[[15,27.6]]], ["ds","https://www.daemmung.shop/daemmung-aus-eps-styropor/styropor-frei-baustelle/waermedaemmplatte-eps-100-wlg-035-deowab.html","EPS 100 DEO 035, 50 mm",1,4.42]],
-  [/^eps60\|/, ["hb",8073661,"EPS DEO 035, 60 mm, Paket 4 m²",4,35.5,[[15,28.66]]], ["ds","https://www.daemmung.shop/daemmung-aus-eps-styropor/styropor-frei-baustelle/waermedaemmplatte-eps-100-wlg-035-deowab.html","EPS 100 DEO 035, 60 mm",1,5.3]],
+  [/^eps20\|/, ["hb",8073657,"EPS DEO 035, 20 mm, Paket 12 m²",12,35.5,[[15,33.12]]], ["ds","https://www.daemmung.shop/daemmung-aus-eps-styropor/styropor-frei-baustelle/waermedaemmplatte-eps-100-wlg-035-deowab.html","EPS 100 DEO 035, 20 mm",1,1.61], ["he","/Innenausbau/Estrich/Bodendaemmung/Styropor-EPS/Styropor-035/Bodendaemmplatte-EPS-035-DEO-100-kPa-20-mm.html","EPS DEO 035, 20 mm, Paket 12 m²",12,26.88,[[42,25.8],[63,24.84],[84,23.76]]]],
+  [/^eps30\|/, ["hb",8073658,"EPS DEO 035, 30 mm, Paket 8 m²",8,35.5,[[15,33.76]]], ["ds","https://www.daemmung.shop/daemmung-aus-eps-styropor/styropor-frei-baustelle/waermedaemmplatte-eps-100-wlg-035-deowab.html","EPS 100 DEO 035, 30 mm",1,2.65], ["he","/Innenausbau/Estrich/Bodendaemmung/Styropor-EPS/Styropor-035/Bodendaemmplatte-EPS-035-DEO-100-kPa-30-mm.html","EPS DEO 035, 30 mm, Paket 8 m²",8,26.96]],
+  [/^eps40\|/, ["hb",8073659,"EPS DEO 035, 40 mm, Paket 6 m²",6,35.5,[[15,34.68]]], ["ds","https://www.daemmung.shop/daemmung-aus-eps-styropor/styropor-frei-baustelle/waermedaemmplatte-eps-100-wlg-035-deowab.html","EPS 100 DEO 035, 40 mm",1,3.53], ["he","/Innenausbau/Estrich/Bodendaemmung/Styropor-EPS/Styropor-035/Bodendaemmplatte-EPS-035-DEO-100-kPa-40-mm.html","EPS DEO 035, 40 mm, Paket 6 m²",6,26.94,[[42,25.86],[63,24.78],[84,23.7]]]],
+  [/^eps50\|/, ["hb",8073660,"EPS DEO 035, 50 mm, Paket 4,5 m²",4.5,31.95,[[15,27.6]]], ["ds","https://www.daemmung.shop/daemmung-aus-eps-styropor/styropor-frei-baustelle/waermedaemmplatte-eps-100-wlg-035-deowab.html","EPS 100 DEO 035, 50 mm",1,4.42], ["he","/Innenausbau/Estrich/Bodendaemmung/Styropor-EPS/Styropor-035/Bodendaemmplatte-EPS-035-DEO-100-kPa-50-mm.html","EPS DEO 035, 50 mm, Paket 4,5 m²",4.5,25.25,[[45,24.25],[67,23.22],[89,22.23]]]],
+  [/^eps60\|/, ["hb",8073661,"EPS DEO 035, 60 mm, Paket 4 m²",4,35.5,[[15,28.66]]], ["ds","https://www.daemmung.shop/daemmung-aus-eps-styropor/styropor-frei-baustelle/waermedaemmplatte-eps-100-wlg-035-deowab.html","EPS 100 DEO 035, 60 mm",1,5.3], ["he","/Innenausbau/Estrich/Bodendaemmung/Styropor-EPS/Styropor-035/Bodendaemmplatte-EPS-035-DEO-100-kPa-60-mm.html","EPS DEO 035, 60 mm, Paket 4 m²",4,26.92,[[42,25.84],[63,24.8],[84,23.72]]]],
   [/^eps70\|/, ["hb",8851066,"EPS DEO 035, 70 mm, Paket 3 m²",3,33.6,[[15,31.95]]]],
-  [/^eps80\|/, ["hb",8073662,"EPS DEO 035, 80 mm, Paket 3 m²",3,35.5,[[15,33.73]]], ["ds","https://www.daemmung.shop/daemmung-aus-eps-styropor/styropor-frei-baustelle/waermedaemmplatte-eps-100-wlg-035-deowab.html","EPS 100 DEO 035, 80 mm",1,7.07]],
-  [/^eps100\|/, ["hb",8073663,"EPS DEO 035, 100 mm, Paket 2 m²",2,29.6,[[15,28.07]]], ["ds","https://www.daemmung.shop/daemmung-aus-eps-styropor/styropor-frei-baustelle/waermedaemmplatte-eps-100-wlg-035-deowab.html","EPS 100 DEO 035, 100 mm",1,8.83]],
+  [/^eps80\|/, ["hb",8073662,"EPS DEO 035, 80 mm, Paket 3 m²",3,35.5,[[15,33.73]]], ["ds","https://www.daemmung.shop/daemmung-aus-eps-styropor/styropor-frei-baustelle/waermedaemmplatte-eps-100-wlg-035-deowab.html","EPS 100 DEO 035, 80 mm",1,7.07], ["he","/Innenausbau/Estrich/Bodendaemmung/Styropor-EPS/Styropor-035/Bodendaemmplatte-EPS-035-DEO-100-kPa-80-mm.html","EPS DEO 035, 80 mm, Paket 3 m²",3,26.94,[[42,25.86],[63,24.78],[84,23.7]]]],
+  [/^eps100\|/, ["hb",8073663,"EPS DEO 035, 100 mm, Paket 2 m²",2,29.6,[[15,28.07]]], ["ds","https://www.daemmung.shop/daemmung-aus-eps-styropor/styropor-frei-baustelle/waermedaemmplatte-eps-100-wlg-035-deowab.html","EPS 100 DEO 035, 100 mm",1,8.83], ["he","/Innenausbau/Estrich/Bodendaemmung/Styropor-EPS/Styropor-035/Bodendaemmplatte-EPS-035-DEO-100-kPa-100-mm.html","EPS DEO 035, 100 mm, Paket 2 m²",2,22.44,[[50,21.54],[75,20.66],[100,19.76]]]],
   [/^eps120\|/, ["hb",8637690,"EPS DEO 035, 120 mm, Paket 2 m²",2,35.5,[[15,33.79]]], ["ds","https://www.daemmung.shop/daemmung-aus-eps-styropor/styropor-frei-baustelle/waermedaemmplatte-eps-100-wlg-035-deowab.html","EPS 100 DEO 035, 120 mm",1,10.6]],
-  [/^tsd15\|/, ["hb",3566812,"Trittschallplatte EPS DES 15 mm, Paket 15 m²",15,19.95,[[15,19.15]]]],
-  [/^tsd20\|/, ["hb",3566834,"Trittschallplatte EPS DES 20 mm, Paket 11 m²",11,26.25,[[15,22.85]]]],
-  [/^tsd25\|/, ["hb",3566641,"Trittschallplatte EPS DES 25 mm, Paket 9 m²",9,19.95,[[15,17.64]]]],
-  [/^tsd30\|/, ["hb",3566709,"Trittschallplatte EPS DES 30 mm, Paket 7,5 m²",7.5,26.9,[[15,23.1]]]],
+  [/^tsd15\|/, ["hb",3566812,"Trittschallplatte EPS DES 15 mm, Paket 15 m²",15,19.95,[[15,19.15]]], ["he","/Innenausbau/Estrich/Bodendaemmung/Trittschalldaemmung/Styropor/Trittschalldaemmplatte-DES-045/Styropor-Trittschalldaemmplatte-DES-045-15-mm.html","Trittschallplatte EPS DES 045, 15 mm, Paket 15 m²",15,20.25]],
+  [/^tsd20\|/, ["hb",3566834,"Trittschallplatte EPS DES 20 mm, Paket 11 m²",11,26.25,[[15,22.85]]], ["he","/Innenausbau/Estrich/Bodendaemmung/Trittschalldaemmung/Styropor/Trittschalldaemmplatte-DES-045/Styropor-Trittschalldaemmplatte-DES-045-20-mm.html","Trittschallplatte EPS DES 045, 20 mm, Paket 11 m²",11,19.91]],
+  [/^tsd25\|/, ["hb",3566641,"Trittschallplatte EPS DES 25 mm, Paket 9 m²",9,19.95,[[15,17.64]]], ["he","/Innenausbau/Estrich/Bodendaemmung/Trittschalldaemmung/Styropor/Trittschalldaemmplatte-DES-045/Styropor-Trittschalldaemmplatte-DES-045-25-mm.html","Trittschallplatte EPS DES 045, 25 mm, Paket 9 m²",9,20.34]],
+  [/^tsd30\|/, ["hb",3566709,"Trittschallplatte EPS DES 30 mm, Paket 7,5 m²",7.5,26.9,[[15,23.1]]], ["he","/Innenausbau/Estrich/Bodendaemmung/Trittschalldaemmung/Styropor/Trittschalldaemmplatte-DES-045/Styropor-Trittschalldaemmplatte-DES-045-30-mm.html","Trittschallplatte EPS DES 045, 30 mm, Paket 7,5 m²",7.5,20.32]],
   [/^xps20\|/, ["hb",8293273,"XPS 20 mm, Paket 15 m²",15,70.15,[[10,67.7]]]],
   [/^xps30\|/, ["hb",8453603,"XPS 30 mm, Paket 10,5 m²",10.5,58.45,[[10,56.15]]], ["ds","https://www.daemmung.shop/perimeterdaemmung-xps/perimeterdaemmung-xps-glatte-oberflaeche/xps-300-wlg-035-60-mm.html","XPS 300, 30 mm",1,5.87]],
   [/^xps40\|/, ["hb",8453604,"XPS 40 mm, Paket 7,5 m²",7.5,62.15,[[10,59.63]]], ["ds","https://www.daemmung.shop/perimeterdaemmung-xps/perimeterdaemmung-xps-glatte-oberflaeche/xps-300-wlg-035-60-mm.html","XPS 300, 40 mm",1,7.55]],
@@ -1834,45 +1843,45 @@ const MARKT = [
   [/^xps80\|/, ["hb",8453607,"XPS 80 mm, Paket 3,75 m²",3.75,61.8,[[10,59.9]]], ["ds","https://www.daemmung.shop/perimeterdaemmung-xps/perimeterdaemmung-xps-glatte-oberflaeche/xps-300-wlg-035-60-mm.html","XPS 300, 80 mm",1,15.09]],
   [/^xps100\|/, ["hb",8453608,"XPS 100 mm, Paket 3 m²",3,53.95,[[10,52.33]]], ["ds","https://www.daemmung.shop/perimeterdaemmung-xps/perimeterdaemmung-xps-glatte-oberflaeche/xps-300-wlg-035-60-mm.html","XPS 300, 100 mm",1,18.44]],
   [/^xps120\|/, ["hb",8453609,"XPS 120 mm, Paket 3 m²",3,67.45,[[10,65.4]]], ["ds","https://www.daemmung.shop/perimeterdaemmung-xps/perimeterdaemmung-xps-glatte-oberflaeche/xps-300-wlg-035-60-mm.html","XPS 300, 120 mm",1,22.13]],
-  [/^pur20\|/, ["hb",8847799,"Bachl PUR/PIR 024, 20 mm, Paket 15,63 m²",15.63,193.81,[[10,168.53]]]],
-  [/^pur30\|/, ["hb",8847801,"Bachl PUR/PIR 024, 30 mm, Paket 10,94 m²",10.94,164.1,[[10,142.7]]]],
-  [/^pur40\|/, ["hb",8847802,"Bachl PUR/PIR 024, 40 mm, Paket 7,81 m²",7.81,140.58,[[10,122.24]]]],
-  [/^pur50\|/, ["hb",8847803,"Bachl PUR/PIR 024, 50 mm, Paket 6,25 m²",6.25,125.0,[[10,108.7]]]],
-  [/^pur60\|/, ["hb",8847804,"Bachl PUR/PIR 024, 60 mm, Paket 5,47 m²",5.47,131.28,[[10,114.15]]]],
+  [/^pur20\|/, ["hb",8847799,"Bachl PUR/PIR 024, 20 mm, Paket 15,63 m²",15.63,193.81,[[10,168.53]]], ["he","/Innenausbau/Estrich/Bodendaemmung/Alu-Kaschiert/puren-Hochleistungsdaemmung-FAL-WLS-024-20-mm.html","puren PUR 024, 20 mm, Paket 18 m²",18,190.44]],
+  [/^pur30\|/, ["hb",8847801,"Bachl PUR/PIR 024, 30 mm, Paket 10,94 m²",10.94,164.1,[[10,142.7]]], ["he","/Innenausbau/Estrich/Bodendaemmung/Alu-Kaschiert/puren-Hochleistungsdaemmung-FAL-30-mm-WLS-024.html","puren PUR 024, 30 mm, Paket 11,52 m²",11.52,148.95]],
+  [/^pur40\|/, ["hb",8847802,"Bachl PUR/PIR 024, 40 mm, Paket 7,81 m²",7.81,140.58,[[10,122.24]]], ["he","/Innenausbau/Estrich/Bodendaemmung/Alu-Kaschiert/puren-Hochleistungsdaemmung-40-mm-WLS-024.html","puren PUR 024, 40 mm, Paket 8,64 m²",8.64,132.54]],
+  [/^pur50\|/, ["hb",8847803,"Bachl PUR/PIR 024, 50 mm, Paket 6,25 m²",6.25,125.0,[[10,108.7]]], ["he","/Innenausbau/Estrich/Bodendaemmung/Alu-Kaschiert/puren-Hochleistungsdaemmung-50-mm-WLS-024.html","puren PUR 024, 50 mm, Paket 7,2 m²",7.2,127.44]],
+  [/^pur60\|/, ["hb",8847804,"Bachl PUR/PIR 024, 60 mm, Paket 5,47 m²",5.47,131.28,[[10,114.15]]], ["he","/Innenausbau/Estrich/Bodendaemmung/Alu-Kaschiert/puren-Hochleistungsdaemmung-FAL-60-mm-WLS-024.html","puren PUR 024, 60 mm, Paket 5,76 m²",5.76,117.33]],
   [/^pur80\|/, ["hb",8847806,"Bachl PUR/PIR 024, 80 mm, Paket 3,91 m²",3.91,112.61,[[10,97.92]]]],
   [/^pur100\|/, ["hb",8847813,"Bachl PUR/PIR 024, 100 mm, Paket 3,13 m²",3.13,112.68,[[10,97.97]]]],
   [/^hfd40\|/, ["hb",12571241,"GUTEX Thermosafe-homogen 40 mm, Druckfestigkeit im Datenblatt prüfen",0.78,7.65,[[114,6.5]]]],
-  [/^hfd60\|/, ["hb",12571252,"GUTEX Thermosafe-homogen 60 mm, Druckfestigkeit im Datenblatt prüfen",0.78,11.46,[[76,9.92]]]],
-  [/^hfd80\|/, ["hb",12571253,"GUTEX Thermosafe-homogen 80 mm, Druckfestigkeit im Datenblatt prüfen",0.78,13.64,[[56,12.7]]]],
-  [/^hfd100\|/, ["hb",12571255,"GUTEX Thermosafe-homogen 100 mm, Druckfestigkeit im Datenblatt prüfen",0.78,16.9,[[46,16.05]]]],
+  [/^hfd60\|/, ["hb",12571252,"GUTEX Thermosafe-homogen 60 mm, Druckfestigkeit im Datenblatt prüfen",0.78,11.46,[[76,9.92]]], ["he","/Oekobaustoffe/Daemmstoffe/Holzweichfaserdaemmplatten/Steico/STEICOtherm/STEICOtherm-dry-fuer-Boeden-60-mm.html","STEICOtherm dry für Böden, 60 mm",0.81,12.23,[[124,11.62]]]],
+  [/^hfd80\|/, ["hb",12571253,"GUTEX Thermosafe-homogen 80 mm, Druckfestigkeit im Datenblatt prüfen",0.78,13.64,[[56,12.7]]], ["he","/Oekobaustoffe/Daemmstoffe/Holzweichfaserdaemmplatten/Steico/STEICOtherm/STEICOtherm-dry-fuer-Boeden-80-mm.html","STEICOtherm dry für Böden, 80 mm",0.81,16.31,[[28,15.97],[55,15.49],[82,14.67]]]],
+  [/^hfd100\|/, ["hb",12571255,"GUTEX Thermosafe-homogen 100 mm, Druckfestigkeit im Datenblatt prüfen",0.78,16.9,[[46,16.05]]], ["he","/Oekobaustoffe/Daemmstoffe/Holzweichfaserdaemmplatten/Steico/STEICOtherm/STEICOtherm-dry-fuer-Boeden-100-mm.html","STEICOtherm dry für Böden, 100 mm",0.81,20.38,[[21,19.97],[42,19.37],[63,18.35]]]],
   [/^hfd120\|/, ["hb",12571254,"GUTEX Thermosafe-homogen 120 mm, Druckfestigkeit im Datenblatt prüfen",0.78,21.9,[[38,18.96]]]],
   [/^hfd140\|/, ["hb",12571256,"GUTEX Thermosafe-homogen 140 mm, Druckfestigkeit im Datenblatt prüfen",0.78,29.46,[[32,26.75]]]],
   [/^hfd160\|/, ["hb",12571257,"GUTEX Thermosafe-homogen 160 mm, Druckfestigkeit im Datenblatt prüfen",0.78,30.53,[[28,25.95]]]],
-  [/^hft8\|/, ["hb",12541118,"GUTEX Standard-n 8 mm, 2500 × 1200 mm",3,9.52,[[130,8.65]]]],
+  [/^hft8\|/, ["hb",12541118,"GUTEX Standard-n 8 mm, 2500 × 1200 mm",3,9.52,[[130,8.65]]], ["he","/Oekobaustoffe/Daemmstoffe/Holzweichfaserdaemmplatten/Steico/STEICOisorel/STEICOisorel-Holzfaserplatte-1200-x-1000-x-8-mm.html","STEICOisorel 8 mm, 1200 × 1000 mm",1.2,4.72,[[138,4.63],[275,4.49]]]],
   [/^hft10\|/, ["hb",12541119,"GUTEX Standard-n 10 mm, 2500 × 1200 mm",3,12.87,[[144,11.7]]]],
   [/^hft12\|/, ["hb",12541120,"GUTEX Standard-n 12 mm, 2500 × 1200 mm",3,14.65,[[95,13.32]],"u"]],
   [/^hft15\|/, ["hb",12541121,"GUTEX Standard-n 15 mm, 2500 × 1200 mm",3,17.05,[[76,15.45]],"u"]],
   [/^hft19\|/, ["hb",12541122,"GUTEX Standard-n 18 mm, 2500 × 1200 mm",3,20.65,[[60,18.75]],"u"]],
-  [/^hft20\|/, ["hb",12541156,"GUTEX Thermofloor 20 mm",0.72,5.75,[[224,5.45]]]],
-  [/^hft30\|/, ["hb",12541157,"GUTEX Thermofloor 30 mm",0.72,8.11,[[140,8.02]]]],
-  [/^lagihf40\|/, ["hb",12553637,"GUTEX Thermoflex 40 mm, Paket 6,21 m²",6.21,27.05,[[14,25.7]]]],
-  [/^lagihf60\|/, ["hb",12553638,"GUTEX Thermoflex 60 mm, Paket 6,21 m²",6.21,40.6,[[10,38.55]]]],
-  [/^lagihf80\|/, ["hb",12553639,"GUTEX Thermoflex 80 mm, Paket 4,66 m²",4.66,43.1,[[10,40.95]]]],
-  [/^lagihf100\|/, ["hb",12553640,"GUTEX Thermoflex 100 mm, Paket 3,10 m²",3.105,35.2,[[12,33.4]]]],
-  [/^lagihf120\|/, ["hb",12553641,"GUTEX Thermoflex 120 mm, Paket 3,10 m²",3.105,40.85,[[10,38.8]]]],
-  [/^(v?mw|lagimw)40\|/, ["hb",12212382,"ISOVER Akustic TP 1, 40 mm, Paket 10,93 m²",10.934,30.06,[[24,27.34]]], ["to","https://toom.de/p/trennwandplatte-akustic-tp-1-lanae-40-mm/3150591","ISOVER Akustic TP 1, 40 mm",10.934,29.45]],
-  [/^(v?mw|lagimw)50\|/, ["hb",12212386,"ISOVER Akustic TP 1, 50 mm, Paket 9,38 m²",9.375,33.47,[[24,30.09]]]],
-  [/^(v?mw|lagimw)60\|/, ["hb",12212387,"ISOVER Akustic TP 1, 60 mm, Paket 7,81 m²",7.81,31.51,[[24,29.37]]]],
-  [/^(v?mw|lagimw)80\|/, ["hb",12212385,"ISOVER Akustic TP 1, 80 mm, Paket 5,47 m²",5.467,30.06,[[24,27.01]]]],
-  [/^(v?mw|lagimw)100\|/, ["hb",12212389,"ISOVER Akustic TP 1, 100 mm, Paket 4,69 m²",4.686,28.94,[[24,26.11]]]],
-  [/^(v?mw|lagimw)120\|/, ["hb",12212388,"ISOVER Akustic TP 1, 120 mm, Paket 3,90 m²",3.905,31.05,[[24,28.32]]]],
-  [/^schutt\|/, ["hb",6206064,"PRECIT Ausgleichsschüttung, 55 l",55,17.25,[[27,15.55]]], ["hb",6660152,"Knauf Staubex, 100 l",100,22.45,[[24,18.75]]], ["to","https://toom.de/p/ausgleichsschuettung-50-l/3510003","Ausgleichsschüttung, 50 l",50,18.49]],
-  [/^vlies\|/, ["hb",7387215,"fermacell Rieselschutz, 22,5 m²",22.5,17.35]],
+  [/^hft20\|/, ["hb",12541156,"GUTEX Thermofloor 20 mm",0.72,5.75,[[224,5.45]]], ["he","/Oekobaustoffe/Daemmstoffe/Holzweichfaserdaemmplatten/Steico/STEICOtherm/STEICOtherm-SD-fuer-Boeden-20-mm.html","STEICOtherm SD Trittschall, 20 mm",0.81,4.15,[[463,4.06]]]],
+  [/^hft30\|/, ["hb",12541157,"GUTEX Thermofloor 30 mm",0.72,8.11,[[140,8.02]]], ["he","/Oekobaustoffe/Daemmstoffe/Holzweichfaserdaemmplatten/Steico/STEICOtherm/STEICOtherm-SD-fuer-Boeden-30-mm.html","STEICOtherm SD Trittschall, 30 mm",0.81,6.2]],
+  [/^lagihf40\|/, ["hb",12553637,"GUTEX Thermoflex 40 mm, Paket 6,21 m²",6.21,27.05,[[14,25.7]]], ["he","/Oekobaustoffe/Daemmstoffe/Holzweichfaserdaemmplatten/Steico/STEICOflex/STEICOflex-Holzfaserdaemmplatte-WLG-036-40-mm.html","STEICOflex 036, 40 mm, Paket 7,01 m²",7.015,32.9]],
+  [/^lagihf60\|/, ["hb",12553638,"GUTEX Thermoflex 60 mm, Paket 6,21 m²",6.21,40.6,[[10,38.55]]], ["he","/Oekobaustoffe/Daemmstoffe/Holzweichfaserdaemmplatten/Steico/STEICOflex/STEICOflex-Holzfaserdaemmplatte-WLG-036-60-mm.html","STEICOflex 036, 60 mm, Paket 5,61 m²",5.612,39.56]],
+  [/^lagihf80\|/, ["hb",12553639,"GUTEX Thermoflex 80 mm, Paket 4,66 m²",4.66,43.1,[[10,40.95]]], ["he","/Oekobaustoffe/Daemmstoffe/Holzweichfaserdaemmplatten/Steico/STEICOflex/STEICOflex-Holzfaserdaemmplatte-WLG-036-80-mm.html","STEICOflex 036, 80 mm, Paket 4,21 m²",4.209,39.56]],
+  [/^lagihf100\|/, ["hb",12553640,"GUTEX Thermoflex 100 mm, Paket 3,10 m²",3.105,35.2,[[12,33.4]]], ["he","/Oekobaustoffe/Daemmstoffe/Holzweichfaserdaemmplatten/Steico/STEICOflex/STEICOflex-Holzfaserdaemmplatte-WLG-036-100-mm.html","STEICOflex 036, 100 mm, Paket 2,81 m²",2.806,32.91,[[54,30.92]]]],
+  [/^lagihf120\|/, ["hb",12553641,"GUTEX Thermoflex 120 mm, Paket 3,10 m²",3.105,40.85,[[10,38.8]]], ["he","/Oekobaustoffe/Daemmstoffe/Holzweichfaserdaemmplatten/Steico/STEICOflex/STEICOflex-Holzfaserdaemmplatte-WLG-036-120-mm.html","STEICOflex 036, 120 mm, Paket 2,81 m²",2.806,39.48]],
+  [/^(v?mw|lagimw)40\|/, ["hb",12212382,"ISOVER Akustic TP 1, 40 mm, Paket 10,93 m²",10.934,30.06,[[24,27.34]]], ["to","https://toom.de/p/trennwandplatte-akustic-tp-1-lanae-40-mm/3150591","ISOVER Akustic TP 1, 40 mm",10.934,29.45], ["he","/Innenausbau/Trockenbau/Trennwandplatten/Superglass-Trennwandplatte-TW-1-040-40-mm.html","Superglass Trennwandplatte 40 mm, Paket 10,94 m²",10.94,23.52]],
+  [/^(v?mw|lagimw)50\|/, ["hb",12212386,"ISOVER Akustic TP 1, 50 mm, Paket 9,38 m²",9.375,33.47,[[24,30.09]]], ["he","/Innenausbau/Trockenbau/Trennwandplatten/Superglass-Trennwandplatte-TW-1-040-50-mm.html","Superglass Trennwandplatte 50 mm, Paket 9,38 m²",9.38,25.14]],
+  [/^(v?mw|lagimw)60\|/, ["hb",12212387,"ISOVER Akustic TP 1, 60 mm, Paket 7,81 m²",7.81,31.51,[[24,29.37]]], ["he","/Innenausbau/Trockenbau/Trennwandplatten/Superglass-Trennwandplatte-TW-1-040-60-mm.html","Superglass Trennwandplatte 60 mm, Paket 7,81 m²",7.81,25.15]],
+  [/^(v?mw|lagimw)80\|/, ["hb",12212385,"ISOVER Akustic TP 1, 80 mm, Paket 5,47 m²",5.467,30.06,[[24,27.01]]], ["he","/Innenausbau/Trockenbau/Trennwandplatten/Superglass-Trennwandplatte-TW-1-040-80-mm.html","Superglass Trennwandplatte 80 mm, Paket 5,47 m²",5.47,23.47]],
+  [/^(v?mw|lagimw)100\|/, ["hb",12212389,"ISOVER Akustic TP 1, 100 mm, Paket 4,69 m²",4.686,28.94,[[24,26.11]]], ["he","/Innenausbau/Trockenbau/Trennwandplatten/Superglass-Trennwandplatte-TW-1-040-100-mm.html","Superglass Trennwandplatte 100 mm, Paket 4,69 m²",4.69,25.19]],
+  [/^(v?mw|lagimw)120\|/, ["hb",12212388,"ISOVER Akustic TP 1, 120 mm, Paket 3,90 m²",3.905,31.05,[[24,28.32]]], ["he","/Innenausbau/Trockenbau/Trennwandplatten/Superglass-Trennwandplatte-TW-1-040-120-mm.html","Superglass Trennwandplatte 120 mm, Paket 3,91 m²",3.91,25.18]],
+  [/^schutt\|/, ["hb",6206064,"PRECIT Ausgleichsschüttung, 55 l",55,17.25,[[27,15.55]]], ["hb",6660152,"Knauf Staubex, 100 l",100,22.45,[[24,18.75]]], ["to","https://toom.de/p/ausgleichsschuettung-50-l/3510003","Ausgleichsschüttung, 50 l",50,18.49], ["he","/Innenausbau/Estrich/Trockenestrich/Schuettung/Rigips-Ausgleichsschuettung-50-Liter.html","Rigips Ausgleichsschüttung, 50 l",50,18.87,[[33,17.93]]]],
+  [/^vlies\|/, ["hb",7387215,"fermacell Rieselschutz, 22,5 m²",22.5,17.35], ["he","/Innenausbau/Estrich/Estrich-Zubehoer/Staub-und-Rieselschutz/pro-clima-RB-Rieselschutzbahn-150-m-x-50-m.html","pro clima Rieselschutzbahn, Rolle 75 m²",75,83.0]],
   [/^abd4\|/, ["hb",258048,"Schweißbahn V60 S4, 5 m²",5,22.95,[[30,20.15]]]],
   [/^abdv\|/, ["hb",10715656,"Bostik Bitumenvoranstrich, 10 l",10,25.95]],
-  [/^trock20\|/, ["hb",207329,"fermacell Estrichelement 2 E 11, 20 mm",0.75,18.55,[[74,16.9]]]],
-  [/^trk\|/, ["hb",10486235,"Knauf Estrichkleber GIFAbond, 1,2 kg",1.2,16.95,[[6,15.25]]], ["hb",8176440,"fermacell Estrichkleber greenline, 1 kg",1,19.95,[[18,17.85]]]],
-  [/^trs\|/, ["hb",3830997,"Gipsfaserschraube 3,9 × 19 mm, 1000 Stück",1000,11.8], ["hb",3830998,"Gipsfaserschraube 3,9 × 19 mm, 250 Stück",250,4.6]],
+  [/^trock20\|/, ["hb",207329,"fermacell Estrichelement 2 E 11, 20 mm",0.75,18.55,[[74,16.9]]], ["he","/Innenausbau/Estrich/Trockenestrich/Estrichelmente/Estrichelemente-ohne-Daemmung/Rigidur-Estrichelement-20-mm.html","Rigidur Estrichelement 20 mm",0.75,17.01,[[48,16.16],[240,15.82]]]],
+  [/^trk\|/, ["hb",10486235,"Knauf Estrichkleber GIFAbond, 1,2 kg",1.2,16.95,[[6,15.25]]], ["hb",8176440,"fermacell Estrichkleber greenline, 1 kg",1,19.95,[[18,17.85]]], ["he","/Innenausbau/Estrich/Trockenestrich/Klebstoffe/Rigidur-Natur-Line-Estrichkleber-1-kg.html","Rigidur Estrichkleber Nature Line, 1 kg",1,21.47]],
+  [/^trs\|/, ["hb",3830997,"Gipsfaserschraube 3,9 × 19 mm, 1000 Stück",1000,11.8], ["hb",3830998,"Gipsfaserschraube 3,9 × 19 mm, 250 Stück",250,4.6], ["he","/Innenausbau/Trockenbau/Gipsfaserplatten/Fermacell-Gipsfaser-Zubehoer/Fermacell-Schnellbauschrauben-39-x-19-mm.html","fermacell Schraube 3,9 × 19 mm, 1000 Stück",1000,24.07]],
   [/^ct\|/, ["hb",10015855,"Baumit Estrich CT-C25-F4, Palette 42 × 25 kg",1050,144.9], ["hb",7798655,"Baumit Estrich CT-C25-F4, 25 kg",25,3.85,[[42,3.45]]], ["gl","https://www.globus-baumarkt.de/p/betonestrich-40-kg-0779100383/","Betonestrich, 40 kg",40,5.29]],
   [/^ca\|/, ["hb",12823813,"Knauf Fließestrich FE 50 Largo, 25 kg",25,10.4,[[42,9.4]]], ["hb",12823814,"Knauf Fließestrich FE 80 Allegro, 25 kg",25,10.35,[[42,9.95]]]],
   [/^masse\|/, ["hb",12686696,"Akkit 201 Ausgleichsmasse, 25 kg",25,19.89,[[48,16.89]],"u"], ["hb",5029970,"Lugato Ausgleichsmasse, 30 kg",30,27.95,[[42,23.95]]]],
@@ -1889,58 +1898,58 @@ const MARKT = [
   [/^(flif|vflf)\|/, ["hb",12041262,"Lugato Fugenmörtel, 20 kg",20,23.95], ["hb",245294,"PCI Fugenmörtel, 5 kg",5,8.95], ["hb",12041256,"Lugato Fugenmörtel, 5 kg",5,9.95]],
   [/^flu\|/, ["hb",12621640,"epoxid1 Epoxid-Bodenbeschichtung, 5 kg",5,94.99]],
   [/^sockel\|/, ["hb",3847122,"Kernsockelleiste weiß 60 mm, 2,5 m",2.5,8.45,[[20,7.2]]], ["hb",8279182,"MDF-Sockelleiste weiß 58 mm, 2,4 m",2.4,8.7,[[30,7.15]]], ["hb",5491029,"Sockelleiste Fichte roh, 2,4 m",2.4,7.9]],
-  [/^v?cd2\.6\|/, ["hb",265394,"Knauf CD 60/27, 2,60 m",2.6,7.65,[[12,7.0]]], ["to","https://toom.de/p/cd-deckenprofil-6027-2600-mm-verzinkt/3156769","Knauf CD 60/27, 2,60 m",2.6,7.69]],
-  [/^v?cd3\|/, ["hb",260720,"Knauf CD 60/27, 3,10 m",3.1,9.15,[[12,8.2]]], ["he","https://www.heim-baustoffe.de/Innenausbau/Trockenbau/Trockenbauprofile/CD-Profil/CD-Profil-60-x-27-mm-300-m.html","CD-Profil 60/27, 3,00 m",3,4.05,[[12,3.87],[180,3.63],[540,3.45]]]],
-  [/^v?cd4\|/, ["hb",260731,"Knauf CD 60/27, 4,00 m",4,11.35,[[12,10.35]]]],
-  [/^(ud|vud3)\|/, ["hb",265383,"Knauf UD 28/27, 3,00 m",3,7.2,[[16,6.85]]]],
-  [/^vcw502\.6\|/, ["hb",265269,"Knauf CW 50, 2,60 m",2.6,6.35,[[8,5.65]]], ["to","https://toom.de/p/cw-db-profil-2600-x-50-mm/3152930","Knauf CW 50, 2,60 m",2.6,5.79]],
-  [/^scw\|.*2,60 m/, ["hb",265269,"Knauf CW 50, 2,60 m",1,6.35,[[8,5.65]]], ["to","https://toom.de/p/cw-db-profil-2600-x-50-mm/3152930","Knauf CW 50, 2,60 m",1,5.79]],
-  [/^vcw502\.75\|/, ["hb",4009607,"Knauf CW 50, 2,75 m",2.75,8.25,[[8,7.55]]]],
-  [/^scw\|.*2,75 m/, ["hb",4009607,"Knauf CW 50, 2,75 m",1,8.25,[[8,7.55]]]],
-  [/^vcw503\|/, ["hb",265292,"Knauf CW 50, 3,00 m",3.0,7.35,[[8,6.7]]]],
-  [/^scw\|.*3,00 m/, ["hb",265292,"Knauf CW 50, 3,00 m",1,7.35,[[8,6.7]]]],
-  [/^vcw503\.5\|/, ["hb",265327,"Knauf CW 50, 3,50 m",3.5,8.45,[[8,7.6]]]],
-  [/^vcw504\|/, ["hb",8626027,"Knauf CW 50, 4,00 m",4.0,12.45,[[8,11.15]]]],
-  [/^scw\|.*4,00 m/, ["hb",8626027,"Knauf CW 50, 4,00 m",1,12.45,[[8,11.15]]]],
-  [/^vcw752\.6\|/, ["hb",265270,"Knauf CW 75, 2,60 m",2.6,7.55,[[8,6.65]]]],
-  [/^vcw752\.75\|/, ["hb",8626028,"Knauf CW 75, 2,75 m",2.75,7.55,[[8,6.95]]]],
-  [/^vcw753\|/, ["hb",265305,"Knauf CW 75, 3,00 m",3.0,8.7,[[8,7.5]]]],
-  [/^vcw753\.5\|/, ["hb",265338,"Knauf CW 75, 3,50 m",3.5,10.15,[[8,8.9]]]],
-  [/^vcw754\|/, ["hb",8626031,"Knauf CW 75, 4,00 m",4.0,11.95,[[8,11.15]]]],
-  [/^vcw1002\.6\|/, ["hb",265281,"Knauf CW 100, 2,60 m",2.6,8.7,[[8,7.85]]]],
-  [/^vcw1003\|/, ["hb",265316,"Knauf CW 100, 3,00 m",3.0,9.95,[[8,8.95]]]],
-  [/^vcw1003\.5\|/, ["hb",265349,"Knauf CW 100, 3,50 m",3.5,11.75,[[8,10.95]]]],
-  [/^vcw1004\|/, ["hb",8626036,"Knauf CW 100, 4,00 m",4.0,11.45,[[8,10.75]]]],
-  [/^(vuw504|suw)\|/, ["hb",265236,"Knauf UW 50, 4,00 m",4,9.8,[[8,9.2]]]],
-  [/^vuw754\|/, ["hb",265225,"Knauf UW 75, 2,00 m",2,5.75,[[8,5.05]]]],
-  [/^(dir125|vdir)\|/, ["kd","https://kaufdas.online/43-100-stueck-direktabhaenger-125mm-u-abhaenger-08mm.html","Direktabhänger 125 mm, 100 Stück",100,13.2], ["hb",265463,"Knauf Direktabhänger 125 mm, 100 Stück",100,42.4]],
-  [/^dir200\|/, ["hb",8626175,"Knauf Direktabhänger 200 mm, 100 Stück",100,52.9]],
-  [/^kreuz\|/, ["kd","https://kaufdas.online/38-100-stueck-kreuzverbinder-08-mm-fuer-cd-6027.html","Kreuzverbinder, 100 Stück",100,15.6], ["hb",265474,"Knauf Kreuzverbinder, 100 Stück",100,32.6]],
-  [/^lv\|/, ["hb",260708,"Knauf Multiverbinder, 100 Stück",100,28.15]],
+  [/^v?cd2\.6\|/, ["hb",265394,"Knauf CD 60/27, 2,60 m",2.6,7.65,[[12,7.0]]], ["to","https://toom.de/p/cd-deckenprofil-6027-2600-mm-verzinkt/3156769","Knauf CD 60/27, 2,60 m",2.6,7.69], ["he","/Innenausbau/Trockenbau/Trockenbauprofile/CD-Profil/CD-Profil-60-x-27-mm-260-m.html","CD-Profil 60/27, 2,60 m",2.6,3.51,[[12,3.35],[180,3.15],[540,2.99]]]],
+  [/^v?cd3\|/, ["hb",260720,"Knauf CD 60/27, 3,10 m",3.1,9.15,[[12,8.2]]], ["he","/Innenausbau/Trockenbau/Trockenbauprofile/CD-Profil/CD-Profil-60-x-27-mm-300-m.html","CD-Profil 60/27, 3,00 m",3,4.05,[[12,3.87],[180,3.63],[540,3.45]]]],
+  [/^v?cd4\|/, ["hb",260731,"Knauf CD 60/27, 4,00 m",4,11.35,[[12,10.35]]], ["he","/Innenausbau/Trockenbau/Trockenbauprofile/CD-Profil/CD-Profil-60-x-27-mm-400-m.html","CD-Profil 60/27, 4,00 m",4,5.4,[[12,5.16],[180,5.0],[375,4.6]]]],
+  [/^(ud|vud3)\|/, ["hb",265383,"Knauf UD 28/27, 3,00 m",3,7.2,[[16,6.85]]], ["he","/Innenausbau/Trockenbau/Trockenbauprofile/UD-Profil/UD-Profil-28-x-27-mm-300-m.html","UD-Profil 28/27, 3,00 m",3,2.61]],
+  [/^vcw502\.6\|/, ["hb",265269,"Knauf CW 50, 2,60 m",2.6,6.35,[[8,5.65]]], ["to","https://toom.de/p/cw-db-profil-2600-x-50-mm/3152930","Knauf CW 50, 2,60 m",2.6,5.79], ["he","/Innenausbau/Trockenbau/Trockenbauprofile/CW-Profil/CW-Profil-50-x-50-260-m.html","CW-Profil 50, 2,60 m",2.6,4.08,[[8,3.87],[128,3.69],[384,3.46]]]],
+  [/^scw\|.*2,60 m/, ["hb",265269,"Knauf CW 50, 2,60 m",1,6.35,[[8,5.65]]], ["to","https://toom.de/p/cw-db-profil-2600-x-50-mm/3152930","Knauf CW 50, 2,60 m",1,5.79], ["he","/Innenausbau/Trockenbau/Trockenbauprofile/CW-Profil/CW-Profil-50-x-50-260-m.html","CW-Profil 50, 2,60 m",1,4.08,[[8,3.87],[128,3.69],[384,3.46]]]],
+  [/^vcw502\.75\|/, ["hb",4009607,"Knauf CW 50, 2,75 m",2.75,8.25,[[8,7.55]]], ["he","/Innenausbau/Trockenbau/Trockenbauprofile/CW-Profil/CW-Profil-50-x-50-275-m.html","CW-Profil 50, 2,75 m",2.75,4.32,[[8,4.1],[128,3.9],[384,3.66]]]],
+  [/^scw\|.*2,75 m/, ["hb",4009607,"Knauf CW 50, 2,75 m",1,8.25,[[8,7.55]]], ["he","/Innenausbau/Trockenbau/Trockenbauprofile/CW-Profil/CW-Profil-50-x-50-275-m.html","CW-Profil 50, 2,75 m",1,4.32,[[8,4.1],[128,3.9],[384,3.66]]]],
+  [/^vcw503\|/, ["hb",265292,"Knauf CW 50, 3,00 m",3.0,7.35,[[8,6.7]]], ["he","/Innenausbau/Trockenbau/Trockenbauprofile/CW-Profil/CW-Profil-50-x-50-300-m.html","CW-Profil 50, 3,00 m",3,4.71,[[8,4.47],[128,4.26],[384,3.99]]]],
+  [/^scw\|.*3,00 m/, ["hb",265292,"Knauf CW 50, 3,00 m",1,7.35,[[8,6.7]]], ["he","/Innenausbau/Trockenbau/Trockenbauprofile/CW-Profil/CW-Profil-50-x-50-300-m.html","CW-Profil 50, 3,00 m",1,4.71,[[8,4.47],[128,4.26],[384,3.99]]]],
+  [/^vcw503\.5\|/, ["hb",265327,"Knauf CW 50, 3,50 m",3.5,8.45,[[8,7.6]]], ["he","/Innenausbau/Trockenbau/Trockenbauprofile/CW-Profil/CW-Profil-50-x-50-350-m.html","CW-Profil 50, 3,50 m",3.5,5.5,[[8,5.21],[128,4.97],[384,4.66]]]],
+  [/^vcw504\|/, ["hb",8626027,"Knauf CW 50, 4,00 m",4.0,12.45,[[8,11.15]]], ["he","/Innenausbau/Trockenbau/Trockenbauprofile/CW-Profil/CW-Profil-50-x-50-400-m.html","CW-Profil 50, 4,00 m",4,6.28,[[8,5.96],[128,5.68],[384,5.32]]]],
+  [/^scw\|.*4,00 m/, ["hb",8626027,"Knauf CW 50, 4,00 m",1,12.45,[[8,11.15]]], ["he","/Innenausbau/Trockenbau/Trockenbauprofile/CW-Profil/CW-Profil-50-x-50-400-m.html","CW-Profil 50, 4,00 m",1,6.28,[[8,5.96],[128,5.68],[384,5.32]]]],
+  [/^vcw752\.6\|/, ["hb",265270,"Knauf CW 75, 2,60 m",2.6,7.55,[[8,6.65]]], ["he","/Innenausbau/Trockenbau/Trockenbauprofile/CW-Profil/CW-Profil-75-x-50-260-m.html","CW-Profil 75, 2,60 m",2.6,4.68,[[8,4.45],[96,4.21],[288,4.0]]]],
+  [/^vcw752\.75\|/, ["hb",8626028,"Knauf CW 75, 2,75 m",2.75,7.55,[[8,6.95]]], ["he","/Innenausbau/Trockenbau/Trockenbauprofile/CW-Profil/CW-Profil-75-x-50-275-m.html","CW-Profil 75, 2,75 m",2.75,4.95,[[8,4.7],[96,4.46],[288,4.24]]]],
+  [/^vcw753\|/, ["hb",265305,"Knauf CW 75, 3,00 m",3.0,8.7,[[8,7.5]]], ["he","/Innenausbau/Trockenbau/Trockenbauprofile/CW-Profil/CW-Profil-75-x-50-300-m.html","CW-Profil 75, 3,00 m",3,5.4,[[8,5.13],[96,4.86],[288,4.62]]]],
+  [/^vcw753\.5\|/, ["hb",265338,"Knauf CW 75, 3,50 m",3.5,10.15,[[8,8.9]]], ["he","/Innenausbau/Trockenbau/Trockenbauprofile/CW-Profil/CW-Profil-75-x-50-350-m.html","CW-Profil 75, 3,50 m",3.5,6.3,[[8,5.98],[96,5.67],[288,5.39]]]],
+  [/^vcw754\|/, ["hb",8626031,"Knauf CW 75, 4,00 m",4.0,11.95,[[8,11.15]]], ["he","/Innenausbau/Trockenbau/Trockenbauprofile/CW-Profil/CW-Profil-75-x-50-400-m.html","CW-Profil 75, 4,00 m",4,6.92,[[8,6.56],[96,6.24],[288,5.84]]]],
+  [/^vcw1002\.6\|/, ["hb",265281,"Knauf CW 100, 2,60 m",2.6,8.7,[[8,7.85]]], ["he","/Innenausbau/Trockenbau/Trockenbauprofile/CW-Profil/CW-Profil-100-x-50-260-m.html","CW-Profil 100, 2,60 m",2.6,5.38,[[8,5.1],[64,4.86],[192,4.58]]]],
+  [/^vcw1003\|/, ["hb",265316,"Knauf CW 100, 3,00 m",3.0,9.95,[[8,8.95]]], ["he","/Innenausbau/Trockenbau/Trockenbauprofile/CW-Profil/CW-Profil-100-x-50-300-m.html","CW-Profil 100, 3,00 m",3,6.21,[[8,5.88],[64,5.61],[192,5.28]]]],
+  [/^vcw1003\.5\|/, ["hb",265349,"Knauf CW 100, 3,50 m",3.5,11.75,[[8,10.95]]], ["he","/Innenausbau/Trockenbau/Trockenbauprofile/CW-Profil/CW-Profil-100-x-50-350-m.html","CW-Profil 100, 3,50 m",3.5,7.24,[[8,6.86],[64,6.54],[192,6.16]]]],
+  [/^vcw1004\|/, ["hb",8626036,"Knauf CW 100, 4,00 m",4.0,11.45,[[8,10.75]]], ["he","/Innenausbau/Trockenbau/Trockenbauprofile/CW-Profil/CW-Profil-100-x-50-400-m.html","CW-Profil 100, 4,00 m",4,8.28,[[8,7.84],[64,7.48],[192,7.04]]]],
+  [/^(vuw504|suw)\|/, ["hb",265236,"Knauf UW 50, 4,00 m",4,9.8,[[8,9.2]]], ["he","/Innenausbau/Trockenbau/Trockenbauprofile/UW-Profil/UW-Profil-50-x-40-mm-400-m.html","UW-Profil 50, 4,00 m",4,5.52,[[8,5.24],[160,4.96],[480,4.68]]]],
+  [/^vuw754\|/, ["hb",265225,"Knauf UW 75, 2,00 m",2,5.75,[[8,5.05]]], ["he","/Innenausbau/Trockenbau/Trockenbauprofile/UW-Profil/UW-Profil-75-x-40-mm-400-m.html","UW-Profil 75, 4,00 m",4,6.4,[[9,6.08],[120,5.76],[360,5.44]]]],
+  [/^(dir125|vdir)\|/, ["kd","https://kaufdas.online/43-100-stueck-direktabhaenger-125mm-u-abhaenger-08mm.html","Direktabhänger 125 mm, 100 Stück",100,13.2], ["hb",265463,"Knauf Direktabhänger 125 mm, 100 Stück",100,42.4], ["he","/Innenausbau/Trockenbau/Trockenbauprofile/Zubehoer-Trockenbauprofile/Direktabhaenger-fuer-CD-Profil-125-mm.html","Direktabhänger 125 mm, 100 Stück",100,24.8]],
+  [/^dir200\|/, ["hb",8626175,"Knauf Direktabhänger 200 mm, 100 Stück",100,52.9], ["he","/Innenausbau/Trockenbau/Trockenbauprofile/Zubehoer-Trockenbauprofile/Direktabhaenger-fuer-CD-Profil-200-mm.html","Direktabhänger 200 mm, 100 Stück",100,52.23]],
+  [/^kreuz\|/, ["kd","https://kaufdas.online/38-100-stueck-kreuzverbinder-08-mm-fuer-cd-6027.html","Kreuzverbinder, 100 Stück",100,15.6], ["hb",265474,"Knauf Kreuzverbinder, 100 Stück",100,32.6], ["he","/Innenausbau/Trockenbau/Trockenbauprofile/Zubehoer-Trockenbauprofile/Kreuzverbinder-aus-Stahl-verzinkt-fuer-CD-Profile.html","Kreuzverbinder, 100 Stück",100,24.41]],
+  [/^lv\|/, ["hb",260708,"Knauf Multiverbinder, 100 Stück",100,28.15], ["he","/Innenausbau/Trockenbau/Trockenbauprofile/Zubehoer-Trockenbauprofile/Laengsverbinder-aus-Stahlverzink-fuer-CD-Profile.html","Längsverbinder, 100 Stück",100,18.63]],
   [/^(udd|vdue)\|/, ["hb",12543933,"Nageldübel Tox 6 × 40, 100 Stück",100,8.5]],
-  [/^(tn25|vsfalsefalse25)\|/, ["kd","https://kaufdas.online/29-1000-stueck-35x25mm-ksgm-schnellbauschrauben-feingewinde.html","Schnellbauschraube 3,5 × 25, 1000 Stück",1000,7.82], ["hb",7026779,"Knauf TN 3,5 × 25, 1000 Stück",1000,10.55], ["hb",3831016,"Schnellbauschraube 3,9 × 25, 500 Stück",500,6.55], ["to","https://toom.de/p/schnellbauschrauben-35-x-25-mm-250-stueck/3156990","Knauf TN 3,5 × 25, 250 Stück",250,6.99]],
-  [/^(tn35|vsfalsefalse35)\|/, ["kd","https://kaufdas.online/30-1000-stueck-35x35mm-ksgm-schnellbauschrauben-feingewinde.html","Schnellbauschraube 3,5 × 35, 1000 Stück",1000,10.33], ["hb",3831018,"Schnellbauschraube 3,9 × 35, 250 Stück",250,5.7]],
-  [/^vsfalsefalse(45|55)\|/, ["hb",3831319,"Schnellbauschraube 3,9 × 55, 200 Stück",200,6.0]],
+  [/^(tn25|vsfalsefalse25)\|/, ["kd","https://kaufdas.online/29-1000-stueck-35x25mm-ksgm-schnellbauschrauben-feingewinde.html","Schnellbauschraube 3,5 × 25, 1000 Stück",1000,7.82], ["hb",7026779,"Knauf TN 3,5 × 25, 1000 Stück",1000,10.55], ["hb",3831016,"Schnellbauschraube 3,9 × 25, 500 Stück",500,6.55], ["to","https://toom.de/p/schnellbauschrauben-35-x-25-mm-250-stueck/3156990","Knauf TN 3,5 × 25, 250 Stück",250,6.99], ["he","/Innenausbau/Trockenbau/Gipskartonplatten/Gipskartonplatten-Zubehoer/Schnellbauschrauben/Schnellbauschrauben-fein-39-x-25-mm.html","Schnellbauschraube 3,9 × 25, 1000 Stück",1000,10.69]],
+  [/^(tn35|vsfalsefalse35)\|/, ["kd","https://kaufdas.online/30-1000-stueck-35x35mm-ksgm-schnellbauschrauben-feingewinde.html","Schnellbauschraube 3,5 × 35, 1000 Stück",1000,10.33], ["hb",3831018,"Schnellbauschraube 3,9 × 35, 250 Stück",250,5.7], ["he","/Innenausbau/Trockenbau/Gipskartonplatten/Gipskartonplatten-Zubehoer/Schnellbauschrauben/Schnellbauschrauben-fein-39-x-35-mm.html","Schnellbauschraube 3,9 × 35, 1000 Stück",1000,12.78]],
+  [/^vsfalsefalse(45|55)\|/, ["hb",3831319,"Schnellbauschraube 3,9 × 55, 200 Stück",200,6.0], ["he","/Innenausbau/Trockenbau/Gipskartonplatten/Gipskartonplatten-Zubehoer/Schnellbauschrauben/Schnellbauschrauben-fein-39-x-55-mm.html","Schnellbauschraube 3,9 × 55, 500 Stück",500,12.26]],
   [/^vsfalsetrue25\|/, ["hb",3831008,"Schnellbauschraube grob 3,9 × 25, 1000 Stück",1000,10.45]],
-  [/^vsfalsetrue35\|/, ["hb",3831321,"Schnellbauschraube grob 3,9 × 35, 250 Stück",250,5.2]],
-  [/^vsfalsetrue(45|55)\|/, ["hb",3831011,"Schnellbauschraube grob 3,9 × 55, 500 Stück",500,12.15]],
-  [/^vstrue(true|false)(25|35)\|/, ["hb",275763,"fermacell Schraube 3,9 × 30, 250 Stück",250,8.45]],
-  [/^(spachtel|vspa)\|/, ["hb",3129268,"Knauf Fugenfüller Leicht, 25 kg",25,33.85,[[42,31.1]]], ["hb",251581,"Knauf Fugenfüller Leicht, 5 kg",5,8.25], ["hb",251605,"Knauf Fugenfüller Leicht, 10 kg",10,13.25]],
-  [/^vkleb\|/, ["hb",205209,"Knauf Perlfix, 30 kg",30,12.55,[[40,11.65]]]],
-  [/^(band|vfb)\|/, ["hb",5675496,"PRECIT Fugendeckstreifen, 90 m",90,6.95], ["hb",10549201,"Knauf Glasfaserstreifen, 25 m",25,2.95]],
-  [/^(trenn|vtr)\|/, ["hb",10549199,"Knauf Trenn-Fix, 50 m",50,10.35]],
-  [/^vband30\|/, ["hb",12523887,"ACP Trennwandband 30 mm, 30 m",30,5.99]],
-  [/^vband50\|/, ["hb",12523891,"ACP Trennwandband 50 mm, 30 m",30,8.99]],
-  [/^vband75\|/, ["hb",12523890,"ACP Trennwandband 75 mm, 30 m",30,11.99]],
-  [/^tack20\|/, ["fs","https://fussbodenheizungdirekt.de/fussbodenheizung/tackersystem/systemplatten/","Tackerplatte 20 mm, 10 m²",10,40.5], ["ss","https://www.selfio.de/fussbodenheizung/tackersystem/","Tackerplatte 20 mm, 10 m²",10,40.3]],
-  [/^tack25\|/, ["fs","https://fussbodenheizungdirekt.de/fussbodenheizung/tackersystem/systemplatten/","Tackerplatte 25 mm, 10 m²",10,50.6], ["ss","https://www.selfio.de/fussbodenheizung/tackersystem/","Tackerplatte 25 mm, 10 m²",10,49.9]],
-  [/^tack30\|/, ["fs","https://fussbodenheizungdirekt.de/fussbodenheizung/tackersystem/systemplatten/","Tackerplatte 30 mm, 10 m²",10,42.9], ["ss","https://www.selfio.de/fussbodenheizung/tackersystem/","Tackerplatte 30 mm, 10 m²",10,42.9]],
-  [/^tack35\|/, ["fs","https://fussbodenheizungdirekt.de/fussbodenheizung/tackersystem/systemplatten/","Tackerplatte 35 mm, 10 m²",10,45.8], ["ss","https://www.selfio.de/fussbodenheizung/tackersystem/","Tackerplatte 35 mm, 10 m²",10,44.6]],
-  [/^tack40\|/, ["fs","https://fussbodenheizungdirekt.de/fussbodenheizung/tackersystem/systemplatten/","Tackerplatte 40 mm, 10 m²",10,67.2], ["ss","https://www.selfio.de/fussbodenheizung/tackersystem/","Tackerplatte 40 mm, 10 m²",10,67.4]],
-  [/^rohr16x2\|/, ["fs","https://fussbodenheizungdirekt.de/heizrohr/pe-rt/","PE-RT 16 × 2, 600 m",600,284.6], ["fs","https://fussbodenheizungdirekt.de/heizrohr/pe-rt/","PE-RT 16 × 2, 200 m",200,130.2], ["ss","https://www.selfio.de/","PE-RT 16 × 2, 600 m",600,284.6]],
+  [/^vsfalsetrue35\|/, ["hb",3831321,"Schnellbauschraube grob 3,9 × 35, 250 Stück",250,5.2], ["he","/Innenausbau/Trockenbau/Gipskartonplatten/Gipskartonplatten-Zubehoer/Schnellbauschrauben/Schnellbauschrauben-grob-39-x-35-mm.html","Schnellbauschraube grob 3,9 × 35, 1000 Stück",1000,12.78]],
+  [/^vsfalsetrue(45|55)\|/, ["hb",3831011,"Schnellbauschraube grob 3,9 × 55, 500 Stück",500,12.15], ["he","/Innenausbau/Trockenbau/Gipskartonplatten/Gipskartonplatten-Zubehoer/Schnellbauschrauben/Schnellbauschrauben-grob-39-x-55-mm.html","Schnellbauschraube grob 3,9 × 55, 500 Stück",500,12.26]],
+  [/^vstrue(true|false)(25|35)\|/, ["hb",275763,"fermacell Schraube 3,9 × 30, 250 Stück",250,8.45], ["he","/Innenausbau/Trockenbau/Gipsfaserplatten/Fermacell-Gipsfaser-Zubehoer/Fermacell-Schnellbauschrauben-39-x-30-mm.html","fermacell Schraube 3,9 × 30, 1000 Stück",1000,25.5,[[5,24.99],[10,24.48],[15,23.97],[20,23.45]]]],
+  [/^(spachtel|vspa)\|/, ["hb",3129268,"Knauf Fugenfüller Leicht, 25 kg",25,33.85,[[42,31.1]]], ["hb",251581,"Knauf Fugenfüller Leicht, 5 kg",5,8.25], ["hb",251605,"Knauf Fugenfüller Leicht, 10 kg",10,13.25], ["he","/Innenausbau/Trockenbau/Gipskartonplatten/Gipskartonplatten-Zubehoer/Gips-Spachtelmassen/MultiGips-Fugenspachtel-CasoFill-FK2-25-kg.html","MultiGips Fugenspachtel CasoFill, 25 kg",25,33.0,[[40,31.34]]], ["he","/Innenausbau/Estrich/Trockenestrich/Spachtel-Putz-Moertel/Rigips-Vario-Fugenspachtel-5-kg.html","Rigips Vario Fugenspachtel, 5 kg",5,9.25]],
+  [/^vkleb\|/, ["hb",205209,"Knauf Perlfix, 30 kg",30,12.55,[[40,11.65]]], ["he","/Innenausbau/Trockenbau/Gipskartonplatten/Gipskartonplatten-Zubehoer/Gips-Spachtelmassen/Casonic-Ansetzgips-25-kg.html","Casonic Ansetzgips, 25 kg",25,7.03,[[40,6.68]]], ["he","/Innenausbau/Trockenbau/Gipskartonplatten/Gipskartonplatten-Zubehoer/Gips-Spachtelmassen/Knauf-Perlfix-Ansetzgips-30-kg.html","Knauf Perlfix, 30 kg",30,8.77,[[40,8.33]]]],
+  [/^(band|vfb)\|/, ["hb",5675496,"PRECIT Fugendeckstreifen, 90 m",90,6.95], ["hb",10549201,"Knauf Glasfaserstreifen, 25 m",25,2.95], ["he","/Innenausbau/Trockenbau/Gipskartonplatten/Gipskartonplatten-Zubehoer/Fugendeckstreifen/Fugendeckstreifen-Glasvlies-50-mm-x-25-lfm.html","Fugendeckstreifen Glasvlies, 25 m",25,0.97]],
+  [/^(trenn|vtr)\|/, ["hb",10549199,"Knauf Trenn-Fix, 50 m",50,10.35], ["he","/Innenausbau/Trockenbau/Trockenbauprofile/Trennwandbaender/Trennfix-65-mm-x-50-lfm.html","Trennfix 65 mm, 50 m",50,10.38]],
+  [/^vband30\|/, ["hb",12523887,"ACP Trennwandband 30 mm, 30 m",30,5.99], ["he","/Innenausbau/Trockenbau/Trockenbauprofile/Trennwandbaender/PE-Profildaemmstreifen-30-x-3-mm.html","Profildämmstreifen 30 × 3 mm, 25 m",25,4.53]],
+  [/^vband50\|/, ["hb",12523891,"ACP Trennwandband 50 mm, 30 m",30,8.99], ["he","/Innenausbau/Trockenbau/Trockenbauprofile/Trennwandbaender/PE-Profildaemmstreifen-50-x-3-mm.html","Profildämmstreifen 50 × 3 mm, 25 m",25,7.66]],
+  [/^vband75\|/, ["hb",12523890,"ACP Trennwandband 75 mm, 30 m",30,11.99], ["he","/Innenausbau/Trockenbau/Trockenbauprofile/Trennwandbaender/PE-Profildaemmstreifen-70-x-3-mm.html","Profildämmstreifen 70 × 3 mm, 25 m",25,11.47]],
+  [/^tack20\|/, ["fs","https://fussbodenheizungdirekt.de/fussbodenheizung/tackersystem/systemplatten/","Tackerplatte 20 mm, 10 m²",10,40.5], ["ss","https://www.selfio.de/fussbodenheizung/tackersystem/","Tackerplatte 20 mm, 10 m²",10,40.3], ["he","/Innenausbau/Estrich/Fussbodenheizungssysteme/Fussbodenheizung-Tackersystem/Faltplatte-EPS-045-DESsm-20-2-mm.html","Tackerplatte (Faltplatte EPS 045) 20 mm, 10 m²",10,32.2,[[10,31.5],[20,30.8],[30,30.2],[40,29.6]]]],
+  [/^tack25\|/, ["fs","https://fussbodenheizungdirekt.de/fussbodenheizung/tackersystem/systemplatten/","Tackerplatte 25 mm, 10 m²",10,50.6], ["ss","https://www.selfio.de/fussbodenheizung/tackersystem/","Tackerplatte 25 mm, 10 m²",10,49.9], ["he","/Innenausbau/Estrich/Fussbodenheizungssysteme/Fussbodenheizung-Tackersystem/Faltplatte-EPS-045-DESsm-25-2-mm.html","Tackerplatte (Faltplatte EPS 045) 25 mm, 10 m²",10,35.9,[[10,35.1],[20,34.4],[30,33.7],[40,33.0]]]],
+  [/^tack30\|/, ["fs","https://fussbodenheizungdirekt.de/fussbodenheizung/tackersystem/systemplatten/","Tackerplatte 30 mm, 10 m²",10,42.9], ["ss","https://www.selfio.de/fussbodenheizung/tackersystem/","Tackerplatte 30 mm, 10 m²",10,42.9], ["he","/Innenausbau/Estrich/Fussbodenheizungssysteme/Fussbodenheizung-Tackersystem/Faltplatte-EPS-045-DESsm-30-3-mm.html","Tackerplatte (Faltplatte EPS 045) 30 mm, 10 m²",10,39.4]],
+  [/^tack35\|/, ["fs","https://fussbodenheizungdirekt.de/fussbodenheizung/tackersystem/systemplatten/","Tackerplatte 35 mm, 10 m²",10,45.8], ["ss","https://www.selfio.de/fussbodenheizung/tackersystem/","Tackerplatte 35 mm, 10 m²",10,44.6], ["he","/Innenausbau/Estrich/Fussbodenheizungssysteme/Fussbodenheizung-Tackersystem/Faltplatte-EPS-045-DESsm-35-3-mm.html","Tackerplatte (Faltplatte EPS 045) 35 mm, 10 m²",10,43.7,[[10,42.8],[20,41.9],[30,41.1],[40,40.2]]]],
+  [/^tack40\|/, ["fs","https://fussbodenheizungdirekt.de/fussbodenheizung/tackersystem/systemplatten/","Tackerplatte 40 mm, 10 m²",10,67.2], ["ss","https://www.selfio.de/fussbodenheizung/tackersystem/","Tackerplatte 40 mm, 10 m²",10,67.4], ["he","/Innenausbau/Estrich/Fussbodenheizungssysteme/Fussbodenheizung-Tackersystem/Faltplatte-EPS-045-DESsm-40-3-mm.html","Tackerplatte (Faltplatte EPS 045) 40 mm, 10 m²",10,46.9,[[10,46.1],[20,45.1],[30,44.1],[40,43.2]]]],
+  [/^rohr16x2\|/, ["fs","https://fussbodenheizungdirekt.de/heizrohr/pe-rt/","PE-RT 16 × 2, 600 m",600,284.6], ["fs","https://fussbodenheizungdirekt.de/heizrohr/pe-rt/","PE-RT 16 × 2, 200 m",200,130.2], ["ss","https://www.selfio.de/produkte/pe-rt-rohr-16-x-2-mm-600-m-rolle","PE-RT 16 × 2, 600 m",600,284.6]],
   [/^rohr17x2\|/, ["fs","https://fussbodenheizungdirekt.de/heizrohr/pe-rt/","PE-RT 17 × 2, 600 m",600,265.4], ["fs","https://fussbodenheizungdirekt.de/heizrohr/pe-rt/","PE-RT 17 × 2, 200 m",200,103.2], ["fs","https://fussbodenheizungdirekt.de/heizrohr/pe-rt/","PE-RT 17 × 2, 100 m",100,49.2]],
   [/^nadel\|/, ["fp","https://fussbodenheizungdirekt.de/fussbodenheizung/tackersystem/","Tackernadeln, 300 Stück",300,8.99], ["fp","https://fussbodenheizungdirekt.de/fussbodenheizung/tackersystem/","Tackernadeln, 1000 Stück",1000,19.95], ["sp","https://www.selfio.de/fussbodenheizung/tackersystem/","Tackernadeln, 1000 Stück",1000,16.64]],
-  [/^rand\|/, ["fp","https://fussbodenheizungdirekt.de/PE-Randdaemmstreifen-selbstklebende-Lasche-150x8-mm-50m/","Randdämmstreifen 150 × 8 mm, 50 m",50,24.5], ["fp","https://fussbodenheizungdirekt.de/PE-Randdaemmstreifen-selbstklebende-Lasche-150x8-mm-50m/","Randdämmstreifen 150 × 8 mm, 25 m",25,12.3], ["sp","https://www.selfio.de/fussbodenheizung/tackersystem/","Randdämmstreifen 150 × 8 mm, 25 m",25,12.0], ["hb",12501330,"swisspor Randdämmstreifen 150 × 8 mm, 50 m",50,28.45]],
+  [/^rand\|/, ["fp","https://fussbodenheizungdirekt.de/PE-Randdaemmstreifen-selbstklebende-Lasche-150x8-mm-50m/","Randdämmstreifen 150 × 8 mm, 50 m",50,24.5], ["fp","https://fussbodenheizungdirekt.de/PE-Randdaemmstreifen-selbstklebende-Lasche-150x8-mm-50m/","Randdämmstreifen 150 × 8 mm, 25 m",25,12.3], ["sp","https://www.selfio.de/fussbodenheizung/tackersystem/","Randdämmstreifen 150 × 8 mm, 25 m",25,12.0], ["hb",12501330,"swisspor Randdämmstreifen 150 × 8 mm, 50 m",50,28.45], ["he","/Innenausbau/Estrich/Trockenestrich/Randdaemmstreifen/PE-Randdaemmstreifen-8-150.html","PE-Randdämmstreifen 8 × 150 mm, 50 m",50,23.78]],
   [/^folie\|/, ["sp","https://www.selfio.de/produkte/pe-folie-als-trennschicht-100-m2","PE-Folie 0,2 mm, 100 m²",100,39.0], ["hp","https://homeperfect.de/PE-Trennschutzfolie-0-2-mm-Rolle-a-100-m2/","PE-Folie 0,2 mm, 100 m²",100,40.5]],
   [/^hkv2\|/, ["fp","https://fussbodenheizungdirekt.de/heizkreisverteiler/","Verteiler Edelstahl, 2 Heizkreise",1,55.5]],
   [/^hkv3\|/, ["fp","https://fussbodenheizungdirekt.de/heizkreisverteiler/","Verteiler Edelstahl, 3 Heizkreise",1,72.2]],
@@ -1956,7 +1965,7 @@ const MARKT = [
   [/^hks0\.875\|/, ["fp","https://fussbodenheizungdirekt.de/verteilerschrank/","Verteilerschrank Unterputz, 9 bis 11 Heizkreise",1,78.1]],
   [/^hks1\.075\|/, ["fp","https://fussbodenheizungdirekt.de/verteilerschrank/","Verteilerschrank Unterputz, 12 Heizkreise",1,95.4]],
   [/^klemm\|/, ["fp","https://fussbodenheizungdirekt.de/heizrohr/verschraubungen/","Klemmverschraubung 16 × 2, 2 Stück",2,5.0], ["hb",10353534,"Klemmverschraubung 16 × 2",1,2.1]],
-  [/^stell\|/, ["fp","https://fussbodenheizungdirekt.de/stellantriebe/","Stellantrieb 230 V, stromlos zu",1,10.29], ["sp","https://www.selfio.de/fussbodenheizung/","Stellantrieb 230 V, 10 Stück",10,99.81]],
+  [/^stell\|/, ["fp","https://fussbodenheizungdirekt.de/stellantriebe/","Stellantrieb 230 V, stromlos zu",1,10.29]],
   [/^ltmv16x2\|/, ["sb","https://www.stabilo-sanitaer.de/aluverbundrohr-mehrschichtverbundrohr-16x2mm-100m-weiss/a-440400/","Verbundrohr 16 × 2 mit DVGW, 100 m",100,143.99], ["hb",12613437,"Verbundrohr 16 × 2 mit DVGW, gedämmt, 50 m",50,99.0], ["fs","https://fussbodenheizungdirekt.de/heizrohr/","Verbundrohr 16 × 2, 200 m, nur für Heizung",200,144.7,0,"h"], ["ss","https://www.selfio.de/fussbodenheizung/tackersystem/","Verbundrohr 16 × 2, 200 m, nur für Heizung",200,156.0,0,"h"]],
   [/^ltmv20x2\|/, ["sb","https://www.stabilo-sanitaer.de/aluverbundrohr-mehrschichtverbundrohr-16x2mm-100m-weiss/a-440400/","Verbundrohr 20 × 2, gedämmt, 50 m",50,180.29], ["hb",6258091,"Verbundrohr 20 × 2, 10 m, nur für Heizung",10,22.1,0,"h"]],
   [/^ltmv26x3\|/, ["sb","https://www.stabilo-sanitaer.de/aluverbundrohr-mehrschichtverbundrohr-16x2mm-100m-weiss/a-440400/","Verbundrohr 26 × 3, 25 m",25,111.99], ["hb",6258093,"Verbundrohr 26 × 3, 10 m, nur für Heizung",10,37.35,0,"h"]],
@@ -2013,6 +2022,21 @@ const MARKT = [
   [/^ltluft160\|/, ["hb",12799491,"Wickelfalzrohr DN 160, 2 m",2,20.91]],
   [/^lub125\|/, ["hb",12799432,"Bogen 90° DN 125 mit Dichtung",1,8.41]],
   [/^lub100\|/, ["hb",12799466,"Bogen 90° DN 100 mit Dichtung",1,6.38]],
+  [/^tsd40\|/, ["he","/Innenausbau/Estrich/Bodendaemmung/Trittschalldaemmung/Styropor/Trittschalldaemmplatte-DES-045/Styropor-Trittschalldaemmplatte-DES-045-40-mm.html","Trittschallplatte EPS DES 045, 40 mm, Paket 5,5 m²",5.5,19.86]],
+  [/^kork10\|/, ["he","/Oekobaustoffe/Daemmstoffe/Kork/Daemmplatten/Kork-Daemmplatte-ISO-Cork-WLG-040-10-mm.html","Korkdämmplatte 10 mm, Paket 15 m²",15,243.3]],
+  [/^kork20\|/, ["he","/Oekobaustoffe/Daemmstoffe/Kork/Daemmplatten/Kork-Daemmplatte-ISO-Cork-WLG-040-20-mm.html","Korkdämmplatte 20 mm, Paket 6 m²",6,126.3,[[10,123.72]]]],
+  [/^kork30\|/, ["he","/Oekobaustoffe/Daemmstoffe/Kork/Daemmplatten/Kork-Daemmplatte-ISO-Cork-WLG-040-30-mm.html","Korkdämmplatte 30 mm, Paket 5 m²",5,148.8]],
+  [/^kork40\|/, ["he","/Oekobaustoffe/Daemmstoffe/Kork/Daemmplatten/Kork-Daemmplatte-ISO-Cork-WLG-040-40-mm.html","Korkdämmplatte 40 mm, Paket 4 m²",4,154.24]],
+  [/^kork50\|/, ["he","/Oekobaustoffe/Daemmstoffe/Kork/Daemmplatten/Kork-Daemmplatte-ISO-Cork-WLG-040-50-mm.html","Korkdämmplatte 50 mm, Paket 3 m²",3,144.63]],
+  [/^kork60\|/, ["he","/Oekobaustoffe/Daemmstoffe/Kork/Daemmplatten/Kork-Daemmplatte-ISO-Cork-WLG-040-60-mm.html","Korkdämmplatte 60 mm, Paket 2,5 m²",2.5,144.62]],
+  [/^kork80\|/, ["he","/Oekobaustoffe/Daemmstoffe/Kork/Daemmplatten/Kork-Daemmplatte-ISO-Cork-WLG-040-80-mm.html","Korkdämmplatte 80 mm, Paket 2 m²",2,155.3]],
+  [/^kork100\|/, ["he","/Oekobaustoffe/Daemmstoffe/Kork/Daemmplatten/Kork-Daemmplatte-ISO-Cork-WLG-040-100-mm.html","Korkdämmplatte 100 mm, Paket 1,5 m²",1.5,144.63,[[100,137.38]]]],
+  [/^trock25\|/, ["he","/Innenausbau/Estrich/Trockenestrich/Estrichelmente/Estrichelemente-ohne-Daemmung/Rigidur-Estrichelement-25-mm.html","Rigidur Estrichelement 25 mm",0.75,20.16,[[40,19.16]]]],
+  [/^vcw1002\.75\|/, ["he","/Innenausbau/Trockenbau/Trockenbauprofile/CW-Profil/CW-Profil-100-x-50-275-m.html","CW-Profil 100, 2,75 m",2.75,5.69,[[8,5.39],[64,5.14],[192,4.84]]]],
+  [/^vuw1004\|/, ["he","/Innenausbau/Trockenbau/Trockenbauprofile/UW-Profil/UW-Profil-100-x-40-mm-400-m.html","UW-Profil 100, 4,00 m",4,7.48,[[8,7.08],[80,6.76],[240,6.36]]]],
+  [/^anker\|/, ["he","/Innenausbau/Trockenbau/Trockenbauprofile/Zubehoer-Trockenbauprofile/Deckenduebel-40-mm.html","Deckendübel 40 mm, 100 Stück",100,39.07]],
+  [/^vband100\|/, ["he","/Innenausbau/Trockenbau/Trockenbauprofile/Trennwandbaender/PE-Profildaemmstreifen-95-x-3-mm.html","Profildämmstreifen 95 × 3 mm, 25 m",25,14.55]],
+  [/^tack50\|/, ["ss","https://www.selfio.de/fussbodenheizung/tackersystem/","Tackerplatte 50 mm, 8 m²",8,70.8]],
 ];
 function priceOn(){ return ui.tab === 'shop' && ui.mview === 'price' && ui.mtab !== 'own' && !!matData; }
 const eur = v => (+v || 0).toLocaleString('de-DE', { style: 'currency', currency: 'EUR' });
@@ -2044,7 +2068,7 @@ function hCost(d, r){   // Kosten einer Position: g = Warenwert wie im Angebot, 
 const mShops = Object.entries(MSHOP).filter(([, s]) => !s.far).map(([sid, s]) => ({ ...s, id: '@' + sid, sid, mk: true, p: {} }));
 const cuOf = r => r.pm ? r.mu : r.u, cuAmt = (r, v = r.rest) => r.pm ? v * r.pm : v;   // Vergleichseinheit: m² bei Platten, m bei Stangen
 const mOffs = r => { const t = r.k + '|' + r.n, w = r.info || '', e = MARKT.find(x => x[0].test(t)); return e ? e.slice(1).filter(o => o[6] !== 'h' || !/wasser|zirk/i.test(w)).filter(o => o[6] !== 'g' || /Gira/.test(w)) : []; };
-const mUrl = o => typeof o[1] === 'number' ? `https://www.hornbach.de/p/artikel/${o[1]}/` : o[1];
+const mUrl = o => typeof o[1] === 'number' ? `https://www.hornbach.de/p/artikel/${o[1]}/` : (o[1][0] === '/' ? MSHOP[o[0]].u : '') + o[1];
 function oCost(o, r){   // Angebot für die Menge der Zeile: g = zusammen, n = Gebinde, up = Preis je Vergleichseinheit, save = gespart, weil ab n der Staffelpreis gilt
   if (!(r.rest > 0)) return null; const [s, , , q, v, t, x] = o, k = MSHOP[s].k || 1;
   if (x && x.len) {   // HT-Rohre: jede Länge hat ihren Preis
@@ -2108,11 +2132,32 @@ function mPick(rows){   // höchstens 8 Shops für die Aufteilung: zuerst, wer e
   return K.map(k => mShops[k]);
 }
 let pvMemo = null;
+/* Automatisch geprüfte Preise: preise.json schreibt der Zeitplan in GitHub Actions zweimal pro Woche */
+const PREIS_URL = 'https://raw.githubusercontent.com/ostelAI/Bauablaufplan/main/preise.json', LS_PREISE = 'bauablaufplan.preise', LS_PVALL = 'bauablaufplan.pvalle';
+let pStand = '', pHol = 0;
+const isoDe = t => t ? t.split('-').reverse().join('.') : MSTAND, oDate = o => isoDe(o.d);
+function preiseSetzen(j){
+  if (!j || !/^\d{4}-\d\d-\d\d$/.test(j.stand) || !j.p || j.stand < pStand) return false;
+  const set = (o, k) => { const x = j.p[k]; if (!x || !(x.v > 0) || !/^\d{4}-\d\d-\d\d$/.test(x.d)) return null; return x; };
+  for (const e of MARKT) for (const o of e.slice(1)) { const x = set(o, o[0] + '|' + o[2]); if (x) { o[4] = x.v; o[5] = Array.isArray(x.t) ? x.t.filter(z => z[0] > 0 && z[1] > 0) : 0; o.d = x.d; } }
+  for (const z of FBH_SET.p) { const x = set(z, 'ni|' + z[0]); if (x) z[1] = x.v; }
+  pStand = j.stand; pvMemo = null; return true;
+}
+try { preiseSetzen(JSON.parse(lsGet(LS_PREISE))); } catch(e){}
+async function preiseHolen(){   // höchstens alle 3 Stunden; ohne Netz bleiben die letzten Preise
+  if (Date.now() - pHol < 108e5) return; pHol = Date.now();
+  try {
+    const r = await fetch(PREIS_URL); if (!r.ok) throw 0; const j = await r.json(), vor = JSON.stringify([pStand, MARKT.map(e => e.slice(1).map(o => o[4]))]);
+    if (preiseSetzen(j)) { lsSet(LS_PREISE, JSON.stringify(j)); if (priceOn() && vor !== JSON.stringify([pStand, MARKT.map(e => e.slice(1).map(o => o[4]))]) && !document.querySelector('.sheet.show')) renderNotes(); }
+  } catch(e){ pHol = Date.now() - 105e5; }   // in 5 Minuten noch einmal
+}
+/* Der Vergleich zeigt nur Trockenbau, Fußboden und Fußbodenheizung (Wunsch des Nutzers), der Rest auf Knopfdruck */
+const pvAll = () => lsGet(LS_PVALL) === '1', pvIn = r => pvAll() || r.tab === 'Trockenbau' || r.tab === 'Fußboden' || r.sec === 'Fußbodenheizung';
 function pvCalc(rows){   // { D, P, map }: P = Vorschlag mit allen Preisen, map je Zeile { best, d, base, ref }; der gute Preis richtet sich nur nach den recherchierten Preisen
   const own = dealers().filter(d => rows.some(r => hCost(d, r))).slice(0, 5), sig = JSON.stringify([rows.map(r => [r.k, r.rest, r.text, r.info]), own]); if (pvMemo && pvMemo.sig === sig) return pvMemo;
   const M = mPick(rows), plan = D => pvPlan(D, rows.map(r => ({ r, c: D.map(d => anyCost(d, r)) }))), PM = plan(M), D = own.length ? [...own, ...M].slice(0, 8) : M, P = own.length ? plan(D) : PM, map = new Map(rows.map(r => [r.k, {}]));
   if (PM) { const F = M.map((d, k) => { const t = hTotal(d, PM.plan.S[k]); return t.ware > 0 ? 1 + t.ship / t.ware : 0; });   // Versand anteilig: so vergleicht sich ein Angebot frei Haus richtig
-    PM.J.forEach((j, i) => { map.get(j.r.k).base = Math.min(...PM.plan.K.filter(k => j.c[k]).map(k => j.c[k].up * F[k])); }); }
+    PM.J.forEach((j, i) => { const b = PM.plan.K.filter(k => j.c[k]).map(k => [j.c[k].eff * F[k], j.c[k].up * F[k]]).sort((x, y) => x[0] - y[0])[0]; map.get(j.r.k).base = b[1]; }); }   // der Weg, der für diese Menge am wenigsten kostet
   if (P) P.J.forEach((j, i) => { const k = P.plan.a[i], c = j.c[k], e = map.get(j.r.k); e.d = D[k]; e.c = c; e.up = D[k].mk ? c.up : hUp(D[k], j.r, c); });
   for (const r of rows) { const e = map.get(r.k); if (!e.base) for (const o of mOffs(r)) { const c = oCost(o, r); if (c && (!e.ref || c.up < e.ref.up)) e.ref = c; } }   // nur Vergleichswerte
   return pvMemo = { sig, own, D, P, map };
@@ -2159,28 +2204,30 @@ function priceView(rows, show, q){
     <div class="hrow"><div class="top"><div>${esc(d.n)}<small>${esc([d.ort, c.length ? shipText(d) : '', d.net ? 'Preise netto' : ''].filter(Boolean).join(' · '))}</small></div><div>${c.length ? eur(t.sum) : ''}<small>${c.length ? `${c.length} von ${rows.length} Preisen` : 'noch kein Angebot'}</small></div></div>
       <div class="hbtns"><button type="button" class="main" data-hask="${esc(d.id)}">Anfrage</button><button type="button" data-hprices="${esc(d.id)}">Angebot eintragen</button><button type="button" data-hedit="${esc(d.id)}">Lieferung und Angaben</button></div></div>`; }).join('')}</div>
     <div class="matacts"><button type="button" data-hedit="">＋ Händler dazu</button></div>`;
-  return H + `<p class="small" style="margin:8px 2px 0">Preise im Netz nachgesehen am ${MSTAND}, alle mit MwSt. Sie können sich täglich ändern, der Link führt zum Artikel. „Guter Preis“ heißt: höchstens 10 % über dem günstigsten Weg für deine Menge, der Versand ist anteilig mitgerechnet. Ein weiterer Händler kommt nur dazu, wenn er nach Versand mindestens ${PV_SHOP} € spart.</p>`;
+  const alt = pStand && Date.now() - Date.parse(pStand) > 12096e5;
+  return H + pvMore() + `<p class="small" style="margin:8px 2px 0">${alt ? '⚠️ Die automatische Prüfung ist seit' : 'Die App sieht zweimal pro Woche selbst nach, zuletzt'} ${alt ? '' : 'am '}${isoDe(pStand)}${alt ? ' nicht mehr gelaufen' : ''}. Hornbach lässt das nicht zu, dort gelten die Preise vom ${MSTAND}. Alle Preise mit MwSt., der Link führt zum Artikel. „Guter Preis“ heißt: höchstens 10 % über dem günstigsten Weg für deine Menge, der Versand ist anteilig mitgerechnet. Ein weiterer Händler kommt nur dazu, wenn er nach Versand mindestens ${PV_SHOP} € spart.</p>`;
 }
-const offRow = (r, c, mark) => { const o = c.o, sh = MSHOP[o[0]], u = cuOf(r); return `<div class="off"><div><b>${esc(sh.n)}</b>${mark ? '<mark>Vorschlag</mark>' : ''}<small>${esc(c.L ? `${o[2]}: ${c.L.map(([n, l]) => `${n} × ${nf(l, 2)} m`).join(', ')}` : `${nf(c.n)} × ${o[2]}, je ${eur(c.v)}`)}</small><small>${esc(o[6] === 'u' ? 'Preis nur aus der Suche, nicht nachgeprüft.' : sh.info)}</small><a href="${esc(mUrl(o))}" target="_blank" rel="noopener">Zum Shop ↗</a></div><div>${upText(r, c.up)}<small>${u === 'Stück' && !r.packs ? '' : 'zusammen '}${eur(c.eff)}</small></div></div>`; };
+const pvMore = () => `<button type="button" class="linkbtn" data-mact="pvall">${pvAll() ? 'Nur Trockenbau, Fußboden und Fußbodenheizung vergleichen' : 'Auch Strom, Wasser und Abwasser vergleichen'}</button>`;
+const offRow = (r, c, mark) => { const o = c.o, sh = MSHOP[o[0]], u = cuOf(r); return `<div class="off"><div><b>${esc(sh.n)}</b>${mark ? '<mark>Vorschlag</mark>' : ''}<small>${esc(c.L ? `${o[2]}: ${c.L.map(([n, l]) => `${n} × ${nf(l, 2)} m`).join(', ')}` : `${nf(c.n)} × ${o[2]}, je ${eur(c.v)}`)}</small><small>${esc(o[6] === 'u' ? 'Preis nur aus der Suche, nicht nachgeprüft.' : sh.info)}</small><small>${sh.fix || !o.d ? 'Preis vom' : 'Automatisch geprüft am'} ${oDate(o)}</small><a href="${esc(mUrl(o))}" target="_blank" rel="noopener">Zum Shop ↗</a></div><div>${upText(r, c.up)}<small>${u === 'Stück' && !r.packs ? '' : 'zusammen '}${eur(c.eff)}</small></div></div>`; };
 function offers(r){   // Angebote einer Position, günstigste zuerst; je Shop nur das beste
   const e = pvCalc(priceRows()).map.get(r.k) || {}, A = mOffs(r).map(o => oCost(o, r)).filter(Boolean).sort((a, b) => a.eff - b.eff), seen = new Set(), ok = [], ref = [];
   for (const c of A) { const sh = MSHOP[c.o[0]], far = sh.far || c.o[6] === 'u', id = sh.n + !!far; if (seen.has(id)) continue; seen.add(id); (far ? ref : ok).push(c); }
   const b = e.base, per = b && r.pm ? `, also ${eur(goodUp(b) * r.pm)} je ${unit1(r)}` : b && r.packs && r.u !== 'Stück' ? `, also ${eur(goodUp(b) * Math.max(...r.packs))} je ${r.pn} mit ${nf(Math.max(...r.packs), 2)} ${r.u}` : '';
   return `${b ? `<div class="gp"><b>Guter Preis: bis ${goodText(r, b)}</b><p>Das sind höchstens 10 % mehr als der günstigste Weg für deine Menge, Versand anteilig mitgerechnet${per}. Über ${upText(r, b * HIGH)} ist teuer.</p>${ok.length < 2 ? '<p>Bisher nur bei einem Shop gefunden, daher eher ein Anhaltspunkt.</p>' : ''}</div>` : ''}
-    ${ok.length ? `<div class="offh">Nachgeprüft am ${MSTAND}</div>${ok.map(c => offRow(r, c, e.d && e.d.mk && e.d.n === MSHOP[c.o[0]].n)).join('')}` : `<p class="small">${ref.length ? 'Noch kein nachgeprüfter Preis, nur Vergleichswerte.' : 'Für dieses Material ist noch kein Preis hinterlegt.'}</p>`}
+    ${ok.length ? `<div class="offh">Preise im Netz</div>${ok.map(c => offRow(r, c, e.d && e.d.mk && e.d.n === MSHOP[c.o[0]].n)).join('')}` : `<p class="small">${ref.length ? 'Noch kein nachgeprüfter Preis, nur Vergleichswerte.' : 'Für dieses Material ist noch kein Preis hinterlegt.'}</p>`}
     ${ref.length ? `<div class="offh">Nur zum Vergleich</div>${ref.map(c => offRow(r, c)).join('')}` : ''}
     <a class="offl" href="https://www.idealo.de/preisvergleich/MainSearchProductCategory.html?q=${encodeURIComponent(r.n.split(' (')[0])}" target="_blank" rel="noopener">Bei idealo suchen ↗</a>
     <div class="offh">Angebot vom Händler vor Ort</div>`;
 }
 const rateTag = (d, r) => { const e = pvMemo && pvMemo.map.get(r.k), c = e && e.base && hCost(d, r); if (!c) return ''; const [k, t] = rateOf(hUp(d, r, c), e.base); return `<span class="rate ${k}">${t}</span>`; };
 function shopOpen(k){   // Artikel des Vorschlags bei einem Shop, mit Link
-  const { D, P } = pvLast, d = D[k], X = P.J.map((j, i) => [j.r, j.c[k], P.plan.a[i]]).filter(x => x[2] === k); plId = null; $('#plTitle').textContent = `${d.n}: ${cnt1(X.length)}`; $('#plSub').textContent = `${d.info} Preise vom ${MSTAND}.`;
+  const { D, P } = pvLast, d = D[k], X = P.J.map((j, i) => [j.r, j.c[k], P.plan.a[i]]).filter(x => x[2] === k); plId = null; $('#plTitle').textContent = `${d.n}: ${cnt1(X.length)}`; $('#plSub').textContent = `${d.info} Preise vom ${isoDe(X.map(x => x[1].o.d || '').sort()[0])}.`;
   $('#plBody').innerHTML = X.map(([r, c]) => `<div class="off"><div>${esc(r.n)}<small>${esc(c.L ? c.L.map(([n, l]) => `${n} × ${nf(l, 2)} m`).join(', ') : `${nf(c.n)} × ${c.o[2]}, je ${eur(c.v)}`)}</small><a href="${esc(mUrl(c.o))}" target="_blank" rel="noopener">Zum Artikel ↗</a></div><div>${eur(c.eff)}</div></div>`).join(''); openSheet('#plSheet'); $('#plSheet').scrollTop = 0;
 }
 
 /* Preise eintragen: jede Eingabe wird kurz danach gespeichert, damit auch ein Tipp neben das Blatt nichts verliert */
 let prKey = null, prBack = null, plId = null, hdCur = null, anCur = null, prTimer = null; const prDirty = new Map();
-const priceRows = () => matRows().filter(r => !r.done && !r.gone && (ui.mtab === 'all' || r.tab === ui.mtab));
+const priceRows = () => matRows().filter(r => !r.done && !r.gone && pvIn(r) && (ui.mtab === 'all' || r.tab === ui.mtab));
 const curDealer = id => prDirty.get(id) || dealers().find(d => d.id === id);
 function prFlush(){ clearTimeout(prTimer); prTimer = null; if (!prDirty.size) return; for (const d of prDirty.values()) hdlSave(d); prDirty.clear(); renderNotes(); }
 function prSet(id, r, fn){   // Preis eines Händlers ändern
