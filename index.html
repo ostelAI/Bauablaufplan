@@ -218,12 +218,53 @@ body.planmode.planopen .tabbar{display:none}   /* Projekt im Grundriss offen: Re
 .mrow.done .n small{display:inline-block;text-decoration:none}
 .mrow.done .q{color:var(--muted);font-weight:500}
 .matacts{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px}
+/* Einkauf: Preisvergleich */
+.matseg{margin:10px 0 2px}
+.matseg button{padding:11px 4px;font-weight:600}
+.pvbox{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin:8px 0}
+.pvbox.best{border:2px solid var(--ok)}
+.pvbox h3{margin:0;font-size:16px}
+.pvbox .big{font-size:26px;font-weight:700;margin:2px 0 6px}
+.pvbox p{margin:6px 0 0;font-size:14px;line-height:1.45}
+.pvbox ol{margin:6px 0 0;padding-left:20px;font-size:14px;line-height:1.5}
+.pvline{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
+.pvline>div{flex:1;min-width:0}
+.pvline small,.hrow small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
+.pvline button,.hbtns button{border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:99px;padding:8px 12px;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
+.hrow{padding:12px}
+.hrow+.hrow{border-top:1px solid var(--line)}
+.hrow .top{display:flex;gap:12px;align-items:flex-start}
+.hrow .top>div:first-child{flex:1;min-width:0;font-weight:600}
+.hrow .top>div:last-child{text-align:right;font-weight:700;white-space:nowrap}
+.hrow small{font-weight:400;white-space:normal}
+.hbtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.hbtns .main{border-color:var(--accent);color:var(--accent)}
+.pchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.pchips span{border:1px solid var(--line);border-radius:8px;padding:3px 8px;font-size:12.5px;font-weight:500;color:var(--muted)}
+.pchips .best{border-color:var(--ok);background:var(--ok-soft);color:var(--ok);font-weight:700}
+.pchips .none{border-style:dashed}
+.mrow .tip{color:var(--ok)}
+.prh{border-top:1px solid var(--line);padding:12px 0 4px}
+.prh .nm{display:flex;justify-content:space-between;gap:10px;font-weight:600}
+.prh .nm a{color:var(--accent);font-size:13px;font-weight:600;text-decoration:none}
+.prl{display:flex;gap:8px;align-items:center;margin-top:8px}
+.prl input{flex:1 1 0;min-width:0;text-align:right}
+.prl select{flex:1.4 1 0;min-width:0}
+.prl span{flex:0 0 auto;font-size:14px;color:var(--muted)}
+.prl button{flex:0 0 auto;width:40px;height:40px;border:0;background:none;color:var(--danger);font-size:16px;cursor:pointer}
+.prh .linkbtn{width:auto;text-align:left;padding:8px 0;margin:0}
+.pli{padding:10px 0;border-top:1px solid var(--line)}
+.pli b{font-weight:500;cursor:pointer}
+.pli small{display:block;color:var(--muted);font-size:12.5px}
+.two{display:flex;gap:10px}.two>div{flex:1;min-width:0}
+.sheet label.chk{display:flex;gap:10px;align-items:center;font-size:15px;color:var(--text);margin-top:14px}
+.sheet label.chk input{width:22px;height:22px;flex:0 0 auto}
 .matacts button{border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:99px;padding:9px 14px;font-size:14px;font-weight:600;cursor:pointer}
 @media (pointer:coarse){.matacts .pc{display:none}}
 @media print{
   :root{--bg:#fff;--card:#fff;--text:#000;--muted:#555;--line:#ccc}
   body{padding:0}
-  header,.tabbar,.fab,.news,.backdrop,.sheet,.dlg,#viewPlan,#viewTasks,#matTabs,#noteForm,#viewNotes .tools,#noteIntro,.matacts,.doneblock{display:none!important}
+  header,.tabbar,.fab,.news,.backdrop,.sheet,.dlg,#viewPlan,#viewTasks,#matTabs,#noteForm,#viewNotes .tools,#noteIntro,.matacts,.matseg,.hbtns,.pvline button,.doneblock{display:none!important}
   .mrow,.note{break-inside:avoid}
 }
 .news .new{border-left:3px solid var(--accent);padding-left:10px}
@@ -327,6 +368,40 @@ body.planmode.planopen .tabbar{display:none}   /* Projekt im Grundriss offen: Re
   </div>
 </div>
 
+<!-- Preisvergleich: Preise einer Position, alle Preise eines Händlers, Angaben zum Händler, Anfrage -->
+<div class="sheet" id="prSheet">
+  <h2 id="prTitle"></h2>
+  <p class="small roomsub" id="prSub"></p>
+  <div id="prBody"></div>
+  <div class="btns"><button class="btn primary" id="prDone">Fertig</button></div>
+</div>
+<div class="sheet" id="plSheet">
+  <h2 id="plTitle"></h2>
+  <p class="small roomsub">Preise aus dem Angebot oder dem Shop eintragen, sie werden gleich gespeichert. Für Mengenrabatte auf den Namen tippen.</p>
+  <div id="plBody"></div>
+  <div class="btns"><button class="btn primary" id="plDone">Fertig</button></div>
+</div>
+<div class="sheet" id="hdSheet">
+  <h2 id="hdTitle"></h2>
+  <div class="two"><div><label for="hdN">Name</label><input id="hdN" autocomplete="off"></div><div><label for="hdOrt">Ort</label><input id="hdOrt" autocomplete="off"></div></div>
+  <label>So kommt die Ware</label>
+  <div class="seg" id="hdMode"><button type="button" data-v="lief">Liefern lassen</button><button type="button" data-v="ab">Selbst abholen</button></div>
+  <div class="two" id="hdLief"><div><label for="hdShip">Lieferkosten (€)</label><input id="hdShip" inputmode="decimal" placeholder="unbekannt"></div><div><label for="hdFree">Lieferung frei ab (€)</label><input id="hdFree" inputmode="decimal" placeholder="nie"></div></div>
+  <div class="two" id="hdAb"><div><label for="hdKm">Einfacher Weg (km)</label><input id="hdKm" inputmode="decimal"></div><div><label for="hdFahrt">Fahrten</label><input id="hdFahrt" inputmode="numeric" placeholder="1"></div><div><label for="hdCt">€ je km</label><input id="hdCt" inputmode="decimal" placeholder="0,30"></div></div>
+  <div class="two"><div><label for="hdVoff">Rabatt (%)</label><input id="hdVoff" inputmode="decimal" placeholder="keiner"></div><div><label for="hdVfrom">ab Warenwert (€)</label><input id="hdVfrom" inputmode="decimal" placeholder="immer"></div><div><label for="hdOff">Skonto (%)</label><input id="hdOff" inputmode="decimal" placeholder="keiner"></div></div>
+  <label class="chk"><input type="checkbox" id="hdNet"> Preise sind netto, 19 % MwSt. kommen dazu</label>
+  <div class="two"><div><label for="hdMail">E-Mail</label><input id="hdMail" type="email" autocomplete="off"></div><div><label for="hdTel">Telefon</label><input id="hdTel" type="tel" autocomplete="off"></div></div>
+  <label for="hdWeb">Webseite</label><input id="hdWeb" type="url" autocomplete="off">
+  <div class="btns"><button class="btn danger" id="hdDel">Löschen</button><button class="btn" id="hdCancel">Abbrechen</button><button class="btn primary" id="hdSave">Speichern</button></div>
+</div>
+<div class="sheet" id="anSheet">
+  <h2 id="anTitle"></h2>
+  <p class="small roomsub" id="anSub"></p>
+  <div id="anOrtBox"><label for="anOrt">Lieferung nach (PLZ und Ort)</label><input id="anOrt" autocomplete="off"></div>
+  <label for="anText">Text</label><textarea id="anText" style="min-height:240px"></textarea>
+  <div class="btns"><button class="btn" id="anClose">Schließen</button><button class="btn" id="anMail">E-Mail öffnen</button><button class="btn primary" id="anCopy">Kopieren</button></div>
+</div>
+
 <!-- Notiz bearbeiten -->
 <div class="sheet" id="noteSheet">
   <h2 id="nSheetTitle">Notiz bearbeiten</h2>
@@ -410,7 +485,7 @@ body.planmode.planopen .tabbar{display:none}   /* Projekt im Grundriss offen: Re
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 // Bei jeder Änderung hochzählen – und version.json auf denselben Wert setzen!
-const APP_VERSION = '1.0.49';
+const APP_VERSION = '1.0.50';
 const KEY = 'hausausbau-v1'; // Schlüssel bewusst unverändert, damit vorhandene Daten bleiben
 
 // Supabase: dasselbe Projekt wie Haushaltsbuch und Familienplaner (gleicher Login, gleicher Haushalt).
@@ -427,6 +502,13 @@ const LS_SEEN    = 'bauablaufplan.gelesen';   // Version, deren „Was ist neu�
 /* „Was ist neu“: Bei jeder Version oben einen Eintrag ergänzen (kurz, in Alltagssprache).
    Ist die App neuer als die zuletzt gelesene Version, erscheint das Fenster beim Öffnen von selbst. */
 const NEWS = [
+  { v: '1.0.50', d: '29.12.2026', items: [
+    'Einkauf: neuer Preisvergleich. Er zeigt, bei welchem Händler das Material am wenigsten kostet und ob sich Aufteilen lohnt.',
+    'Mengenrabatt, Rabatt auf den Warenwert, Skonto, Lieferkosten und die Fahrt beim Abholen werden mitgerechnet.',
+    'Löffler, RHG und Blitz Baustoffe sind schon angelegt, weitere kannst du dazunehmen.',
+    'Preise trägst du selbst ein. Mit „Anfrage“ bekommst du dafür eine fertige Nachricht mit der ganzen Liste.',
+    'Grundriss: neue Fußboden-Schichten wie Rauspund, Holzfaserdämmplatte und Lagerhölzer.',
+  ] },
   { v: '1.0.49', d: '29.12.2026', items: [
     'Einkauf: Hier steht jetzt das Material vom ganzen Haus aus dem Grundriss. Es rechnet sich bei jeder Änderung am Plan neu.',
     'Oben die Reiter: Komplett, Eigene Einträge, Trockenbau, Fußboden, Heizung & Wasser, Abwasser, Elektro und so weiter. Es erscheint nur, was im Plan vorkommt.',
@@ -672,7 +754,7 @@ function ask(text, onlyOk, yesLabel, noLabel){
 }
 
 let state = load();
-let ui = { cat: 'all', status: 'open', q: '', editId: null, who: 'selbst', prio: 0, sort: null, tab: 'tasks', nq: '', noteId: null, room: '', mtab: 'all' };   // mtab = Reiter im Einkauf: 'all' | 'own' | Name
+let ui = { cat: 'all', status: 'open', q: '', editId: null, who: 'selbst', prio: 0, sort: null, tab: 'tasks', nq: '', noteId: null, room: '', mtab: 'all', mview: 'list' };   // mtab = Reiter im Einkauf: 'all' | 'own' | Name
 
 function seedState(withTasks){
   const cats = DEFAULT_CATS.map(name => ({ id: uid(), name }));
@@ -1380,8 +1462,8 @@ $('#resetBtn').onclick = async () => {
 function renderNotes(){
   const L = LISTS[ui.tab] || LISTS.notes;
   const q = ui.nq.trim().toLowerCase();
-  const shop = ui.tab === 'shop', own = !shop || ui.mtab === 'all' || ui.mtab === 'own';   // in den Reitern je Gewerk nur Material aus dem Grundriss
-  const mine = state.notes.filter(n => own && listOf(n) === (LISTS[ui.tab] ? ui.tab : 'notes') && !matRec(n));
+  const shop = ui.tab === 'shop', own = !shop || (!priceOn() && (ui.mtab === 'all' || ui.mtab === 'own'));   // in den Reitern je Gewerk nur Material aus dem Grundriss
+  const mine = state.notes.filter(n => own && listOf(n) === (LISTS[ui.tab] ? ui.tab : 'notes') && !auxRec(n));
   const match = n => !q || n.text.toLowerCase().includes(q);
   const item = n => `
     <div class="task note ${n.done?'done':''}">
@@ -1404,7 +1486,7 @@ function renderNotes(){
   $('#noteDone').innerHTML = done.map(item).join('');
   $('#noteDoneHead').hidden = !done.length && !M.done; $('#noteClear').hidden = !done.length;
   for (const [k, id] of [['notes', '#noteBadge'], ['shop', '#shopBadge']]) {
-    const cnt = state.notes.filter(n => !n.done && listOf(n) === k && !matRec(n)).length;
+    const cnt = state.notes.filter(n => !n.done && listOf(n) === k && !auxRec(n)).length;
     $(id).hidden = !cnt; $(id).textContent = cnt;
   }
 }
@@ -1491,7 +1573,7 @@ $('#nToTask').onclick = () => {
 };
 $('#noteClear').onclick = async () => {
   const k = LISTS[ui.tab] ? ui.tab : 'notes';
-  const done = state.notes.filter(x => x.done && listOf(x) === k && !matRec(x));   // Haken am Grundriss-Material bleiben
+  const done = state.notes.filter(x => x.done && listOf(x) === k && !auxRec(x));   // Haken am Grundriss-Material bleiben
   if (!done.length) return;
   if (!await ask(k === 'shop' ? `${done.length} gekaufte eigene Einträge löschen? Die Haken beim Material aus dem Grundriss bleiben.` : `${done.length} erledigte Notiz(en) löschen?`)) return;
   done.forEach(x => dropNote(x.id));
@@ -1526,7 +1608,7 @@ function matPacks(need, sizes){
   for (let k = Math.ceil(need / S[0] - 1e-6); k >= 0; k--) { const list = Array(k).fill(S[0]); let left = need - k * S[0]; if (left > 1e-6) { if (S.length < 2) break; const s = [...S].reverse().find(q => q >= left) || S[1]; list.push(...Array(Math.ceil(left / s - 1e-6)).fill(s)); } const sum = list.reduce((a, q) => a + q, 0); if (!best || sum < best.sum - 1e-6) best = { list, sum }; }
   return best;
 }
-const MANY = { Sack: 'Säcke', Paket: 'Pakete', Rolle: 'Rollen', Flasche: 'Flaschen', Leiste: 'Leisten', Ring: 'Ringe', Stange: 'Stangen' }, ONE = { Platten: 'Platte', Stangen: 'Stange' };
+const MANY = { Platte: 'Platten', Sack: 'Säcke', Paket: 'Pakete', Rolle: 'Rollen', Flasche: 'Flaschen', Leiste: 'Leisten', Ring: 'Ringe', Stange: 'Stangen' }, ONE = { Platten: 'Platte', Stangen: 'Stange' };
 const whole = u => u === 'Stück' || !!ONE[u], amtText = (v, u) => { const n = whole(u) ? Math.ceil(v - 1e-6) : v; return `${nf(n, 1)} ${n === 1 && ONE[u] || u}`; };
 function matBuy(r, need){   // Menge zum Kaufen: { sum, text }
   if (r.packs && r.packs.length) { const b = matPacks(need, r.packs); return { sum: b.sum, text: [...new Set(b.list)].map(s => { const n = b.list.filter(q => q === s).length; return `${n} ${n > 1 ? MANY[r.pn] || r.pn : r.pn} à ${nf(s, 2)} ${r.u === 'Stück' ? 'St.' : r.u}`; }).join(' + ') }; }
@@ -1550,7 +1632,7 @@ function matSet(r, amt){   // gekaufte Menge merken, 0 = Haken weg
 }
 function matWhen(){ const t = matData && matData.at; if (!t) return ''; const d = new Date(t), hm = d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }); return d.toDateString() === new Date().toDateString() ? 'heute ' + hm : d.toLocaleDateString('de-DE') + ' ' + hm; }
 function renderMat(q){   // Reiter, offene und gekaufte Zeilen; gibt die Anzahlen zurück
-  const all = matRows(), tabs = [...new Set(all.map(r => r.tab))], ownOpen = state.notes.filter(n => !n.done && listOf(n) === 'shop' && !matRec(n)).length;
+  const all = matRows(), tabs = [...new Set(all.map(r => r.tab))], ownOpen = state.notes.filter(n => !n.done && listOf(n) === 'shop' && !auxRec(n)).length;
   if (ui.mtab !== 'all' && ui.mtab !== 'own' && !tabs.includes(ui.mtab)) ui.mtab = 'all';
   const cnt = t => all.filter(r => !r.done && (t === 'all' || r.tab === t)).length;
   const chip = (k, label, n) => `<button type="button" class="chip ${ui.mtab === k ? 'on' : ''}" data-mtab="${esc(k)}">${esc(label)}<small>${n || '✓'}</small></button>`;
@@ -1570,7 +1652,8 @@ function renderMat(q){   // Reiter, offene und gekaufte Zeilen; gibt die Anzahle
   else if (mat && !matData) H = `<div class="matinfo box">${late ? 'Der Grundriss antwortet gerade nicht. Öffne einmal den Reiter „Grundriss“ und komm dann zurück.' : 'Material wird aus dem Grundriss geholt …'}</div>`;
   else if (mat && !all.length) H = '<div class="matinfo box">Im Grundriss ist noch kein Material geplant. Dort mit „Ausbau“ Fußboden, Decke oder Wand festlegen und Leitungen zeichnen.</div>';
   else if (mat) {
-    H = `<div class="matinfo">${src}${matState === 'load' ? ' · wird aufgefrischt …' : late ? ' · der Grundriss antwortet gerade nicht' : ''}</div>`;
+    H = `<div class="seg matseg"><button type="button" class="${ui.mview === 'price' ? '' : 'on'}" data-mview="list">🛒 Liste</button><button type="button" class="${ui.mview === 'price' ? 'on' : ''}" data-mview="price">💶 Preisvergleich</button></div><div class="matinfo">${src}${matState === 'load' ? ' · wird aufgefrischt …' : late ? ' · der Grundriss antwortet gerade nicht' : ''}</div>`;
+    if (priceOn()) { $('#matOpen').hidden = false; $('#matOpen').innerHTML = H + priceView(all.filter(r => !r.done && (ui.mtab === 'all' || r.tab === ui.mtab)), new Set(open.map(r => r.k)), q); $('#matDone').hidden = true; return { open: open.length, done: 0 }; }
     for (const s of [...new Set(open.map(r => r.sec))]) H += `<div class="section">${esc(s)}</div><div class="mats">${open.filter(r => r.sec === s).map(row).join('')}</div>`;
     if (!open.length) H += `<div class="empty">${q ? 'Kein Material gefunden' : 'Alles besorgt 👍'}</div>`;
     else H += `<div class="matacts"><button type="button" data-mact="copy">${matShare() ? '↗ Teilen' : '⧉ Kopieren'}</button><button type="button" class="pc" data-mact="csv">Excel (.csv)</button><button type="button" class="pc" data-mact="print">🖨 Drucken</button></div>
@@ -1595,6 +1678,7 @@ function matGot(d){
 }
 document.addEventListener('click', e => {
   const tb = e.target.closest('[data-mtab]'); if (tb) { ui.mtab = tb.dataset.mtab; renderNotes(); $('#matTabs .on')?.scrollIntoView({ block: 'nearest', inline: 'center' }); return; }
+  const vw = e.target.closest('[data-mview]'); if (vw) { ui.mview = vw.dataset.mview; renderNotes(); return; }
   const act = e.target.closest('[data-mact]'); if (act) { matExport(act.dataset.mact); return; }
   const tg = e.target.closest('[data-mtoggle]'), ed = e.target.closest('[data-medit]'); if (!tg && !ed) return;
   const key = tg ? tg.dataset.mtoggle : ed.dataset.medit, r = matRows().find(q => q.k === key); if (!r) return;
@@ -1608,20 +1692,218 @@ $('#mSave').onclick = () => {
   if (t && !(v >= 0)) { $('#mHave').focus(); return; } closeSheets(); if (r) matSet(r, (v || 0) * matEdit.f);
 };
 $('#mHave').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('#mSave').click(); } });
+async function copyText(text, title){   // Handy: teilen, PC: Zwischenablage. Gibt zurück, ob kopiert wurde
+  if (title && matShare()) { try { await navigator.share({ title, text }); } catch (e) {} return false; }
+  try { await navigator.clipboard.writeText(text); } catch (e) { const a = document.createElement('textarea'); a.value = text; document.body.append(a); a.select(); document.execCommand('copy'); a.remove(); }
+  return true;
+}
 async function matExport(how){
   if (how === 'print') { window.print(); return; }
   const rows = matRows().filter(r => !r.gone && (ui.mtab === 'all' || r.tab === ui.mtab)), what = ui.mtab === 'all' ? 'komplett' : ui.mtab, name = `Einkauf ${what}${matData.name ? ', ' + matData.name : ''}`;
   if (how === 'csv') {
-    const T = [['Reiter', 'Bereich', 'Material', 'Bedarf', 'Kaufen', 'Gekauft', 'Hinweis'], ...rows.map(r => [r.tab, r.sec, r.n, r.need, r.done ? r.buy : r.text, r.done ? 'ja' : r.amt ? amtText(r.amt, r.u) : '', r.info])];
+    const D = priceOn() ? dealers().filter(d => rows.some(r => hCost(d, r))) : [], T = [['Reiter', 'Bereich', 'Material', 'Bedarf', 'Kaufen', 'Gekauft', 'Hinweis', ...D.map(d => `${d.n} (€ mit MwSt.)`)], ...rows.map(r => [r.tab, r.sec, r.n, r.need, r.done ? r.buy : r.text, r.done ? 'ja' : r.amt ? amtText(r.amt, r.u) : '', r.info, ...D.map(d => { const c = !r.done && hCost(d, r); return c ? nf(c.eff, 2) : ''; })])];
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + T.map(z => z.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(';')).join('\r\n')], { type: 'text/csv;charset=utf-8' }));
     a.download = name.replace(/[^\wäöüÄÖÜß -]+/g, '').replace(/\s+/g, '_') + '.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); return;
   }
-  const open = rows.filter(r => !r.done), mine = ui.mtab === 'all' ? state.notes.filter(n => !n.done && listOf(n) === 'shop' && !matRec(n)) : [];
+  const open = rows.filter(r => !r.done), mine = ui.mtab === 'all' ? state.notes.filter(n => !n.done && listOf(n) === 'shop' && !auxRec(n)) : [];
   const text = [name, ...(mine.length ? ['', 'Eigene Einträge', ...mine.map(n => '- ' + n.text)] : []), ...[...new Set(open.map(r => r.sec))].flatMap(s => ['', s, ...open.filter(r => r.sec === s).map(r => `- ${r.n}: ${r.text}`)])].join('\n');
-  if (matShare()) { try { await navigator.share({ title: name, text }); } catch (e) {} return; }
-  try { await navigator.clipboard.writeText(text); } catch (e) { const a = document.createElement('textarea'); a.value = text; document.body.append(a); a.select(); document.execCommand('copy'); a.remove(); }
-  ask('Kopiert. Du kannst die Liste jetzt in eine Nachricht einfügen.', true);
+  if (await copyText(text, name)) ask('Kopiert. Du kannst die Liste jetzt in eine Nachricht einfügen.', true);
 }
+
+/* ============================== Einkauf: Preisvergleich ==============================
+   Preise trägt der Nutzer ein (Angebot oder Shop), die App holt keine. Je Händler ein Eintrag in state.notes (liste 'einkauf', nie erledigt),
+   letzte Zeile #hdl|{json}: { id, n, ort, mail, tel, web, mode: 'lief' | 'ab', ship, free, km, fahrt, ct, voff, vfrom, off, net, p: { Schlüssel: { b, v, t, at } }, del }
+   b = Preis gilt je: 'u' Einheit der Zeile (Platte, Stange, m², kg …) | 'p2.5' Gebinde mit 2,5 Einheiten | 'm' m² je Platte oder m je Stange.
+   t = Mengenrabatt [[ab Menge, Preis], …], Menge in derselben Einheit wie b. Lieferkosten leer = unbekannt. DEALERS0 gilt, bis jemand etwas ändert. */
+const LS_ORT = 'bauablaufplan.lieferort';
+const DEALERS0 = [
+  { id: 'loeffler', n: 'Löffler', ort: 'Reichenbach', tel: '03765 55600', mail: 'reichenbach@bauzentrum-loeffler.de', web: 'https://www.bauzentrum-loeffler.de' },
+  { id: 'rhg', n: 'RHG', ort: 'Reichenbach', tel: '03765 78890', mail: 'info-reichenbach@rhg-baucentrum.de', web: 'https://www.rhg-baustoffe.com' },
+  { id: 'blitz', n: 'Blitz Baustoffe', ort: 'Duisburg', mail: 'info@blitz-baustoffe.de', web: 'https://www.blitz-baustoffe.de' },
+];
+const PV_MIN = 20;   // weniger Ersparnis als so viele Euro: lieber alles bei einem Händler
+function priceOn(){ return ui.tab === 'shop' && ui.mview === 'price' && ui.mtab !== 'own' && !!matData; }
+const eur = v => (+v || 0).toLocaleString('de-DE', { style: 'currency', currency: 'EUR' });
+const numIn = t => { t = String(t).trim(); const v = parseFloat(t.replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.')); return t && v >= 0 ? v : null; };
+const eurOut = v => v == null ? '' : (+v).toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 4, useGrouping: false });
+const numOut = v => v == null ? '' : (+v).toLocaleString('de-DE', { maximumFractionDigits: 4, useGrouping: false });
+function hdlRec(n){ const i = n.text.indexOf('\n#hdl|'); if (i < 0) return null; try { const d = JSON.parse(n.text.slice(i + 6)); return d && d.id ? { ...d, p: d.p || {} } : null; } catch { return null; } }
+function auxRec(n){ return matRec(n) || hdlRec(n); }   // Merkzettel der App, keine eigenen Einträge
+function dealers(){ const M = new Map(DEALERS0.map(d => [d.id, { ...d, p: {} }])); for (const n of state.notes) { const d = hdlRec(n); if (d) M.set(d.id, d); } return [...M.values()].filter(d => !d.del); }
+function hdlSave(d){
+  const id = matId('hdl', d.id), text = `Händler ${d.n}, Preise für den Vergleich\n#hdl|${JSON.stringify(d)}`, old = state.notes.find(n => n.id === id);
+  if (old) { if (old.text === text) return; old.text = text; } else state.notes.push({ id, text, liste: 'einkauf', done: false, createdAt: Date.now(), doneAt: null });
+  touchNote(id); save();
+}
+const baseF = (b, r) => b === 'm' ? (r.pm ? 1 / r.pm : 0) : b && b[0] === 'p' ? parseFloat(b.slice(1)) || 0 : 1;   // so viele Einheiten der Zeile stecken in einer Preiseinheit
+const unit1 = r => ONE[r.u] || r.u;
+const baseN = (b, r) => b === 'm' ? r.mu : b && b[0] === 'p' ? `${r.pn || 'Paket'} à ${nf(b.slice(1), 2)} ${r.u === 'Stück' ? 'St.' : r.u}` : unit1(r);
+const baseM = (b, r) => b && b[0] === 'p' ? baseN(b, r).replace(r.pn, MANY[r.pn] || r.pn) : b === 'm' ? r.mu : r.u;   // Mehrzahl
+const bases = r => ['u', ...(r.packs || []).map(s => 'p' + s), ...(r.pm ? ['m'] : [])];
+const base0 = r => r.packs && r.packs.length && r.u !== 'm²' ? 'p' + Math.max(...r.packs) : 'u';
+const hGross = d => d.net ? 1.19 : 1;
+function hCost(d, r){   // Kosten einer Position: g = Warenwert wie im Angebot, eff = mit MwSt. und Skonto
+  const P = d.p[r.k], f = P && P.v > 0 ? baseF(P.b, r) : 0; if (!f || !(r.rest > 0)) return null;
+  const q = P.b[0] === 'p' ? Math.ceil(r.rest / f - 1e-6) : matBuy(r, r.rest).sum / f, T = [[0, P.v], ...(P.t || []).filter(t => t[0] > 0 && t[1] > 0)].sort((a, b) => a[0] - b[0]);
+  let v = P.v, tip = null; for (const t of T) if (t[0] <= q + 1e-6) v = t[1];
+  const g = q * v; for (const t of T) if (t[0] > q + 1e-6 && t[0] * t[1] < g - 0.5 && (!tip || t[0] * t[1] < tip.g)) tip = { ab: t[0], g: t[0] * t[1] };
+  const k = hGross(d) * (1 - (d.off || 0) / 100); return { g, q, v, eff: g * k, tip: tip && { ab: tip.ab, save: (g - tip.g) * k } };
+}
+function hTotal(d, g){   // Ware, Rabatt und Weg zusammen, alles mit MwSt.
+  if (!(g > 0)) return { ware: 0, ship: 0, sum: 0, unk: false };
+  const m = hGross(d), rab = d.voff > 0 && g >= (d.vfrom || 0) ? d.voff : 0, ware = g * (1 - rab / 100) * (1 - (d.off || 0) / 100) * m; let ship = 0, unk = false;
+  if (d.mode === 'ab') { unk = d.km == null; ship = 2 * (d.km || 0) * (d.fahrt || 1) * (d.ct == null ? 0.3 : d.ct); }
+  else if (d.free != null && g >= d.free) ship = 0; else if (d.ship == null) unk = true; else ship = d.ship * m;
+  return { ware, ship, sum: ware + ship, unk, rab };
+}
+function pvPlan(D, I){   // günstigste Aufteilung: jede Auswahl von Händlern durchrechnen
+  const J = I.filter(i => i.c.some(Boolean)); if (!J.length) return null;
+  const use = D.map((d, k) => k).filter(k => J.some(j => j.c[k])).slice(0, 8), tot = (k, g) => g < 1e-6 ? 0 : hTotal(D[k], g).sum, singles = []; let best = null;
+  const gain = (S, o, k, go, gk) => tot(k, S[k] + gk) + tot(o, S[o] - go) - tot(k, S[k]) - tot(o, S[o]);
+  const move = (a, S, i, k) => { S[a[i]] -= J[i].c[a[i]].g; S[k] += J[i].c[k].g; a[i] = k; };
+  const better = (a, S, K, swap) => {   // einzelne Positionen umhängen, mit swap auch je zwei gegeneinander tauschen
+    for (let pass = 0, go = K.length > 1; go && pass < 8; pass++) {
+      go = false; J.forEach((j, i) => { for (const k of K) if (k !== a[i] && j.c[k] && gain(S, a[i], k, j.c[a[i]].g, j.c[k].g) < -0.005) { move(a, S, i, k); go = true; } });
+      if (swap) for (let x = 0; x < J.length; x++) for (let y = x + 1; y < J.length; y++) { const A = a[x], B = a[y]; if (A === B || !J[x].c[B] || !J[y].c[A]) continue; if (gain(S, A, B, J[x].c[A].g - J[y].c[A].g, J[x].c[B].g - J[y].c[B].g) < -0.005) { move(a, S, x, B); move(a, S, y, A); go = true; } }
+    }
+    return K.reduce((s, k) => s + tot(k, S[k]), 0);
+  };
+  const take = (a, S, K, sum) => { const P = { a, S, sum, K: K.filter(k => a.includes(k)) }; if (!best || sum < best.sum - 0.005 || (sum < best.sum + 0.005 && P.K.length < best.K.length)) best = P; return P; };
+  for (let mask = 1; mask < 1 << use.length; mask++) {
+    const K = use.filter((k, i) => mask >> i & 1); if (!J.every(j => K.some(k => j.c[k]))) continue;
+    const a0 = J.map(j => K.filter(q => j.c[q]).reduce((x, y) => j.c[y].eff < j.c[x].eff ? y : x)), sums = a => { const S = D.map(() => 0); a.forEach((k, i) => S[k] += J[i].c[k].g); return S; };
+    if (K.length === 1) { const S = sums(a0); singles.push(take(a0, S, K, tot(K[0], S[K[0]]))); continue; }
+    const start = [a0];   // dazu: einen Händler gezielt bis „Lieferung frei“ oder „Rabatt ab“ auffüllen, was am wenigsten Aufpreis kostet zuerst
+    for (const k of K) for (const lim of new Set([D[k].free, D[k].voff > 0 ? D[k].vfrom : null])) {
+      if (!(lim > 0)) continue; const a = [...a0], S = sums(a); if (S[k] >= lim) continue;
+      const L = J.map((j, i) => i).filter(i => a[i] !== k && J[i].c[k]).sort((x, y) => (J[x].c[k].eff - J[x].c[a[x]].eff) / J[x].c[k].g - (J[y].c[k].eff - J[y].c[a[y]].eff) / J[y].c[k].g);
+      for (const i of L) { if (S[k] >= lim) break; move(a, S, i, k); } if (S[k] >= lim) start.push(a);
+    }
+    for (const a1 of start) { const a = [...a1], S = sums(a); take(a, S, K, better(a, S, K, use.length < 5)); }
+  }
+  singles.sort((a, b) => a.sum - b.sum); const single = singles[0] || null;
+  return { J, best, single, singles, plan: single && best.sum > single.sum - PV_MIN ? single : best };
+}
+let pvLast = null;   // letzter Vergleich, für die Bestelllisten
+const shipText = d => d.mode === 'ab' ? (d.km == null ? 'Selbst abholen, Weg fehlt noch' : `Selbst abholen, ${nf(d.km, 1)} km`) : d.free === 0 ? 'Lieferung frei' : d.ship == null && d.free == null ? 'Lieferkosten fehlen noch' : [d.ship == null ? 'Lieferkosten fehlen noch' : d.ship ? `Lieferung ${eur(d.ship)}` : 'Lieferung frei', d.ship !== 0 && d.free != null ? `frei ab ${nf(d.free)} €` : ''].filter(Boolean).join(', ');
+const cnt1 = n => `${n} ${n === 1 ? 'Position' : 'Positionen'}`;
+function priceView(rows, show, q){
+  const D = dealers(), I = rows.map(r => ({ r, c: D.map(d => hCost(d, r)) })), P = pvPlan(D, I); pvLast = P && { D, P }; let H = '';
+  if (!rows.length) return '<div class="empty">Alles besorgt 👍</div>';
+  if (!P) H += `<div class="pvbox"><h3>So findest du den günstigsten Händler</h3><ol><li>Bei jedem Händler auf „Anfrage“ tippen und die Liste schicken.</li><li>Kommt das Angebot, auf „Preise eintragen“ tippen. Bei einem Online-Shop kannst du die Preise dort ablesen.</li><li>Hier steht dann, wo es am billigsten ist, mit Mengenrabatt und Lieferung.</li></ol></div>`;
+  else {
+    const { plan, best, single, singles, J } = P, one = J.filter(j => j.c.filter(Boolean).length === 1).length, none = rows.length - J.length, K = plan.K;
+    const solo = one === J.length, head = solo ? 'Noch kein Vergleich möglich, bisher eingetragen' : (none || one ? 'Zwischenstand, am günstigsten: ' : 'Am günstigsten: ') + (K.length > 1 ? 'aufteilen' : `alles bei ${esc(D[K[0]].n)}`);
+    H += `<div class="pvbox ${solo ? '' : 'best'}"><h3>${head}</h3><div class="big">${eur(plan.sum)}</div>`;
+    for (const k of K) { const t = hTotal(D[k], plan.S[k]); H += `<div class="pvline"><div><b>${esc(D[k].n)}</b><small>${cnt1(plan.a.filter(x => x === k).length)} · Ware ${eur(t.ware)}${t.rab ? ` (${nf(t.rab, 1)} % Rabatt)` : ''} · ${D[k].mode === 'ab' ? 'Fahrt' : 'Lieferung'} ${t.unk ? 'unbekannt' : t.ship ? eur(t.ship) : 'frei'}</small></div><b>${eur(t.sum)}</b><button type="button" data-hlist="${k}">Bestellliste</button></div>`; }
+    const T = [];
+    if (K.length > 1 && single) T.push(`Alles bei ${esc(D[single.K[0]].n)} kostet ${eur(single.sum)}. Aufteilen spart ${eur(single.sum - plan.sum)}.`);
+    if (K.length === 1 && best !== plan && single.sum - best.sum > 0.5) T.push(`Aufteilen würde nur ${eur(single.sum - best.sum)} sparen, das lohnt den Aufwand kaum.`);
+    if (K.length === 1) for (const s of singles.slice(1, 3)) T.push(`Bei ${esc(D[s.K[0]].n)} kostet alles ${eur(s.sum)}, also ${eur(s.sum - plan.sum)} mehr.`);
+    if (K.length > 1 && !single) T.push('Kein Händler hat schon für alles einen Preis. Erst dann lässt sich „alles bei einem“ vergleichen.');
+    for (const k of K) { const d = D[k], g = plan.S[k], t = hTotal(d, g); if (d.mode !== 'ab' && d.free != null && g < d.free && g > d.free * 0.65 && (t.ship || t.unk)) T.push(`Bei ${esc(d.n)} fehlen noch ${eur(d.free - g)} Warenwert bis zur freien Lieferung.`); if (d.voff > 0 && d.vfrom > g && g > d.vfrom * 0.65) T.push(`Bei ${esc(d.n)} fehlen noch ${eur(d.vfrom - g)} bis zu ${nf(d.voff, 1)} % Rabatt.`); }
+    const unk = D.filter((d, k) => J.some(j => j.c[k]) && (d.mode === 'ab' ? d.km == null : d.ship == null && !(d.free === 0))); if (unk.length) T.push(`⚠️ ${esc(unk.map(d => d.n).join(', '))}: Lieferkosten oder Weg fehlen noch und sind mit 0 € gerechnet.`);
+    if (none) T.push(`⚠️ Für ${none} von ${cnt1(rows.length)} fehlt noch jeder Preis, sie sind nicht mitgerechnet.`);
+    if (solo) T.push('Für den Vergleich braucht es zu jeder Position Preise von mindestens zwei Händlern.'); else if (one) T.push(`Bei ${cnt1(one)} gibt es erst einen Preis, dort ist noch kein Vergleich möglich.`);
+    H += T.map(t => `<p>${t}</p>`).join('') + '</div>';
+  }
+  H += `<div class="section">Händler</div><div class="mats">${D.map((d, k) => { const c = I.map(i => i.c[k]).filter(Boolean), t = hTotal(d, c.reduce((s, x) => s + x.g, 0)); return `
+    <div class="hrow"><div class="top"><div>${esc(d.n)}<small>${esc([d.ort, shipText(d), d.net ? 'Preise netto' : ''].filter(Boolean).join(' · '))}</small></div><div>${c.length ? eur(t.sum) : ''}<small>${c.length ? `${c.length} von ${rows.length} Preisen` : 'noch keine Preise'}</small></div></div>
+      <div class="hbtns"><button type="button" class="main" data-hprices="${esc(d.id)}">Preise eintragen</button><button type="button" data-hask="${esc(d.id)}">Anfrage</button><button type="button" data-hedit="${esc(d.id)}">Lieferung und Angaben</button></div></div>`; }).join('')}</div>
+    <div class="matacts"><button type="button" data-hedit="">＋ Händler dazu</button><button type="button" class="pc" data-mact="csv">Excel (.csv)</button><button type="button" class="pc" data-mact="print">🖨 Drucken</button></div>
+    <div class="section">Preise je Position</div>`;
+  const L = I.filter(i => show.has(i.r.k));
+  H += L.length ? `<div class="mats">${L.map(({ r, c }) => { const min = Math.min(...c.filter(Boolean).map(x => x.eff)), tips = c.map((x, k) => x && x.tip ? `${esc(D[k].n)}: ${nf(x.tip.ab, 1)} statt ${nf(x.q, 1)} ${esc(baseM(D[k].p[r.k].b, r))} kosten ${eur(x.tip.save)} weniger.` : '').filter(Boolean);
+    return `<div class="mrow"><div class="body" data-hitem="${esc(r.k)}"><div class="n">${esc(r.n)}<div class="pchips">${c.some(Boolean) ? c.map((x, k) => x ? `<span class="${x.eff < min + 0.005 && c.filter(Boolean).length > 1 ? 'best' : ''}">${esc(D[k].n)} ${eur(x.eff)}</span>` : '').join('') : '<span class="none">Preis eintragen</span>'}</div>${tips.map(t => `<small class="tip">${t}</small>`).join('')}</div><div class="q">${esc(r.text.replace(/^noch /, ''))}</div></div></div>`; }).join('')}</div>` : `<div class="empty">${q ? 'Kein Material gefunden' : ''}</div>`;
+  return H + '<p class="small" style="margin:8px 2px 0">Alle Summen mit MwSt. Die Preise trägst du selbst ein, die App holt keine aus dem Internet. Grün ist der günstigste Preis je Position, ohne Lieferung.</p>';
+}
+
+/* Preise eintragen: jede Eingabe wird kurz danach gespeichert, damit auch ein Tipp neben das Blatt nichts verliert */
+let prKey = null, prBack = null, plId = null, hdCur = null, anCur = null, prTimer = null; const prDirty = new Map();
+const priceRows = () => matRows().filter(r => !r.done && !r.gone && (ui.mtab === 'all' || r.tab === ui.mtab));
+const curDealer = id => prDirty.get(id) || dealers().find(d => d.id === id);
+function prFlush(){ clearTimeout(prTimer); prTimer = null; if (!prDirty.size) return; for (const d of prDirty.values()) hdlSave(d); prDirty.clear(); renderNotes(); }
+function prSet(id, r, fn){   // Preis eines Händlers ändern
+  const d = curDealer(id); if (!d) return; const p = d.p[r.k] || { b: base0(r), v: null, t: [] }; fn(p);
+  if (p.v > 0 || (p.t || []).length) d.p[r.k] = { ...p, at: Date.now() }; else delete d.p[r.k];
+  prDirty.set(id, d); clearTimeout(prTimer); prTimer = setTimeout(prFlush, 700);
+}
+const baseSel = (d, r, p) => { const B = bases(r); if (p && !B.includes(p.b)) B.push(p.b); const b = p ? p.b : base0(r); return `<select data-prb="${esc(d.id)}" data-k="${esc(r.k)}" aria-label="Preis gilt für">${B.map(x => `<option value="${esc(x)}" ${x === b ? 'selected' : ''}>je ${esc(baseN(x, r))}</option>`).join('')}</select>`; };
+const priceIn = (d, r, p) => `<input data-prv="${esc(d.id)}" data-k="${esc(r.k)}" inputmode="decimal" autocomplete="off" placeholder="Preis" aria-label="Preis bei ${esc(d.n)}" value="${p && p.v ? eurOut(p.v) : ''}"><span>€</span>${baseSel(d, r, p)}`;
+const shopUrl = (d, r) => { let host = ''; try { host = new URL(d.web).hostname.replace(/^www\./, ''); } catch { return ''; } return 'https://www.google.com/search?q=' + encodeURIComponent(`site:${host} ${r.n.split(', ')[0]}`); };
+function prRender(){
+  const r = matRows().find(x => x.k === prKey); if (!r) { closeSheets(); return; }
+  $('#prTitle').textContent = r.n; $('#prSub').textContent = `Noch zu kaufen: ${r.text.replace(/^noch /, '')}${r.pm && r.u !== 'm²' ? ` (${nf(matBuy(r, r.rest).sum * r.pm, 1)} ${r.mu})` : ''}`;
+  $('#prBody').innerHTML = dealers().map(d0 => { const d = curDealer(d0.id), p = d.p[r.k], b = p ? p.b : base0(r), u = shopUrl(d, r); return `<div class="prh"><div class="nm"><span>${esc(d.n)}</span>${u ? `<a href="${esc(u)}" target="_blank" rel="noopener">auf der Webseite suchen ↗</a>` : ''}</div>
+    <div class="prl">${priceIn(d, r, p)}</div>
+    ${((p && p.t) || []).map((t, i) => `<div class="prl"><span>ab</span><input data-pta="${esc(d.id)}" data-i="${i}" inputmode="decimal" autocomplete="off" placeholder="Menge" aria-label="ab Menge" value="${numOut(t[0])}"><span>${esc(baseN(b, r))}</span><input data-ptv="${esc(d.id)}" data-i="${i}" inputmode="decimal" autocomplete="off" placeholder="Preis" aria-label="Preis ab dieser Menge" value="${eurOut(t[1])}"><span>€</span><button type="button" data-ptx="${esc(d.id)}" data-i="${i}" aria-label="Mengenrabatt entfernen">✕</button></div>`).join('')}
+    <button type="button" class="linkbtn" data-ptadd="${esc(d.id)}">+ Mengenrabatt</button></div>`; }).join('');
+}
+function plRender(){
+  const d = curDealer(plId); if (!d) { closeSheets(); return; } $('#plTitle').textContent = `Preise bei ${d.n}`; const R = priceRows();
+  $('#plBody').innerHTML = R.map(r => { const p = d.p[r.k], n = ((p && p.t) || []).length; return `<div class="pli"><b data-plitem="${esc(r.k)}">${esc(r.n)}</b><small>${esc(r.text.replace(/^noch /, ''))}${n ? ` · ${n} ${n > 1 ? 'Mengenrabatte' : 'Mengenrabatt'}` : ''}</small><div class="prl">${priceIn(d, r, p)}</div></div>`; }).join('') || '<div class="empty">Nichts offen</div>';
+}
+document.addEventListener('input', e => {
+  const t = e.target, id = t.dataset && (t.dataset.prv || t.dataset.prb || t.dataset.pta || t.dataset.ptv); if (!id) return;
+  const r = matRows().find(x => x.k === (t.dataset.k || prKey)); if (!r) return; const i = +t.dataset.i;
+  prSet(id, r, p => { if (t.dataset.prv) p.v = numIn(t.value); else if (t.dataset.prb) p.b = t.value; else (p.t[i] = p.t[i] || [null, null])[t.dataset.pta ? 0 : 1] = numIn(t.value); });
+  if (t.dataset.prb && $('#prSheet').classList.contains('show')) prRender();
+});
+$('#prDone').onclick = () => { prFlush(); closeSheets(); if (prBack) { plId = prBack; prBack = null; plRender(); openSheet('#plSheet'); } };
+$('#plDone').onclick = () => { prFlush(); closeSheets(); };
+
+/* Angaben zum Händler */
+const HD = { hdShip: 'ship', hdFree: 'free', hdKm: 'km', hdFahrt: 'fahrt', hdCt: 'ct', hdVoff: 'voff', hdVfrom: 'vfrom', hdOff: 'off' };
+function hdMode(m){ setSeg('#hdMode', m); $('#hdLief').hidden = m === 'ab'; $('#hdAb').hidden = m !== 'ab'; $('#hdLief').style.display = m === 'ab' ? 'none' : ''; $('#hdAb').style.display = m === 'ab' ? '' : 'none'; }
+$('#hdMode').onclick = e => { if (e.target.dataset.v) { hdCur.mode = e.target.dataset.v; hdMode(hdCur.mode); } };
+function hdOpen(id){
+  prFlush(); const d = dealers().find(x => x.id === id); hdCur = d ? { ...d } : { id: 'h' + uid().slice(0, 8), n: '', p: {}, neu: true };
+  $('#hdTitle').textContent = d ? d.n : 'Neuer Händler'; $('#hdN').value = hdCur.n; $('#hdOrt').value = hdCur.ort || ''; $('#hdMail').value = hdCur.mail || ''; $('#hdTel').value = hdCur.tel || ''; $('#hdWeb').value = hdCur.web || ''; $('#hdNet').checked = !!hdCur.net;
+  for (const k in HD) $('#' + k).value = numOut(hdCur[HD[k]]); hdMode(hdCur.mode || 'lief'); $('#hdDel').style.display = d ? '' : 'none'; openSheet('#hdSheet'); $('#hdSheet').scrollTop = 0;
+}
+$('#hdCancel').onclick = closeSheets;
+$('#hdSave').onclick = () => {
+  const d = hdCur, n = $('#hdN').value.trim(); if (!n) { $('#hdN').focus(); return; } d.n = n; delete d.neu; d.ort = $('#hdOrt').value.trim(); d.mail = $('#hdMail').value.trim(); d.tel = $('#hdTel').value.trim(); d.net = $('#hdNet').checked;
+  const w = $('#hdWeb').value.trim(); d.web = !w ? '' : /^https?:\/\//i.test(w) ? w : 'https://' + w;
+  for (const k in HD) { const v = numIn($('#' + k).value); if (v == null) delete d[HD[k]]; else d[HD[k]] = v; } for (const k of ['voff', 'off']) if (d[k] > 100) d[k] = 100;
+  hdlSave(d); closeSheets(); renderNotes();
+};
+$('#hdDel').onclick = async () => {
+  const d = hdCur, n = Object.keys(d.p).length; if (!await ask(`„${d.n}“ aus dem Vergleich löschen?${n ? ` Die ${n} eingetragenen Preise sind dann weg.` : ''}`, false, 'Löschen')) return;
+  if (DEALERS0.some(x => x.id === d.id)) hdlSave({ id: d.id, n: d.n, p: {}, del: true }); else { const id = matId('hdl', d.id); state.notes = state.notes.filter(x => x.id !== id); dropNote(id); save(); }
+  closeSheets(); renderNotes();
+};
+
+/* Anfrage an einen Händler, Bestellliste nach dem Vergleich */
+const listText = rows => [...new Set(rows.map(r => r.sec))].flatMap(s => ['', s, ...rows.filter(r => r.sec === s).map(r => `- ${r.n}: ${r.text.replace(/^noch /, '')}${r.pm && r.u !== 'm²' ? ` (${nf(matBuy(r, r.rest).sum * r.pm, 1)} ${r.mu})` : ''}`)]).join('\n').trim();
+function anText(){
+  const { d, rows, order } = anCur, ort = $('#anOrt').value.trim();
+  return order ? `Guten Tag,\n\nich möchte folgendes Material bestellen:\n\n${listText(rows)}\n\n${d.mode === 'ab' ? 'Ich hole die Ware selbst ab.' : `Lieferung bitte nach: ${ort || '…'}`}\nBitte bestätigen Sie mir vorher den Gesamtpreis und den Termin.\n\nVielen Dank`
+    : `Guten Tag,\n\nich renoviere ein Haus und bitte um ein Angebot für folgendes Material:\n\n${listText(rows)}\n\nBitte nennen Sie mir:\n- den Preis je Position mit MwSt.\n- Mengenrabatte, also ab welcher Menge welcher Preis gilt\n- die Lieferkosten nach ${ort || '…'} und ab welchem Warenwert die Lieferung frei ist\n- die Lieferzeit\n\nGleichwertige Produkte können Sie gern anbieten, bitte mit Hersteller und Datenblatt.\n\nVielen Dank`;
+}
+function anOpen(d, rows, order){
+  anCur = { d, rows, order }; $('#anTitle').textContent = `${order ? 'Bestellliste' : 'Anfrage'} für ${d.n}`; $('#anSub').textContent = [cnt1(rows.length), d.mail, d.tel].filter(Boolean).join(' · ');
+  $('#anOrt').value = lsGet(LS_ORT) || ''; $('#anOrtBox').hidden = order && d.mode === 'ab'; $('#anText').value = anText(); $('#anMail').style.display = d.mail ? '' : 'none'; $('#anCopy').textContent = matShare() ? 'Teilen' : 'Kopieren'; openSheet('#anSheet'); $('#anSheet').scrollTop = 0;
+}
+$('#anOrt').oninput = () => { lsSet(LS_ORT, $('#anOrt').value.trim()); $('#anText').value = anText(); };
+$('#anClose').onclick = closeSheets;
+$('#anCopy').onclick = async () => { if (await copyText($('#anText').value, $('#anTitle').textContent)) ask('Kopiert. Du kannst den Text jetzt einfügen.', true); };
+$('#anMail').onclick = async () => {   // lange Texte schneiden manche Mailprogramme am PC ab, dann über die Zwischenablage
+  const t = $('#anText').value, url = b => `mailto:${encodeURIComponent(anCur.d.mail).replace('%40', '@')}?subject=${encodeURIComponent(anCur.order ? 'Bestellung Baumaterial' : 'Anfrage Baumaterial')}&body=${encodeURIComponent(b.replace(/\n/g, '\r\n'))}`;
+  if (matShare() || url(t).length < 1900) { location.href = url(t); return; }
+  await copyText(t); if (await ask('Die Liste ist zu lang, um sie automatisch in die E-Mail zu setzen. Sie ist jetzt kopiert: E-Mail öffnen und mit Strg + V einfügen.', false, 'E-Mail öffnen')) location.href = url('');
+};
+document.addEventListener('click', e => {
+  const hit = k => { const b = e.target.closest(`[data-${k}]`); return b && b.getAttribute('data-' + k); }; let v;
+  if ((v = hit('hitem')) != null) { prBack = null; prKey = v; prRender(); openSheet('#prSheet'); $('#prSheet').scrollTop = 0; }
+  else if ((v = hit('plitem')) != null) { prBack = plId; prKey = v; closeSheets(); prRender(); openSheet('#prSheet'); $('#prSheet').scrollTop = 0; }
+  else if ((v = hit('hprices')) != null) { plId = v; plRender(); openSheet('#plSheet'); $('#plSheet').scrollTop = 0; }
+  else if ((v = hit('hedit')) != null) hdOpen(v);
+  else if ((v = hit('hask')) != null) anOpen(dealers().find(d => d.id === v), priceRows(), false);
+  else if ((v = hit('hlist')) != null && pvLast) { const { D, P } = pvLast; anOpen(D[v], P.J.filter((j, i) => P.plan.a[i] === +v).map(j => j.r), true); }
+  else if ((v = hit('ptadd')) != null) { const r = matRows().find(x => x.k === prKey); prSet(v, r, p => { p.t = [...(p.t || []), [null, null]]; }); prRender(); }
+  else if ((v = hit('ptx')) != null) { const i = +e.target.closest('[data-ptx]').dataset.i, r = matRows().find(x => x.k === prKey); prSet(v, r, p => { p.t.splice(i, 1); }); prRender(); }
+});
 
 /* ============================== Grundriss ==============================
    Der Grundrissplaner ist eine eigene App (Repo ostelAI/Grundrissapp, gleiche Domain ostelai.github.io).

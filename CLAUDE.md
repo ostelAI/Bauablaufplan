@@ -50,6 +50,9 @@ Aufgaben werden nach **Gewerken** sortiert, abgehakt, und der Fortschritt wird a
   `grundriss-material` mit dem Material fürs ganze Haus nach Reitern, nach jeder Planänderung neu. Letzter Stand: `bauablaufplan.material`.
   Gekauftes ist ein Eintrag in `state.notes` (`liste: 'einkauf'`, `done`) mit der letzten Zeile `#mat|Projekt|Schlüssel|Menge|Reiter` und fester ID
   aus Projekt + Schlüssel (`matId`). `matRec(n)` erkennt diese Einträge, sie dürfen nicht als eigene Einträge erscheinen oder gelöscht werden.
+- Preisvergleich (seit 1.0.50): je Händler ein Eintrag in `state.notes` (`liste: 'einkauf'`, nie `done`) mit der letzten Zeile `#hdl|{json}`, Aufbau im Skript unter
+  „Einkauf: Preisvergleich“. `auxRec(n)` = Material- oder Händler-Eintrag, beide nie als eigene Einträge zeigen, zählen oder löschen. `hCost` = Kosten einer Position,
+  `hTotal` = Ware + Lieferung, `pvPlan` = günstigste Aufteilung. Wohnort und Postleitzahl nicht in den Code schreiben, das Repo ist öffentlich (`bauablaufplan.lieferort` nur im Gerät).
 - Zuordnung Aufgabe ↔ Raum über den Namen (`room` der Aufgabe = Raumname im Plan, trim + klein).
 - Die Zeichnung speichert der Grundrissplaner selbst (IndexedDB) und gleicht sie seit 1.0.9 / Grundrissplaner 1.2.4
   selbst über Supabase ab: Tabellen `bau_grundriss` (eine Zeile je Projekt, JSON) und `bau_grundriss_bilder`
