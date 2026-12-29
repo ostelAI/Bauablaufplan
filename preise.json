@@ -198,4 +198,5 @@
 "to|OSB/3 N+F 1690 × 634 × 18 mm": {"v": 10.26, "d": "2026-12-29"},
 "to|OSB/3 N+F 1690 × 634 × 25 mm": {"v": 13.9, "d": "2026-12-29"},
 "to|fermacell Gipsfaser 10 mm, 1500 × 1000 mm": {"v": 14.79, "d": "2026-12-29"}
-}}
+},
+"lauf": {"zeit": "2026-12-29T21:10Z", "shops": {"to": [11, 11], "he": [122, 122], "hh": [1, 1], "ds": [0, 15], "kd": [4, 4], "fs": [11, 11], "ss": [7, 8], "fp": [19, 19], "sp": [3, 3], "hp": [1, 1], "ni": [5, 5]}, "hinweise": ["ds|EPS 100 DEO 035, 20 mm: HTTP 403", "ds|EPS 100 DEO 035, 30 mm: HTTP 403", "ds|EPS 100 DEO 035, 40 mm: HTTP 403", "ds|EPS 100 DEO 035, 50 mm: HTTP 403", "ds|EPS 100 DEO 035, 60 mm: HTTP 403", "ds|EPS 100 DEO 035, 80 mm: HTTP 403", "ds|EPS 100 DEO 035, 100 mm: HTTP 403", "ds|EPS 100 DEO 035, 120 mm: HTTP 403", "ds|XPS 300, 30 mm: Shop lehnt ab (403)", "ds|XPS 300, 40 mm: Shop lehnt ab (403)", "ds|XPS 300, 50 mm: Shop lehnt ab (403)", "ds|XPS 300, 60 mm: Shop lehnt ab (403)", "ds|XPS 300, 80 mm: Shop lehnt ab (403)", "ds|XPS 300, 100 mm: Shop lehnt ab (403)", "ds|XPS 300, 120 mm: Shop lehnt ab (403)", "ss|Verbundrohr 16 × 2, 200 m, nur für Heizung: Preis auf der Seite nicht gefunden"]}}
