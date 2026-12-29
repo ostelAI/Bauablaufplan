@@ -201,6 +201,31 @@ body.planfull #viewPlan{top:0;bottom:0;z-index:6;padding:var(--sat) var(--sar) v
 body.planmode{overflow:hidden}
 body.planmode.planopen .tabbar{display:none}   /* Projekt im Grundriss offen: Reiter unten weg, das Haus-Symbol führt ins Hauptmenü zurück */
 .roomsub{margin:-6px 0 10px}
+/* Einkauf: Material aus dem Grundriss */
+#matTabs{margin-top:10px}
+.matinfo{font-size:13px;color:var(--muted);margin:10px 2px 0;line-height:1.45}
+.matinfo.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:8px 0;font-size:14px}
+.mats{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.mrow{display:flex;gap:12px;align-items:flex-start;padding:11px 12px}
+.mrow+.mrow{border-top:1px solid var(--line)}
+.mrow .body{flex:1;min-width:0;display:flex;gap:12px;align-items:flex-start;cursor:pointer}
+.mrow .n{flex:1;min-width:0;font-weight:500;overflow-wrap:break-word}
+.mrow small{display:block;font-weight:400;font-size:12.5px;color:var(--muted);margin-top:2px}
+.mrow .q{flex:0 0 auto;max-width:42%;text-align:right;font-weight:700}
+.mrow .part{color:var(--accent)}
+.mrow.done .check{background:var(--ok);border-color:var(--ok)}
+.mrow.done .n{color:var(--muted);text-decoration:line-through}
+.mrow.done .n small{display:inline-block;text-decoration:none}
+.mrow.done .q{color:var(--muted);font-weight:500}
+.matacts{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px}
+.matacts button{border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:99px;padding:9px 14px;font-size:14px;font-weight:600;cursor:pointer}
+@media (pointer:coarse){.matacts .pc{display:none}}
+@media print{
+  :root{--bg:#fff;--card:#fff;--text:#000;--muted:#555;--line:#ccc}
+  body{padding:0}
+  header,.tabbar,.fab,.news,.backdrop,.sheet,.dlg,#viewPlan,#viewTasks,#matTabs,#noteForm,#viewNotes .tools,#noteIntro,.matacts,.doneblock{display:none!important}
+  .mrow,.note{break-inside:avoid}
+}
 .news .new{border-left:3px solid var(--accent);padding-left:10px}
 </style>
 </head>
@@ -253,6 +278,7 @@ body.planmode.planopen .tabbar{display:none}   /* Projekt im Grundriss offen: Re
 <div class="wrap" id="viewNotes" hidden>
   <h2 style="margin:8px 2px 0;font-size:22px" id="noteTitle">📝 Notizen</h2>
   <p class="small" style="margin:4px 2px 0" id="noteIntro"></p>
+  <div class="cats" id="matTabs" hidden></div>
   <form class="addnote" id="noteForm">
     <input id="noteInput" enterkeyhint="done" autocomplete="off">
     <button type="submit" id="noteAddBtn">Merken</button>
@@ -260,8 +286,10 @@ body.planmode.planopen .tabbar{display:none}   /* Projekt im Grundriss offen: Re
   <div class="tools"><input id="noteSearch" type="search"></div>
   <div class="section" id="noteOpenHead">Offen</div>
   <div class="list" id="noteOpen"></div>
-  <div class="sechead" id="noteDoneHead"><div class="section" id="noteDoneLabel">Erledigt</div><button type="button" class="linkbtn" id="noteClear">Erledigte löschen</button></div>
-  <div class="list" id="noteDone"></div>
+  <div id="matOpen" hidden></div>
+  <div class="sechead doneblock" id="noteDoneHead"><div class="section" id="noteDoneLabel">Erledigt</div><button type="button" class="linkbtn" id="noteClear">Erledigte löschen</button></div>
+  <div class="list doneblock" id="noteDone"></div>
+  <div class="doneblock" id="matDone" hidden></div>
 </div>
 
 <!-- Grundriss: der Grundrissplaner (eigene App/eigenes Repo) als iframe, siehe „Grundriss“ im Skript -->
@@ -284,6 +312,18 @@ body.planmode.planopen .tabbar{display:none}   /* Projekt im Grundriss offen: Re
   <div class="btns">
     <button class="btn" id="rsClose">Schließen</button>
     <button class="btn primary" id="rsAdd">+ Aufgabe</button>
+  </div>
+</div>
+
+<!-- Material aus dem Grundriss: Teilmenge eintragen -->
+<div class="sheet" id="matSheet">
+  <h2 id="mTitle"></h2>
+  <p class="small roomsub" id="mSub"></p>
+  <label for="mHave" id="mLabel"></label>
+  <input id="mHave" inputmode="decimal" autocomplete="off">
+  <div class="btns">
+    <button class="btn" id="mCancel">Abbrechen</button>
+    <button class="btn primary" id="mSave">Speichern</button>
   </div>
 </div>
 
@@ -370,7 +410,7 @@ body.planmode.planopen .tabbar{display:none}   /* Projekt im Grundriss offen: Re
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 // Bei jeder Änderung hochzählen – und version.json auf denselben Wert setzen!
-const APP_VERSION = '1.0.48';
+const APP_VERSION = '1.0.49';
 const KEY = 'hausausbau-v1'; // Schlüssel bewusst unverändert, damit vorhandene Daten bleiben
 
 // Supabase: dasselbe Projekt wie Haushaltsbuch und Familienplaner (gleicher Login, gleicher Haushalt).
@@ -387,6 +427,13 @@ const LS_SEEN    = 'bauablaufplan.gelesen';   // Version, deren „Was ist neu�
 /* „Was ist neu“: Bei jeder Version oben einen Eintrag ergänzen (kurz, in Alltagssprache).
    Ist die App neuer als die zuletzt gelesene Version, erscheint das Fenster beim Öffnen von selbst. */
 const NEWS = [
+  { v: '1.0.49', d: '29.12.2026', items: [
+    'Einkauf: Hier steht jetzt das Material vom ganzen Haus aus dem Grundriss. Es rechnet sich bei jeder Änderung am Plan neu.',
+    'Oben die Reiter: Komplett, Eigene Einträge, Trockenbau, Fußboden, Heizung & Wasser, Abwasser, Elektro und so weiter. Es erscheint nur, was im Plan vorkommt.',
+    'Gekauftes abhaken. Braucht der Plan später mehr, steht nur der Rest wieder in der Liste.',
+    'Nur ein Teil da? Auf die Zeile tippen und die Menge eintragen.',
+    'Liste teilen oder kopieren, am PC auch drucken oder als Excel-Datei speichern.',
+  ] },
   { v: '1.0.48', d: '28.12.2026', items: [
     'Grundriss: Neue Wand vor eine vorhandene Mauer setzen: Trockenbau weiß oder grün, wedi, OSB. Werkzeug „Ausbau“, oben „Wand“.',
     'Grundriss: Schnittbild mit Mauer, Profil, Dämmung und Platten, auch als Schnitt in 3D. Die Materialliste rechnet mit.',
@@ -572,7 +619,7 @@ const LISTS = {
     ph: 'z. B. Elektriker wegen Zählerschrank fragen', add: 'Merken', search: 'Notizen durchsuchen …',
     doneLabel: 'Erledigt', clear: 'Erledigte löschen', empty: 'Nichts offen – alles im Kopf 👍', move: '🛒 Zum Einkauf', to: 'shop' },
   shop:  { liste: 'einkauf', title: '🛒 Einkauf', one: 'Eintrag',
-    intro: 'Was noch besorgt werden muss: Material, Werkzeug, Kleinkram. Abhaken, wenn es gekauft ist.',
+    intro: 'Das Material fürs ganze Haus kommt aus dem Grundriss und rechnet sich bei jeder Änderung neu. Eigenes trägst du hier ein. Abhaken, wenn es gekauft ist.',
     ph: 'z. B. Schrauben 5×60, Holzfaserplatten', add: 'Dazu', search: 'Einkauf durchsuchen …',
     doneLabel: 'Gekauft', clear: 'Gekaufte löschen', empty: 'Alles besorgt 👍', move: '📝 Zu den Notizen', to: 'notes' }
 };
@@ -625,7 +672,7 @@ function ask(text, onlyOk, yesLabel, noLabel){
 }
 
 let state = load();
-let ui = { cat: 'all', status: 'open', q: '', editId: null, who: 'selbst', prio: 0, sort: null, tab: 'tasks', nq: '', noteId: null, room: '' };
+let ui = { cat: 'all', status: 'open', q: '', editId: null, who: 'selbst', prio: 0, sort: null, tab: 'tasks', nq: '', noteId: null, room: '', mtab: 'all' };   // mtab = Reiter im Einkauf: 'all' | 'own' | Name
 
 function seedState(withTasks){
   const cats = DEFAULT_CATS.map(name => ({ id: uid(), name }));
@@ -1333,7 +1380,8 @@ $('#resetBtn').onclick = async () => {
 function renderNotes(){
   const L = LISTS[ui.tab] || LISTS.notes;
   const q = ui.nq.trim().toLowerCase();
-  const mine = state.notes.filter(n => listOf(n) === (LISTS[ui.tab] ? ui.tab : 'notes'));
+  const shop = ui.tab === 'shop', own = !shop || ui.mtab === 'all' || ui.mtab === 'own';   // in den Reitern je Gewerk nur Material aus dem Grundriss
+  const mine = state.notes.filter(n => own && listOf(n) === (LISTS[ui.tab] ? ui.tab : 'notes') && !matRec(n));
   const match = n => !q || n.text.toLowerCase().includes(q);
   const item = n => `
     <div class="task note ${n.done?'done':''}">
@@ -1348,12 +1396,15 @@ function renderNotes(){
   $('#noteTitle').textContent = L.title; $('#noteIntro').textContent = L.intro;
   $('#noteInput').placeholder = L.ph; $('#noteAddBtn').textContent = L.add; $('#noteSearch').placeholder = L.search;
   $('#noteDoneLabel').textContent = L.doneLabel; $('#noteClear').textContent = L.clear;
+  const M = shop ? renderMat(q) : { open: 0, done: 0 }; if (!shop) for (const id of ['#matTabs', '#matOpen', '#matDone']) $(id).hidden = true;
+  $('#noteForm').hidden = !own;
+  $('#noteOpenHead').hidden = shop && !open.length && (!own || ui.mtab === 'all'); $('#noteOpenHead').textContent = shop ? 'Eigene Einträge' : 'Offen';
   $('#noteOpen').innerHTML = open.length ? open.map(item).join('')
-    : `<div class="empty">${q ? 'Nichts gefunden' : L.empty}</div>`;
+    : !own || (shop && ui.mtab === 'all' && !(q && !M.open)) ? '' : `<div class="empty">${q ? 'Nichts gefunden' : L.empty}</div>`;
   $('#noteDone').innerHTML = done.map(item).join('');
-  $('#noteDoneHead').hidden = !done.length;
+  $('#noteDoneHead').hidden = !done.length && !M.done; $('#noteClear').hidden = !done.length;
   for (const [k, id] of [['notes', '#noteBadge'], ['shop', '#shopBadge']]) {
-    const cnt = state.notes.filter(n => !n.done && listOf(n) === k).length;
+    const cnt = state.notes.filter(n => !n.done && listOf(n) === k && !matRec(n)).length;
     $(id).hidden = !cnt; $(id).textContent = cnt;
   }
 }
@@ -1374,6 +1425,7 @@ function showTab(tab){
   lsSet(LS_TAB, ui.tab);
   window.scrollTo(0, 0); render();
   if (plan) planOpen();
+  if (ui.tab === 'shop') matStart(); else if (prev === 'shop') matStop();
 }
 $('#tabTasks').onclick = () => showTab('tasks');
 $('#tabPlan').onclick = () => showTab('plan');
@@ -1439,15 +1491,137 @@ $('#nToTask').onclick = () => {
 };
 $('#noteClear').onclick = async () => {
   const k = LISTS[ui.tab] ? ui.tab : 'notes';
-  const done = state.notes.filter(x => x.done && listOf(x) === k);
+  const done = state.notes.filter(x => x.done && listOf(x) === k && !matRec(x));   // Haken am Grundriss-Material bleiben
   if (!done.length) return;
-  if (!await ask(k === 'shop' ? `${done.length} gekaufte Einträge löschen?` : `${done.length} erledigte Notiz(en) löschen?`)) return;
+  if (!await ask(k === 'shop' ? `${done.length} gekaufte eigene Einträge löschen? Die Haken beim Material aus dem Grundriss bleiben.` : `${done.length} erledigte Notiz(en) löschen?`)) return;
   done.forEach(x => dropNote(x.id));
   const gone = new Set(done.map(x => x.id));
   state.notes = state.notes.filter(x => !gone.has(x.id)); save(); renderNotes();
 };
-{ const t = lsGet(LS_TAB); if (t === 'plan') setTimeout(() => showTab('plan')); else if (LISTS[t]) { ui.tab = t; $('#viewNotes').hidden = false; $('#viewTasks').hidden = true;
+{ const t = lsGet(LS_TAB); if (t === 'plan') setTimeout(() => showTab('plan')); else if (LISTS[t]) { ui.tab = t; $('#viewNotes').hidden = false; $('#viewTasks').hidden = true; if (t === 'shop') setTimeout(matStart);
   $('#tabTasks').classList.remove('on'); $('#tab' + (t === 'shop' ? 'Shop' : 'Notes')).classList.add('on'); } }
+
+/* ============================== Einkauf: Material aus dem Grundriss ==============================
+   Solange der Reiter „Einkauf“ offen ist, schickt der Grundrissplaner das Material fürs ganze Haus (grundriss-material), auch nach
+   jeder Änderung am Plan. Der letzte Stand liegt unter LS_MAT, damit die Liste sofort und ohne Netz da ist.
+   Gekauftes merkt sich ein eigener Eintrag in state.notes (liste 'einkauf', done, läuft über den normalen Abgleich). Letzte Zeile im Text:
+   #mat|Projekt|Schlüssel|Menge|Reiter, Menge in der Einheit der Zeile (Platten, m², Stück …). Die ID ergibt sich aus Projekt und Schlüssel,
+   damit zwei Geräte denselben Eintrag treffen. Braucht der Plan später mehr, steht nur der Rest wieder unter „offen“. */
+const LS_MAT = 'bauablaufplan.material';
+let matData = (() => { try { const d = JSON.parse(lsGet(LS_MAT)); return d && Array.isArray(d.secs) ? d : null; } catch { return null; } })();
+let matState = '', matTimer = null, matEdit = null;   // matState: '' | 'load' | 'late' | 'none' | 'err'
+const nf = (v, d = 0) => (+v || 0).toLocaleString('de-DE', { maximumFractionDigits: d });
+function matRec(n){
+  const m = n.text.includes('#mat|') && /\n#mat\|([^|]*)\|([^|]*)\|([\d.]+)\|([^|\n]*)$/.exec(n.text); if (!m) return null;
+  try { return { pid: m[1], key: decodeURIComponent(m[2]), amt: +m[3] || 0, tab: decodeURIComponent(m[4]), label: n.text.slice(0, m.index) }; } catch { return null; }
+}
+function matId(pid, key){
+  const t = pid + '|' + key; let x = '';
+  for (let k = 0; k < 4; k++) { let a = 2166136261 ^ Math.imul(k + 1, 0x9e3779b1); for (let i = 0; i < t.length; i++) a = Math.imul(a ^ t.charCodeAt(i), 16777619); a ^= a >>> 13; a = Math.imul(a, 0x5bd1e995); a ^= a >>> 15; x += (a >>> 0).toString(16).padStart(8, '0'); }
+  return `${x.slice(0,8)}-${x.slice(8,12)}-8${x.slice(13,16)}-a${x.slice(17,20)}-${x.slice(20,32)}`;
+}
+// wenig übrig, dann wenige Gebinde (wie buyPacks im Grundrissplaner)
+function matPacks(need, sizes){
+  const S = [...sizes].sort((a, b) => b - a); let best = null;
+  for (let k = Math.ceil(need / S[0] - 1e-6); k >= 0; k--) { const list = Array(k).fill(S[0]); let left = need - k * S[0]; if (left > 1e-6) { if (S.length < 2) break; const s = [...S].reverse().find(q => q >= left) || S[1]; list.push(...Array(Math.ceil(left / s - 1e-6)).fill(s)); } const sum = list.reduce((a, q) => a + q, 0); if (!best || sum < best.sum - 1e-6) best = { list, sum }; }
+  return best;
+}
+const MANY = { Sack: 'Säcke', Paket: 'Pakete', Rolle: 'Rollen', Flasche: 'Flaschen', Leiste: 'Leisten', Ring: 'Ringe', Stange: 'Stangen' }, ONE = { Platten: 'Platte', Stangen: 'Stange' };
+const whole = u => u === 'Stück' || !!ONE[u], amtText = (v, u) => { const n = whole(u) ? Math.ceil(v - 1e-6) : v; return `${nf(n, 1)} ${n === 1 && ONE[u] || u}`; };
+function matBuy(r, need){   // Menge zum Kaufen: { sum, text }
+  if (r.packs && r.packs.length) { const b = matPacks(need, r.packs); return { sum: b.sum, text: [...new Set(b.list)].map(s => { const n = b.list.filter(q => q === s).length; return `${n} ${n > 1 ? MANY[r.pn] || r.pn : r.pn} à ${nf(s, 2)} ${r.u === 'Stück' ? 'St.' : r.u}`; }).join(' + ') }; }
+  const n = whole(r.u) ? Math.ceil(need - 1e-6) : Math.ceil(need * 10 - 1e-6) / 10; return { sum: n, text: `${nf(n, 1)} ${n === 1 && ONE[r.u] || r.u}` };
+}
+function matRows(){   // alle Zeilen mit dem, was schon gekauft ist; dazu Gekauftes, das im Plan nicht mehr vorkommt
+  if (!matData) return []; const have = new Map(); for (const n of state.notes) { const m = matRec(n); if (m && m.pid === matData.pid) have.set(m.key, m); }
+  const out = matData.secs.flatMap(s => s.rows.map(r => { const b = have.get(r.k), amt = b ? b.amt : 0, rest = Math.max(0, r.req - amt), done = !!b && rest <= Math.max(0.01, r.req * 0.001); have.delete(r.k); return { ...r, tab: s.tab, sec: s.sec, amt, rest, done, text: !amt || done ? r.buy : 'noch ' + matBuy(r, rest).text }; }));
+  for (const m of have.values()) out.push({ k: m.key, tab: m.tab, n: m.label, gone: true, done: true, amt: m.amt });
+  return out;
+}
+function matSet(r, amt){   // gekaufte Menge merken, 0 = Haken weg
+  const id = matId(matData.pid, r.k), old = state.notes.find(n => n.id === id);
+  if (!(amt > 0)) { if (old) { state.notes = state.notes.filter(n => n !== old); dropNote(id); } }
+  else {
+    const text = `${r.n}: ${amtText(amt, r.u)}\n#mat|${matData.pid}|${encodeURIComponent(r.k)}|${Math.round(amt * 1000) / 1000}|${encodeURIComponent(r.tab)}`;
+    if (old) { old.text = text; old.done = true; old.doneAt = Date.now(); } else state.notes.push({ id, text, liste: 'einkauf', done: true, createdAt: Date.now(), doneAt: Date.now() });
+    touchNote(id);
+  }
+  save(); renderNotes();
+}
+function matWhen(){ const t = matData && matData.at; if (!t) return ''; const d = new Date(t), hm = d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }); return d.toDateString() === new Date().toDateString() ? 'heute ' + hm : d.toLocaleDateString('de-DE') + ' ' + hm; }
+function renderMat(q){   // Reiter, offene und gekaufte Zeilen; gibt die Anzahlen zurück
+  const all = matRows(), tabs = [...new Set(all.map(r => r.tab))], ownOpen = state.notes.filter(n => !n.done && listOf(n) === 'shop' && !matRec(n)).length;
+  if (ui.mtab !== 'all' && ui.mtab !== 'own' && !tabs.includes(ui.mtab)) ui.mtab = 'all';
+  const cnt = t => all.filter(r => !r.done && (t === 'all' || r.tab === t)).length;
+  const chip = (k, label, n) => `<button type="button" class="chip ${ui.mtab === k ? 'on' : ''}" data-mtab="${esc(k)}">${esc(label)}<small>${n || '✓'}</small></button>`;
+  const T = $('#matTabs'), x = T.scrollLeft; T.hidden = !all.length; T.innerHTML = chip('all', 'Komplett', cnt('all') + ownOpen) + chip('own', 'Eigene', ownOpen || '0') + tabs.map(t => chip(t, t, cnt(t))).join(''); T.scrollLeft = x;
+  const mat = ui.mtab !== 'own', hit = all.filter(r => mat && (ui.mtab === 'all' || r.tab === ui.mtab) && (!q || (r.n + ' ' + (r.sec || r.tab) + ' ' + (r.info || '')).toLowerCase().includes(q))), open = hit.filter(r => !r.done), done = hit.filter(r => r.done);
+  const row = r => `
+    <div class="mrow ${r.done ? 'done' : ''}">
+      <button class="check" data-mtoggle="${esc(r.k)}" aria-label="${r.done ? 'Haken entfernen' : 'gekauft'}">${r.done ? '✓' : ''}</button>
+      <div class="body" ${r.gone ? '' : `data-medit="${esc(r.k)}"`}>
+        <div class="n">${esc(r.n)}${r.gone ? '<small>Im Grundriss jetzt nicht mehr dabei.</small>' : r.done ? (r.amt > r.got + 0.01 ? `<small>${esc(amtText(r.amt, r.u))} da, der Plan braucht ${esc(amtText(r.req, r.u))}</small>` : '') : `<small>${esc([/eingebaut$/.test(r.need) ? r.need : 'Bedarf ' + r.need, r.info].filter(Boolean).join(' · '))}</small>`}</div>
+        ${r.gone ? '' : `<div class="q ${r.amt && !r.done ? 'part' : ''}">${esc(r.text)}${r.amt && !r.done ? `<small>${esc(nf(r.amt, 1))} von ${esc(amtText(r.req, r.u))} da</small>` : ''}</div>`}
+      </div>
+    </div>`;
+  const late = matState === 'late' || matState === 'err', src = matData ? `📐 Aus dem Grundriss „${esc(matData.name || 'ohne Namen')}“, ganzes Haus · Stand ${matWhen()}${matData.reserve ? ` · ${nf(matData.reserve, 1)} % Reserve dabei` : ''}` : '';
+  let H = '';
+  if (mat && matState === 'none' && !all.length) H = '<div class="matinfo box">Noch kein Grundriss da. Zeichne dein Haus im Reiter „Grundriss“, dann steht hier das Material dazu.</div>';
+  else if (mat && !matData) H = `<div class="matinfo box">${late ? 'Der Grundriss antwortet gerade nicht. Öffne einmal den Reiter „Grundriss“ und komm dann zurück.' : 'Material wird aus dem Grundriss geholt …'}</div>`;
+  else if (mat && !all.length) H = '<div class="matinfo box">Im Grundriss ist noch kein Material geplant. Dort mit „Ausbau“ Fußboden, Decke oder Wand festlegen und Leitungen zeichnen.</div>';
+  else if (mat) {
+    H = `<div class="matinfo">${src}${matState === 'load' ? ' · wird aufgefrischt …' : late ? ' · der Grundriss antwortet gerade nicht' : ''}</div>`;
+    for (const s of [...new Set(open.map(r => r.sec))]) H += `<div class="section">${esc(s)}</div><div class="mats">${open.filter(r => r.sec === s).map(row).join('')}</div>`;
+    if (!open.length) H += `<div class="empty">${q ? 'Kein Material gefunden' : 'Alles besorgt 👍'}</div>`;
+    else H += `<div class="matacts"><button type="button" data-mact="copy">${matShare() ? '↗ Teilen' : '⧉ Kopieren'}</button><button type="button" class="pc" data-mact="csv">Excel (.csv)</button><button type="button" class="pc" data-mact="print">🖨 Drucken</button></div>
+      <p class="small" style="margin:6px 2px 0">Auf eine Zeile tippen, wenn nur ein Teil da ist. Mengen sind Richtwerte, vor dem Kauf mit dem Datenblatt vergleichen.</p>`;
+  }
+  $('#matOpen').hidden = !H; $('#matOpen').innerHTML = H;
+  $('#matDone').hidden = !done.length; $('#matDone').innerHTML = done.length ? `<div class="mats" style="margin-top:8px">${done.map(row).join('')}</div>` : '';
+  return { open: open.length, done: done.length };
+}
+const matShare = () => !!navigator.share && matchMedia('(pointer:coarse)').matches;
+function matAsk(on){ const w = $('#planFrame').contentWindow; if (w && $('#planFrame').getAttribute('src')) w.postMessage({ type: 'bau-material', on }, '*'); }
+function matStart(){   // Grundriss im Hintergrund laden, falls er noch nicht offen war
+  matState = 'load'; clearTimeout(matTimer); matTimer = setTimeout(() => { if (matState === 'load') { matState = 'late'; if (ui.tab === 'shop') renderNotes(); } }, 25000);
+  if (!planLoad()) matAsk(true); renderNotes();
+}
+function matStop(){ clearTimeout(matTimer); matState = ''; matAsk(false); }
+function matGot(d){
+  clearTimeout(matTimer);
+  if (Array.isArray(d.secs)) { matState = ''; matData = { pid: String(d.pid), name: String(d.name || ''), reserve: +d.reserve || 0, at: Date.now(), secs: d.secs }; lsSet(LS_MAT, JSON.stringify(matData)); }
+  else { matState = d.none ? 'none' : 'err'; if (d.none) { matData = null; lsSet(LS_MAT, ''); } }
+  if (ui.tab === 'shop') renderNotes();
+}
+document.addEventListener('click', e => {
+  const tb = e.target.closest('[data-mtab]'); if (tb) { ui.mtab = tb.dataset.mtab; renderNotes(); $('#matTabs .on')?.scrollIntoView({ block: 'nearest', inline: 'center' }); return; }
+  const act = e.target.closest('[data-mact]'); if (act) { matExport(act.dataset.mact); return; }
+  const tg = e.target.closest('[data-mtoggle]'), ed = e.target.closest('[data-medit]'); if (!tg && !ed) return;
+  const key = tg ? tg.dataset.mtoggle : ed.dataset.medit, r = matRows().find(q => q.k === key); if (!r) return;
+  if (tg) { if (navigator.vibrate) navigator.vibrate(15); matSet(r, r.done ? 0 : r.amt ? r.amt + matBuy(r, r.rest).sum : r.got); return; }
+  const f = r.packs && r.packs.length === 1 ? r.packs[0] : 1, u = f !== 1 || (r.packs && r.packs.length === 1) ? MANY[r.pn] || r.pn : r.u; matEdit = { key, f };
+  $('#mTitle').textContent = r.n; $('#mSub').textContent = `${/eingebaut$/.test(r.need) ? r.need : 'Bedarf ' + r.need}, kaufen: ${r.buy}`; $('#mLabel').textContent = `Schon gekauft oder vorhanden (${u})`; $('#mHave').value = r.amt ? nf(r.amt / f, 2).replace(/\./g, '') : ''; openSheet('#matSheet');
+});
+$('#mCancel').onclick = closeSheets;
+$('#mSave').onclick = () => {
+  const r = matEdit && matRows().find(q => q.k === matEdit.key), t = $('#mHave').value.trim(), v = parseFloat(t.replace(/\.(?=\d{3}\b)/g, '').replace(',', '.'));
+  if (t && !(v >= 0)) { $('#mHave').focus(); return; } closeSheets(); if (r) matSet(r, (v || 0) * matEdit.f);
+};
+$('#mHave').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('#mSave').click(); } });
+async function matExport(how){
+  if (how === 'print') { window.print(); return; }
+  const rows = matRows().filter(r => !r.gone && (ui.mtab === 'all' || r.tab === ui.mtab)), what = ui.mtab === 'all' ? 'komplett' : ui.mtab, name = `Einkauf ${what}${matData.name ? ', ' + matData.name : ''}`;
+  if (how === 'csv') {
+    const T = [['Reiter', 'Bereich', 'Material', 'Bedarf', 'Kaufen', 'Gekauft', 'Hinweis'], ...rows.map(r => [r.tab, r.sec, r.n, r.need, r.done ? r.buy : r.text, r.done ? 'ja' : r.amt ? amtText(r.amt, r.u) : '', r.info])];
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + T.map(z => z.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(';')).join('\r\n')], { type: 'text/csv;charset=utf-8' }));
+    a.download = name.replace(/[^\wäöüÄÖÜß -]+/g, '').replace(/\s+/g, '_') + '.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); return;
+  }
+  const open = rows.filter(r => !r.done), mine = ui.mtab === 'all' ? state.notes.filter(n => !n.done && listOf(n) === 'shop' && !matRec(n)) : [];
+  const text = [name, ...(mine.length ? ['', 'Eigene Einträge', ...mine.map(n => '- ' + n.text)] : []), ...[...new Set(open.map(r => r.sec))].flatMap(s => ['', s, ...open.filter(r => r.sec === s).map(r => `- ${r.n}: ${r.text}`)])].join('\n');
+  if (matShare()) { try { await navigator.share({ title: name, text }); } catch (e) {} return; }
+  try { await navigator.clipboard.writeText(text); } catch (e) { const a = document.createElement('textarea'); a.value = text; document.body.append(a); a.select(); document.execCommand('copy'); a.remove(); }
+  ask('Kopiert. Du kannst die Liste jetzt in eine Nachricht einfügen.', true);
+}
 
 /* ============================== Grundriss ==============================
    Der Grundrissplaner ist eine eigene App (Repo ostelAI/Grundrissapp, gleiche Domain ostelai.github.io).
@@ -1457,6 +1631,9 @@ $('#noteClear').onclick = async () => {
    ← grundriss-rooms { rooms: [...] }                             Raumnamen aus dem Plan (Vorschläge im Feld „Raum“)
    ← grundriss-room { name }                                      Raum angetippt → Blatt mit seinen Aufgaben
    ← grundriss-nav { hide }                                       Projekt offen → Reiter unten ausblenden, im Hauptmenü des Plans wieder zeigen
+   → bau-material { on }                                          Reiter „Einkauf“ offen / verlassen, siehe „Einkauf: Material aus dem Grundriss“
+   ← grundriss-material { pid, name, reserve, secs } | { none }   Material fürs ganze Haus: secs = [{ tab, sec, rows: [{ k, n, need, buy, info, u, req, got, packs, pn }] }]
+   ← grundriss-einkauf                                            Knopf in der Materialliste des Plans → Reiter „Einkauf“
    → bau-open                                                     Reiter „Grundriss“ angetippt → zuletzt benutztes Projekt öffnen
    Die Zeichnung speichert und gleicht der Grundrissplaner selbst ab (IndexedDB + Supabase bau_grundriss*, Nachtrag 1.0.9). */
 const LS_PLANROOMS = 'bauablaufplan.grundriss-raeume';
@@ -1469,11 +1646,13 @@ function planLayout(){
   const tb = document.querySelector('.tabbar').offsetHeight;
   document.body.style.setProperty('--planbot', tb ? tb + 'px' : 'env(safe-area-inset-bottom,0px)');
 }
+function planLoad(){   // true = wird jetzt erst geladen
+  const fr = $('#planFrame'); if (fr.getAttribute('src')) return false;
+  fr.src = PLAN_URL + '&t=' + Date.now(); return true;   // safe=1: Ränder fürs iPhone hält dieser Rahmen frei. Erst beim ersten Öffnen laden; t umgeht den Browser-Zwischenspeicher → immer die neueste Grundriss-Version
+}
 function planOpen(){
   planLayout();
-  const fr = $('#planFrame');
-  if (!fr.getAttribute('src')) fr.src = PLAN_URL + '&t=' + Date.now();   // safe=1: Ränder fürs iPhone hält dieser Rahmen frei. Erst beim ersten Öffnen laden; t umgeht den Browser-Zwischenspeicher → immer die neueste Grundriss-Version
-  else fr.contentWindow.postMessage({ type: 'bau-open' }, '*');
+  if (!planLoad()) $('#planFrame').contentWindow.postMessage({ type: 'bau-open' }, '*');
 }
 window.addEventListener('resize', () => { if (ui.tab === 'plan') planLayout(); });
 function planSendProgress(){
@@ -1489,7 +1668,9 @@ function planSendProgress(){
 window.addEventListener('message', e => {
   if (e.source !== $('#planFrame').contentWindow || !e.data) return;
   const d = e.data;
-  if (d.type === 'grundriss-hello') planSendProgress();
+  if (d.type === 'grundriss-hello') { planSendProgress(); if (ui.tab === 'shop') matAsk(true); }
+  else if (d.type === 'grundriss-material') matGot(d);
+  else if (d.type === 'grundriss-einkauf') { ui.mtab = 'all'; showTab('shop'); }
   else if (d.type === 'grundriss-rooms' && Array.isArray(d.rooms)) { lsSet(LS_PLANROOMS, JSON.stringify(d.rooms.filter(x => typeof x === 'string').slice(0, 300))); render(); }
   else if (d.type === 'grundriss-room' && typeof d.name === 'string') openRoom(d.name);
   else if (d.type === 'grundriss-nav') { document.body.classList.toggle('planopen', !!d.hide); if (ui.tab === 'plan') planLayout(); }

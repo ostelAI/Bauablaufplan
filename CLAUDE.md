@@ -46,6 +46,10 @@ Aufgaben werden nach **Gewerken** sortiert, abgehakt, und der Fortschritt wird a
   „Einbettung im Bauablaufplan“): `bau-progress` (Aufgaben je Raum) hin, `grundriss-hello`, `grundriss-rooms`
   (Raumnamen, gemerkt unter `bauablaufplan.grundriss-raeume`) und `grundriss-room` (Raum angetippt) zurück.
   Änderungen am Nachrichtenformat immer in **beiden** Repos machen.
+- Einkauf (seit 1.0.49): Ist der Reiter offen, geht `bau-material { on: true }` an den Plan (iframe wird dafür im Hintergrund geladen), zurück kommt
+  `grundriss-material` mit dem Material fürs ganze Haus nach Reitern, nach jeder Planänderung neu. Letzter Stand: `bauablaufplan.material`.
+  Gekauftes ist ein Eintrag in `state.notes` (`liste: 'einkauf'`, `done`) mit der letzten Zeile `#mat|Projekt|Schlüssel|Menge|Reiter` und fester ID
+  aus Projekt + Schlüssel (`matId`). `matRec(n)` erkennt diese Einträge, sie dürfen nicht als eigene Einträge erscheinen oder gelöscht werden.
 - Zuordnung Aufgabe ↔ Raum über den Namen (`room` der Aufgabe = Raumname im Plan, trim + klein).
 - Die Zeichnung speichert der Grundrissplaner selbst (IndexedDB) und gleicht sie seit 1.0.9 / Grundrissplaner 1.2.4
   selbst über Supabase ab: Tabellen `bau_grundriss` (eine Zeile je Projekt, JSON) und `bau_grundriss_bilder`

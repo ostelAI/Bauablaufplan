@@ -266,6 +266,8 @@ Aufgaben hinzufügen, abhaken, nach Gewerken sortieren, den Fortschritt sehen un
   sichtbares Gefälle beim Abwasser, Materialliste ergänzt. Am Bauablaufplan selbst ist nichts geändert.
 - 28.12.2026: **1.0.48 – Vorsatzwand (Grundrissplaner 1.2.46).** Wand vor eine Mauer setzen (Trockenbau, wedi, OSB) mit Schnittbild, 3D-Schnitt und Material,
   Leitungen im Fußboden liegen in 3D im Boden. Am Bauablaufplan selbst ist nichts geändert.
+- 29.12.2026: **1.0.49 – Material im Einkauf (Grundrissplaner 1.2.47).** Der Reiter „Einkauf“ zeigt das Material vom ganzen Haus aus dem Grundriss, komplett oder
+  nach Gewerk, mit Haken, Teilmengen, Teilen, Drucken und Excel. Gekauftes liegt als Eintrag in `bau_notizen`, kein neuer Nachtrag in Supabase nötig.
 
 ## Offen / Ideen
 
