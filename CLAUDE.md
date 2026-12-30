@@ -62,6 +62,7 @@ Aufgaben werden nach **Gewerken** sortiert, abgehakt, und der Fortschritt wird a
   Shops, die automatische Abrufe ablehnen (Blitz, OBI, daemmung.shop, baustoffshop.de, Hornbach bei vielen Aufrufen), nicht umgehen.
   Der Vergleich zeigt nur Trockenbau, Fußboden und Fußbodenheizung (`pvIn`), der Rest kommt über den Knopf unten (`LS_PVALL`).
 - Zuordnung Aufgabe ↔ Raum über den Namen (`room` der Aufgabe = Raumname im Plan, trim + klein).
+- Checkliste „Was fehlt noch?“ (seit 1.0.57) gehört dem Grundriss (dort `chkItems`). Er meldet `grundriss-check { done, all }`, die Karte `#planCheck` zeigt den letzten Stand (`bauablaufplan.grundriss-check`) und öffnet sie mit `bau-check`.
 - Die Zeichnung speichert der Grundrissplaner selbst (IndexedDB) und gleicht sie seit 1.0.9 / Grundrissplaner 1.2.4
   selbst über Supabase ab: Tabellen `bau_grundriss` (eine Zeile je Projekt, JSON) und `bau_grundriss_bilder`
   (Planvorlagen/Fotos als data:-URL), Nachtrag 1.0.9 in `schema.sql`. Gleiche Sitzung und gleicher Haushalt wie hier.

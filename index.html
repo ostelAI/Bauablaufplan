@@ -65,6 +65,9 @@ h1{font-size:clamp(20px,6vw,26px);overflow:hidden;text-overflow:ellipsis;margin:
 .lateline{font-size:12px;font-weight:700;color:var(--danger);margin-top:4px}
 .cat.lates{border:2px solid var(--danger)}
 /* Als Nächstes */
+.plancheck{display:block;width:100%;text-align:left;font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:12px 16px;margin:0 0 14px;cursor:pointer}
+.plancheck[hidden]{display:none}
+.plancheck .t{display:flex;gap:10px;align-items:baseline}.plancheck .t b{flex:1}.plancheck .t span{color:var(--muted);font-size:14px;white-space:nowrap}
 .nextcard{background:var(--card);border:2px solid var(--accent);border-radius:var(--radius);padding:12px;margin:0 0 14px}
 .nextcard[hidden]{display:none}
 .nexthead{display:flex;align-items:center;gap:8px;margin:0 2px 10px}
@@ -340,6 +343,8 @@ body.planmode.planopen .tabbar{display:none}   /* Projekt im Grundriss offen: Re
     <div class="bar"><i id="pctBar" style="width:0"></i></div>
   </div>
 
+  <button type="button" class="plancheck" id="planCheck"></button>
+
   <div class="nextcard" id="nextCard">
     <div class="nexthead"><h3>⭐ Als Nächstes <span class="small" id="nextCount"></span></h3>
       <button type="button" class="sortbtn" data-sortmode="npos">↕ Reihenfolge</button></div>
@@ -533,7 +538,7 @@ body.planmode.planopen .tabbar{display:none}   /* Projekt im Grundriss offen: Re
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 // Bei jeder Änderung hochzählen – und version.json auf denselben Wert setzen!
-const APP_VERSION = '1.0.56';
+const APP_VERSION = '1.0.57';
 const KEY = 'hausausbau-v1'; // Schlüssel bewusst unverändert, damit vorhandene Daten bleiben
 
 // Supabase: dasselbe Projekt wie Haushaltsbuch und Familienplaner (gleicher Login, gleicher Haushalt).
@@ -550,6 +555,9 @@ const LS_SEEN    = 'bauablaufplan.gelesen';   // Version, deren „Was ist neu�
 /* „Was ist neu“: Bei jeder Version oben einen Eintrag ergänzen (kurz, in Alltagssprache).
    Ist die App neuer als die zuletzt gelesene Version, erscheint das Fenster beim Öffnen von selbst. */
 const NEWS = [
+  { v: '1.0.57', d: '30.12.2026', items: [
+    'Neue Karte „Was fehlt noch im Grundriss?“ auf der Startseite: Antippen zeigt je Stockwerk, welche Maße und Angaben noch offen sind. Die Liste hakt sich selbst ab.',
+  ] },
   { v: '1.0.56', d: '30.12.2026', items: [
     'Reiter „Boden“ und Grundriss sind verbunden: Messpunkte, Fixpunkt und Aufbau trägst du nur noch einmal ein, sie stehen an beiden Stellen.',
     'Deine bisherigen Werte übernimmst du oben im Reiter „Boden“ mit einem Tipp in den Plan. Die Flächen kommen von dort.',
@@ -941,7 +949,8 @@ function render(){
   });
 
   // „Als Nächstes“ (nur in der Übersicht, nicht beim Suchen): nur Aufgaben mit Stufe „Als Nächstes“
-  $('#nextCard').hidden = inCat || !!q;
+  $('#nextCard').hidden = $('#planCheck').hidden = inCat || !!q;
+  if (!inCat && !q) pcRender();
   if (!inCat && !q) {
     const nx = nextTasks();
     // Sichtbar sind immer die ersten 5 der Rangliste; im Sortiermodus alle, mit Trennlinie nach Platz 5.
@@ -2382,6 +2391,8 @@ document.addEventListener('click', e => {
    → bau-progress { rooms: { 'küche': { open, done, total } } }   Aufgaben je Raum (Raumname klein, ohne Leerzeichen außen)
    ← grundriss-hello                                              Plan ist bereit → Fortschritt schicken
    ← grundriss-rooms { rooms: [...] }                             Raumnamen aus dem Plan (Vorschläge im Feld „Raum“)
+   ← grundriss-check { pid, name, done, all, floors }            Stand der Checkliste „Was fehlt noch?“ → Karte auf der Startseite
+   → bau-check                                                    Karte angetippt → Checkliste im Plan öffnen
    ← grundriss-room { name }                                      Raum angetippt → Blatt mit seinen Aufgaben
    ← grundriss-nav { hide }                                       Projekt offen → Reiter unten ausblenden, im Hauptmenü des Plans wieder zeigen
    → bau-material { on }                                          Reiter „Einkauf“ offen / verlassen, siehe „Einkauf: Material aus dem Grundriss“
@@ -2392,10 +2403,20 @@ document.addEventListener('click', e => {
    → bau-level-set { op, fid, rid, … }                            Eingabe im Reiter „Boden“ (mp, fix, opt, cov, apply, take)
    → bau-open                                                     Reiter „Grundriss“ angetippt → zuletzt benutztes Projekt öffnen
    Die Zeichnung speichert und gleicht der Grundrissplaner selbst ab (IndexedDB + Supabase bau_grundriss*, Nachtrag 1.0.9). */
-const LS_PLANROOMS = 'bauablaufplan.grundriss-raeume';
+const LS_PLANROOMS = 'bauablaufplan.grundriss-raeume', LS_PLANCHECK = 'bauablaufplan.grundriss-check';
 const PLAN_URL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? 'http://localhost:8765/?embed=bau&safe=1' : '../Grundrissapp/?embed=bau&safe=1';
 const roomKey = r => String(r || '').trim().toLowerCase();
 function planRooms(){ try { const a = JSON.parse(lsGet(LS_PLANROOMS)); return Array.isArray(a) ? a.filter(x => typeof x === 'string') : []; } catch { return []; } }
+/* Karte „Was fehlt noch im Grundriss?“: letzter gemeldeter Stand, der Plan wird dafür nicht extra geladen */
+let planReady = false, pcWait = false;
+function pcRender(){
+  let c = null; try { c = JSON.parse(lsGet(LS_PLANCHECK)); } catch {}
+  const ok = c && c.all > 0, all = ok && c.done >= c.all;
+  $('#planCheck').innerHTML = `<div class="t"><b>${all ? '✅ Grundriss vollständig' : '📐 Was fehlt noch im Grundriss?'}</b><span>${ok ? `${c.done} von ${c.all} ›` : 'ansehen ›'}</span></div>` +
+    (ok ? `<div class="bar"><i style="width:${Math.round(100 * c.done / c.all)}%"></i></div>` : '');
+}
+$('#planCheck').onclick = () => { pcWait = true; showTab('plan'); if (planReady) pcSend(); };
+function pcSend(){ if (!pcWait) return; pcWait = false; if (ui.tab === 'plan') $('#planFrame').contentWindow.postMessage({ type: 'bau-check' }, '*'); }
 function planLayout(){
   const hb = document.querySelector('header').getBoundingClientRect().bottom;
   document.body.style.setProperty('--plantop', Math.max(0, Math.round(hb)) + 'px');
@@ -2424,9 +2445,10 @@ function planSendProgress(){
 window.addEventListener('message', e => {
   if (e.source !== $('#planFrame').contentWindow || !e.data) return;
   const d = e.data;
-  if (d.type === 'grundriss-hello') { planSendProgress(); if (ui.tab === 'shop') matAsk(true); if (ui.tab === 'level') lvPost({ type: 'bau-level', on: true }); }
+  if (d.type === 'grundriss-hello') { planReady = true; planSendProgress(); pcSend(); if (ui.tab === 'shop') matAsk(true); if (ui.tab === 'level') lvPost({ type: 'bau-level', on: true }); }
   else if (d.type === 'grundriss-material') matGot(d);
   else if (d.type === 'grundriss-level') lvGot(d);
+  else if (d.type === 'grundriss-check') { if (Number.isInteger(d.done) && Number.isInteger(d.all)) { lsSet(LS_PLANCHECK, JSON.stringify({ done: d.done, all: d.all })); pcRender(); } }
   else if (d.type === 'grundriss-einkauf') { ui.mtab = 'all'; showTab('shop'); }
   else if (d.type === 'grundriss-rooms' && Array.isArray(d.rooms)) { lsSet(LS_PLANROOMS, JSON.stringify(d.rooms.filter(x => typeof x === 'string').slice(0, 300))); render(); }
   else if (d.type === 'grundriss-room' && typeof d.name === 'string') openRoom(d.name);

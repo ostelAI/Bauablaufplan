@@ -284,6 +284,8 @@ Aufgaben hinzufügen, abhaken, nach Gewerken sortieren, den Fortschritt sehen un
 - 30.12.2026: **1.0.56 – „Boden“ und Grundriss verbunden (Grundrissplaner 1.2.51).** Wunsch: alles nur einmal eintragen. Messpunkte, Fixpunkt und Aufbau stehen jetzt im Grundriss, der Reiter „Boden“ zeigt
   und ändert dieselben Werte. Bisherige Werte werden mit einem Tipp in die passenden Räume übernommen und bleiben im alten Eintrag gespeichert. Ausgleich mit EPS-Granulat als Fertigmischung oder zum
   Selbstmischen, Richtpreise dazu (nicht nachgeprüft). Kein Nachtrag in Supabase nötig.
+- 30.12.2026: **1.0.57 – Karte „Was fehlt noch im Grundriss?“ (Grundrissplaner 1.2.52).** Wunsch: ein einfacher Überblick, wo noch Rohbauhöhen, Deckenstärken, Aufbauhöhen, abgehängte Decken usw. fehlen,
+  der sich selbst abhakt. Die Checkliste steht im Grundriss, die Karte auf der Startseite zeigt den letzten Stand und öffnet sie. Kein Nachtrag in Supabase nötig.
 
 ## Offen / Ideen
 
