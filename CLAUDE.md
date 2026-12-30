@@ -58,8 +58,8 @@ Aufgaben werden nach **Gewerken** sortiert, abgehakt, und der Fortschritt wird a
   Auffrischen (seit 1.0.52): `.github/workflows/preise.yml` startet Mo und Do `preise/aktualisieren.py`. Das Skript liest die Angebote aus `MARKT` und `FBH_SET`, ruft die Seiten ab und schreibt
   `preise.json` = `{ stand, p: { "<shop>|<Name>": { v, t, d, w? } }, lauf }`, in `lauf` steht je Shop, wie viele Preise der letzte Lauf gelesen hat; die App lädt sie über raw.githubusercontent.com, sonst neben sich (`preiseHolen`), und überschreibt damit `MARKT` (`preiseSetzen`).
   Deshalb: Angebote in `MARKT` als gültiges JSON schreiben, Namen je Shop eindeutig halten, neuer Shop = neuer Leser in `LESER`. Vor dem Pushen `git pull --rebase`, weil der Zeitplan selbst committet.
-  Test ohne Netzlast: `python preise/aktualisieren.py --ordner <Zwischenspeicher>`. Hornbach (`fix`) nur von Hand: `MARKT` und `MSTAND` ändern, neue Version. Nie Preise schätzen.
-  Shops, die automatische Abrufe ablehnen (Blitz, OBI, Hornbach bei vielen Aufrufen), nicht umgehen.
+  Test ohne Netzlast: `python preise/aktualisieren.py --ordner <Zwischenspeicher>`. Hornbach und daemmung.shop (`fix`) nur von Hand: `MARKT` und `MSTAND` ändern, neue Version. Nie Preise schätzen.
+  Shops, die automatische Abrufe ablehnen (Blitz, OBI, daemmung.shop, baustoffshop.de, Hornbach bei vielen Aufrufen), nicht umgehen.
   Der Vergleich zeigt nur Trockenbau, Fußboden und Fußbodenheizung (`pvIn`), der Rest kommt über den Knopf unten (`LS_PVALL`).
 - Zuordnung Aufgabe ↔ Raum über den Namen (`room` der Aufgabe = Raumname im Plan, trim + klein).
 - Die Zeichnung speichert der Grundrissplaner selbst (IndexedDB) und gleicht sie seit 1.0.9 / Grundrissplaner 1.2.4

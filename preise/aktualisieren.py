@@ -71,17 +71,12 @@ def liste(t, o):   # fussbodenheizungdirekt.de und selfio.de: „… Name … Re
     return (min(p, key=lambda v: abs(v - o[4])), []) if p else None
 
 
-def daemm(t, o):   # daemmung.shop: Tabelle mit einer Zeile je Dicke
-    d = re.search(r'(\d+) mm$', o[2]); m = d and re.search(rf'(?<!\d){d[1]} mm(?:mm)? {GELD} EUR / m²(.*?)Lieferung', text(t))
-    return m and (zahl(m[1]), [[int(a), zahl(p)] for a, p in re.findall(r'Ab (\d+) m² ' + GELD + ' EUR', m[2])])
-
-
 def holz(t, o):
     m = re.search(r'Stückweise ab ' + GELD + ' € / m²', text(t))
     return m and (zahl(m[1]), [])
 
 
-LESER = {'he': heim, 'to': meta, 'kd': meta, 'hp': meta, 'ni': meta, 'fs': liste, 'fp': liste, 'ss': liste, 'sp': liste, 'ds': daemm, 'hh': holz}
+LESER = {'he': heim, 'to': meta, 'kd': meta, 'hp': meta, 'ni': meta, 'fs': liste, 'fp': liste, 'ss': liste, 'sp': liste, 'hh': holz}
 
 
 def angebote():

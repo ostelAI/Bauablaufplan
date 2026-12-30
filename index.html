@@ -524,7 +524,7 @@ body.planmode.planopen .tabbar{display:none}   /* Projekt im Grundriss offen: Re
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 // Bei jeder Änderung hochzählen – und version.json auf denselben Wert setzen!
-const APP_VERSION = '1.0.54';
+const APP_VERSION = '1.0.55';
 const KEY = 'hausausbau-v1'; // Schlüssel bewusst unverändert, damit vorhandene Daten bleiben
 
 // Supabase: dasselbe Projekt wie Haushaltsbuch und Familienplaner (gleicher Login, gleicher Haushalt).
@@ -541,6 +541,10 @@ const LS_SEEN    = 'bauablaufplan.gelesen';   // Version, deren „Was ist neu�
 /* „Was ist neu“: Bei jeder Version oben einen Eintrag ergänzen (kurz, in Alltagssprache).
    Ist die App neuer als die zuletzt gelesene Version, erscheint das Fenster beim Öffnen von selbst. */
 const NEWS = [
+  { v: '1.0.55', d: '30.12.2026', items: [
+    'Einkauf: Preise für Leichtausgleichmörtel und gebundene Schüttung, passend zum neuen Bodenaufbau im Grundriss.',
+    'daemmung.shop lässt die automatische Preisabfrage nicht zu. Dort steht jetzt dabei, von wann die Preise sind.',
+  ] },
   { v: '1.0.54', d: '30.12.2026', items: [
     'Neuer Reiter „Boden“: Höhen ab Meterriss eintragen, bis zu 8 Messpunkte je Raum. Die App rechnet aus, wie dick Schüttung und Styropor werden und wie viele Säcke du brauchst.',
     'Oben legst du den Fixpunkt fest, von dem aus der Meterriss im ganzen Erdgeschoss angetragen wird.',
@@ -1797,7 +1801,7 @@ const MSHOP = {
   to: { n: 'toom', ship: 15, est: 1, info: 'Abholen im Markt, für die Fahrt sind 15 € angesetzt.' },
   he: { n: 'heim-baustoffe.de', u: 'https://www.heim-baustoffe.de', ship: 99, free: 2000, k: 1.03, info: 'Spedition 99 €, frei ab 2.000 €. 3 % Zuschlag für Maut und Treibstoff sind im Preis eingerechnet.' },
   kd: { n: 'kaufdas.online', ship: 7, est: 1, info: 'Der Versand steht erst im Warenkorb, 7 € sind angesetzt.' },
-  ds: { n: 'daemmung.shop', ship: 250, est: 1, info: 'Lieferung je nach Menge etwa 195 bis 300 €, 250 € sind angesetzt.' },
+  ds: { n: 'daemmung.shop', ship: 250, est: 1, fix: 1, info: 'Lieferung je nach Menge etwa 195 bis 300 €, 250 € sind angesetzt.' },
   fs: { n: 'fussbodenheizungdirekt.de', ship: 59, free: 1500, also: 'fp', info: 'Spedition 59 €, frei ab 1.500 €.' },
   ss: { n: 'selfio.de', ship: 89, free: 2500, also: 'sp', info: 'Spedition 89 €, frei ab 2.500 €.' },
   fp: { n: 'fussbodenheizungdirekt.de', ship: 6.5, free: 149, info: 'Paket 6,50 €, frei ab 149 €.' },
@@ -1807,6 +1811,7 @@ const MSHOP = {
   ks: { n: 'kabelscheune.de', ship: 4.99, free: 29, info: 'Versand 4,99 €, frei ab 29 €.' },
   hh: { n: 'holzhandel-deutschland.de', st: [[0, 349], [1000, 199], [2000, 149], [3500, 99], [5000, 49], [7500, 0]], info: 'Lieferung 349 €, ab 1.000 € Warenwert 199 €, frei ab 7.500 €.' },
   gl: { n: 'Globus Baumarkt', far: 1, info: 'Kein Markt in der Nähe gefunden.' },
+  bs: { n: 'baustoffshop.de', far: 1, info: 'Preis und Versand vor dem Kauf im Shop ansehen, beides ist nicht nachgeprüft.' },
   hl: { n: 'Holzland', far: 1, info: 'Ob und zu welchem Preis geliefert wird, vorher klären.' },
 };
 const FBH_SET = { shop: 'nitschkeshop.de', url: q => `https://nitschkeshop.de/${q}QM-Fussbodenheizung-30mm-16x2-PE-RT-Rohr-Tackersystem`, pipe: 7.5, p: [[40, 399.9], [80, 749.9], [120, 1139.9], [160, 1539.9], [200, 1889.9]] };   // Tackerplatte 30 mm, Rohr 16 × 2, Nadeln, Randstreifen, Versand frei
@@ -1911,6 +1916,8 @@ const MARKT = [
   [/^(v?mw|lagimw)100\|/, ["hb",12212389,"ISOVER Akustic TP 1, 100 mm, Paket 4,69 m²",4.686,28.94,[[24,26.11]]], ["he","/Innenausbau/Trockenbau/Trennwandplatten/Superglass-Trennwandplatte-TW-1-040-100-mm.html","Superglass Trennwandplatte 100 mm, Paket 4,69 m²",4.69,25.19]],
   [/^(v?mw|lagimw)120\|/, ["hb",12212388,"ISOVER Akustic TP 1, 120 mm, Paket 3,90 m²",3.905,31.05,[[24,28.32]]], ["he","/Innenausbau/Trockenbau/Trennwandplatten/Superglass-Trennwandplatte-TW-1-040-120-mm.html","Superglass Trennwandplatte 120 mm, Paket 3,91 m²",3.91,25.18]],
   [/^schutt\|/, ["hb",6206064,"PRECIT Ausgleichsschüttung, 55 l",55,17.25,[[27,15.55]]], ["hb",6660152,"Knauf Staubex, 100 l",100,22.45,[[24,18.75]]], ["to","https://toom.de/p/ausgleichsschuettung-50-l/3510003","Ausgleichsschüttung, 50 l",50,18.49], ["he","/Innenausbau/Estrich/Trockenestrich/Schuettung/Rigips-Ausgleichsschuettung-50-Liter.html","Rigips Ausgleichsschüttung, 50 l",50,18.87,[[33,17.93]]]],
+  [/^leicht\|/, ["bs","https://www.baustoffshop.de/knauf-s400-sprint-leichtausgleichmortel-60-ltr.html","Knauf S 400 Sprint, 60 l",60,40.7,[[20,40.29]],"u"]],
+  [/^gsch\|/, ["hb",6660152,"Knauf Staubex, 100 l",100,22.45,[[24,18.75]]]],
   [/^vlies\|/, ["hb",7387215,"fermacell Rieselschutz, 22,5 m²",22.5,17.35], ["he","/Innenausbau/Estrich/Estrich-Zubehoer/Staub-und-Rieselschutz/pro-clima-RB-Rieselschutzbahn-150-m-x-50-m.html","pro clima Rieselschutzbahn, Rolle 75 m²",75,83.0]],
   [/^abd4\|/, ["hb",258048,"Schweißbahn V60 S4, 5 m²",5,22.95,[[30,20.15]]]],
   [/^abdv\|/, ["hb",10715656,"Bostik Bitumenvoranstrich, 10 l",10,25.95]],
@@ -2231,7 +2238,7 @@ function priceView(rows, show, q){
   const row = r => {
     const e = map.get(r.k), c = e.c, off = c && mOffs(r).filter(o => o[6] !== 'u' && !MSHOP[o[0]].far).map(o => oCost(o, r)).filter(Boolean).reduce((x, y) => !x || y.up < x.up ? y : x, null), less = off && e.up && off.up < e.up * 0.93 && off.o[0] !== e.d.sid && off.o[0] !== e.d.also ? off : null, sh = less && MSHOP[less.o[0]];
     return `<div class="mrow"><div class="body" data-hitem="${esc(r.k)}"><div class="n">${esc(r.n)}
-      ${c ? `<div class="bp">${upText(r, e.up)} bei ${esc(e.d.n)}</div>` : e.ref ? `<div class="bp ref">Richtwert ${upText(r, e.ref.up)} (${esc(MSHOP[e.ref.o[0]].n)}, ${MSHOP[e.ref.o[0]].far ? 'nicht in der Nähe' : 'nicht nachgeprüft'})</div>` : '<div class="bp ref">Noch kein Preis gefunden</div>'}
+      ${c ? `<div class="bp">${upText(r, e.up)} bei ${esc(e.d.n)}</div>` : e.ref ? `<div class="bp ref">Richtwert ${upText(r, e.ref.up)} (${esc(MSHOP[e.ref.o[0]].n)}, ${e.ref.o[6] === 'u' ? 'nicht nachgeprüft' : 'nicht in der Nähe'})</div>` : '<div class="bp ref">Noch kein Preis gefunden</div>'}
       ${e.base ? `<small>Guter Preis: bis ${goodText(r, e.base)}</small>` : ''}${c && c.save > 0.5 ? `<small class="tip">${nf(c.n)} statt ${nf(c.n0)} nehmen, durch den Mengenrabatt ${eur(c.save)} billiger.</small>` : ''}${less ? `<small>Je Einheit billiger bei ${esc(sh.n)} (${upText(r, less.up)}), lohnt sich hier wegen Menge oder Versand nicht.</small>` : ''}${/^c[ta]$/.test(r.k) && r.rest > 1500 ? `<small>Das sind ${nf(r.rest / 1000, 1)} t (${esc(r.info.replace(/^= /, ''))}). Hol dafür auch ein Angebot vom Estrichleger.</small>` : ''}</div>
       <div class="q">${c ? eur(c.eff) : '–'}<small>${esc(rowAmt(r))}</small></div></div></div>`;
   };
@@ -2243,7 +2250,7 @@ function priceView(rows, show, q){
       <div class="hbtns"><button type="button" class="main" data-hask="${esc(d.id)}">Anfrage</button><button type="button" data-hprices="${esc(d.id)}">Angebot eintragen</button><button type="button" data-hedit="${esc(d.id)}">Lieferung und Angaben</button></div></div>`; }).join('')}</div>
     <div class="matacts"><button type="button" data-hedit="">＋ Händler dazu</button></div>`;
   const alt = pStand && Date.now() - Date.parse(pStand) > 12096e5;
-  return H + pvMore() + `<p class="small" style="margin:8px 2px 0">${alt ? '⚠️ Die automatische Prüfung ist seit' : 'Die App sieht zweimal pro Woche selbst nach, zuletzt'} ${alt ? '' : 'am '}${isoDe(pStand)}${alt ? ' nicht mehr gelaufen' : ''}. Hornbach lässt das nicht zu, dort gelten die Preise vom ${MSTAND}. Alle Preise mit MwSt., der Link führt zum Artikel. „Guter Preis“ heißt: höchstens 10 % über dem günstigsten Weg für deine Menge, der Versand ist anteilig mitgerechnet. Ein weiterer Händler kommt nur dazu, wenn er nach Versand mindestens ${PV_SHOP} € spart.</p>`;
+  return H + pvMore() + `<p class="small" style="margin:8px 2px 0">${alt ? '⚠️ Die automatische Prüfung ist seit' : 'Die App sieht zweimal pro Woche selbst nach, zuletzt'} ${alt ? '' : 'am '}${isoDe(pStand)}${alt ? ' nicht mehr gelaufen' : ''}. Hornbach und daemmung.shop lassen das nicht zu, dort gelten die Preise vom ${MSTAND}. Alle Preise mit MwSt., der Link führt zum Artikel. „Guter Preis“ heißt: höchstens 10 % über dem günstigsten Weg für deine Menge, der Versand ist anteilig mitgerechnet. Ein weiterer Händler kommt nur dazu, wenn er nach Versand mindestens ${PV_SHOP} € spart.</p>`;
 }
 const pvMore = () => `<button type="button" class="linkbtn" data-mact="pvall">${pvAll() ? 'Nur Trockenbau, Fußboden und Fußbodenheizung vergleichen' : 'Auch Strom, Wasser und Abwasser vergleichen'}</button>`;
 const offRow = (r, c, mark) => { const o = c.o, sh = MSHOP[o[0]], u = cuOf(r); return `<div class="off"><div><b>${esc(sh.n)}</b>${mark ? '<mark>Vorschlag</mark>' : ''}<small>${esc(c.L ? `${o[2]}: ${c.L.map(([n, l]) => `${n} × ${nf(l, 2)} m`).join(', ')}` : `${nf(c.n)} × ${o[2]}, je ${eur(c.v)}`)}</small><small>${esc(o[6] === 'u' ? 'Preis nur aus der Suche, nicht nachgeprüft.' : sh.info)}</small><small>${sh.fix || !o.d ? 'Preis vom' : 'Automatisch geprüft am'} ${oDate(o)}</small><a href="${esc(mUrl(o))}" target="_blank" rel="noopener">Zum Shop ↗</a></div><div>${upText(r, c.up)}<small>${u === 'Stück' && !r.packs ? '' : 'zusammen '}${eur(c.eff)}</small></div></div>`; };

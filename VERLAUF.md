@@ -279,6 +279,8 @@ Aufgaben hinzufügen, abhaken, nach Gewerken sortieren, den Fortschritt sehen un
 - 30.12.2026: **1.0.54 – Reiter „Boden“.** Höhen ab Meterriss je Raum (tiefste und höchste Stelle, bis zu 8 Punkte), gemeinsamer Fixpunkt, daraus Dicke von Styropor und
   Ausgleichsschüttung, Liter und Säcke. Die Maße für fünf Räume sind vorbelegt; angenommen ist, dass bis zur Rohdecke (Betonbohlen) gemessen wurde. Offen: Raumflächen und die höchste Stelle im
   Wohnzimmer trägt der Nutzer ein. Kein Nachtrag in Supabase nötig.
+- 30.12.2026: **1.0.55 – Preise für den Bodenausgleich.** Der Grundriss ab 1.2.49 rechnet Leichtausgleichmörtel (`leicht`), gebundene Schüttung (`gsch`) und Abdeckplatten (`abpl8`) aus Messpunkten ab
+  Meterriss. Der Reiter „Boden“ hier und die Messpunkte im Grundriss sind getrennt, noch nicht verbunden. daemmung.shop lehnt GitHub ab (403) und wird nicht mehr abgefragt. Kein Nachtrag in Supabase nötig.
 
 ## Offen / Ideen
 
