@@ -67,12 +67,13 @@ Aufgaben werden nach **Gewerken** sortiert, abgehakt, und der Fortschritt wird a
   (Planvorlagen/Fotos als data:-URL), Nachtrag 1.0.9 in `schema.sql`. Gleiche Sitzung und gleicher Haushalt wie hier.
   Code dort im Abschnitt „Abgleich über Supabase“ (`Sync`).
 
-## Boden (Reiter 📏, seit 1.0.54)
+## Boden (Reiter 📏, seit 1.0.54, seit 1.0.56 mit dem Grundriss verbunden)
 
-- Höhen in mm ab Meterriss nach unten, Abschnitt „Boden“ im Skript. Alles in **einem** Eintrag in `state.notes` (`liste: 'einkauf'`, nie `done`) mit der letzten Zeile
-  `#lvl|{json}`; `lvRec(n)` erkennt ihn, `auxRec` schließt ihn überall aus. Ohne Eintrag gilt `LV0`.
-- `lvCalc(d, r)` rechnet einen Raum: Die Dämmung ist so dick, wie es an der höchsten Stelle passt, die Schüttung füllt den Rest. 1 mm auf 1 m² = 1 Liter.
-  Ab 4 Punkten zählt deren Mittel, sonst das Mittel aus allen Maßen („grob geschätzt“).
+- Messpunkte, Fixpunkt, Belag und Aufbau gehören dem **Grundriss** (dort `r.mp`, `f.mr`, `r.mpCov`, `settings.mrPlan`), auch gerechnet wird nur dort. Der Reiter schickt beim Öffnen
+  `bau-level { on: true }`, zeigt `grundriss-level` an (`lvPlan`) und schickt Eingaben als `bau-level-set { op: mp | fix | opt | cov | apply | take, … }`. Letzter Stand: `bauablaufplan.level`.
+- Texte aus dem Plan immer durch `esc`. `lvDirty` hält Getipptes fest, bis der Plan es bestätigt, `lvLater` sammelt Tastendrücke 700 ms.
+- Der alte eigene Eintrag in `state.notes` (`liste: 'einkauf'`, nie `done`, letzte Zeile `#lvl|{json}`) bleibt: `lvRec(n)` erkennt ihn, `auxRec` schließt ihn überall aus, ohne Eintrag gilt `LV0`.
+  Er gilt nur noch ohne Plan (`lvLocal`, `lvCalc`). Steht etwas davon noch nicht im Plan, bietet `lvPending` die Übernahme an. `rooms[].plan` = Raum im Plan oder `'weg'` = ausgeblendet.
 
 ## Datenmodell
 

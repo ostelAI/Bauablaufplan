@@ -281,6 +281,9 @@ Aufgaben hinzufügen, abhaken, nach Gewerken sortieren, den Fortschritt sehen un
   Wohnzimmer trägt der Nutzer ein. Kein Nachtrag in Supabase nötig.
 - 30.12.2026: **1.0.55 – Preise für den Bodenausgleich.** Der Grundriss ab 1.2.49 rechnet Leichtausgleichmörtel (`leicht`), gebundene Schüttung (`gsch`) und Abdeckplatten (`abpl8`) aus Messpunkten ab
   Meterriss. Der Reiter „Boden“ hier und die Messpunkte im Grundriss sind getrennt, noch nicht verbunden. daemmung.shop lehnt GitHub ab (403) und wird nicht mehr abgefragt. Kein Nachtrag in Supabase nötig.
+- 30.12.2026: **1.0.56 – „Boden“ und Grundriss verbunden (Grundrissplaner 1.2.51).** Wunsch: alles nur einmal eintragen. Messpunkte, Fixpunkt und Aufbau stehen jetzt im Grundriss, der Reiter „Boden“ zeigt
+  und ändert dieselben Werte. Bisherige Werte werden mit einem Tipp in die passenden Räume übernommen und bleiben im alten Eintrag gespeichert. Ausgleich mit EPS-Granulat als Fertigmischung oder zum
+  Selbstmischen, Richtpreise dazu (nicht nachgeprüft). Kein Nachtrag in Supabase nötig.
 
 ## Offen / Ideen
 
