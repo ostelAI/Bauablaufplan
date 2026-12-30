@@ -67,6 +67,13 @@ Aufgaben werden nach **Gewerken** sortiert, abgehakt, und der Fortschritt wird a
   (Planvorlagen/Fotos als data:-URL), Nachtrag 1.0.9 in `schema.sql`. Gleiche Sitzung und gleicher Haushalt wie hier.
   Code dort im Abschnitt „Abgleich über Supabase“ (`Sync`).
 
+## Boden (Reiter 📏, seit 1.0.54)
+
+- Höhen in mm ab Meterriss nach unten, Abschnitt „Boden“ im Skript. Alles in **einem** Eintrag in `state.notes` (`liste: 'einkauf'`, nie `done`) mit der letzten Zeile
+  `#lvl|{json}`; `lvRec(n)` erkennt ihn, `auxRec` schließt ihn überall aus. Ohne Eintrag gilt `LV0`.
+- `lvCalc(d, r)` rechnet einen Raum: Die Dämmung ist so dick, wie es an der höchsten Stelle passt, die Schüttung füllt den Rest. 1 mm auf 1 m² = 1 Liter.
+  Ab 4 Punkten zählt deren Mittel, sonst das Mittel aus allen Maßen („grob geschätzt“).
+
 ## Datenmodell
 
 ```js

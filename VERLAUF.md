@@ -276,6 +276,9 @@ Aufgaben hinzufügen, abhaken, nach Gewerken sortieren, den Fortschritt sehen un
   GitHub Actions ruft montags und donnerstags die Artikelseiten ab (`preise/aktualisieren.py`) und schreibt `preise.json`, die App lädt die Datei. Hornbach bleibt von Hand gepflegt.
   Neu als Shop: heim-baustoffe.de. Kein Nachtrag in Supabase nötig.
 - 29.12.2026: **1.0.53 – Zweiter Weg für die Preise.** Antwortet raw.githubusercontent.com nicht, lädt die App `preise.json` neben sich. Kein Nachtrag in Supabase nötig.
+- 30.12.2026: **1.0.54 – Reiter „Boden“.** Höhen ab Meterriss je Raum (tiefste und höchste Stelle, bis zu 8 Punkte), gemeinsamer Fixpunkt, daraus Dicke von Styropor und
+  Ausgleichsschüttung, Liter und Säcke. Die Maße für fünf Räume sind vorbelegt; angenommen ist, dass bis zur Rohdecke (Betonbohlen) gemessen wurde. Offen: Raumflächen und die höchste Stelle im
+  Wohnzimmer trägt der Nutzer ein. Kein Nachtrag in Supabase nötig.
 
 ## Offen / Ideen
 
