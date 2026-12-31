@@ -293,6 +293,8 @@ Aufgaben hinzufügen, abhaken, nach Gewerken sortieren, den Fortschritt sehen un
   fertige Stockwerke verschwinden von selbst, mit ✕ lässt sich Offenes von Hand ausblenden und wieder zurückholen (gilt auf allen Geräten). Kein Nachtrag in Supabase nötig.
 - 31.12.2026: **1.0.60 – Außenmaße in „Haus nach Maß“ (Grundrissplaner 1.2.54).** Fehler: Die Vorlage legte die Außenmaße auf die Wandmitte, das Haus wurde um eine Wandstärke zu groß. Jetzt gehen die Wände
   nach innen. Am Bauablaufplan selbst ist nichts geändert.
+- 31.12.2026: **1.0.61 – Maßzahlen nach DIN (Grundrissplaner 1.2.55).** Wunsch: Maßketten immer von einer Seite lesen. Zahlen stehen über der Maßlinie, waagerecht von unten, senkrecht immer von rechts
+  lesbar (bis 15° neben der Senkrechten). Am Bauablaufplan selbst ist nichts geändert.
 
 ## Offen / Ideen
 
