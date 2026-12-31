@@ -295,6 +295,8 @@ Aufgaben hinzufügen, abhaken, nach Gewerken sortieren, den Fortschritt sehen un
   nach innen. Am Bauablaufplan selbst ist nichts geändert.
 - 31.12.2026: **1.0.61 – Maßzahlen nach DIN (Grundrissplaner 1.2.55).** Wunsch: Maßketten immer von einer Seite lesen. Zahlen stehen über der Maßlinie, waagerecht von unten, senkrecht immer von rechts
   lesbar (bis 15° neben der Senkrechten). Am Bauablaufplan selbst ist nichts geändert.
+- 31.12.2026: **1.0.62 – Geschosshöhen und kürzere Leiste (Grundrissplaner 1.2.56).** Wunsch: Tür, Fenster, Durchgang als ein Knopf mit Abfrage; Geschosshöhen waren im Block „Höhen“ versteckt und nur je Stockwerk da.
+  Jetzt Seite „Höhen“ links in der Leiste mit Schnitt durch das ganze Haus. Am Bauablaufplan selbst ist nichts geändert.
 
 ## Offen / Ideen
 
