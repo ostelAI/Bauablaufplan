@@ -289,6 +289,8 @@ Aufgaben hinzufügen, abhaken, nach Gewerken sortieren, den Fortschritt sehen un
 - 31.12.2026: **1.0.58 – „Boden“ im Grundriss, Checkliste auf der Startseite (Grundrissplaner 1.2.53).** Der Nutzer wollte „Boden“ nicht unten in der Reiterleiste, sondern im Grundriss links in der Leiste, das
   Laden dauerte zu lange, und die Karte „Was fehlt noch im Grundriss?“ war leicht zu übersehen und führte nur zum Plan. Jetzt stehen die offenen Punkte direkt auf der Karte, Antippen springt zur Stelle.
   Fehler dahinter: Der Sprung ging verloren, wenn der Plan noch nicht geladen war. Kein Nachtrag in Supabase nötig.
+- 31.12.2026: **1.0.59 – Checkliste nach unten, Erledigtes weg.** Wunsch: Es bleibt ein Bauablaufplan, deshalb steht „Was fehlt noch im Grundriss?“ jetzt ganz unten in der Übersicht. Eingetragene Punkte und
+  fertige Stockwerke verschwinden von selbst, mit ✕ lässt sich Offenes von Hand ausblenden und wieder zurückholen (gilt auf allen Geräten). Kein Nachtrag in Supabase nötig.
 
 ## Offen / Ideen
 

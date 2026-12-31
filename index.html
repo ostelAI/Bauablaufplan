@@ -36,7 +36,7 @@ h1{font-size:clamp(20px,6vw,26px);overflow:hidden;text-overflow:ellipsis;margin:
 .ver{font-size:12px;color:var(--muted);margin:2px 0 0 2px}
 .ver b{color:var(--accent);cursor:pointer}
 .iconbtn{background:none;border:0;color:var(--muted);font-size:22px;padding:6px;cursor:pointer}
-.wrap{padding:0 16px}
+.wrap{padding:0 16px;overflow-x:clip}
 .hero{background:var(--card);border-radius:var(--radius);padding:16px;margin:8px 0 14px;border:1px solid var(--line)}
 .hero .big{font-size:34px;font-weight:700}
 .hero .sub{color:var(--muted);font-size:14px}
@@ -65,16 +65,18 @@ h1{font-size:clamp(20px,6vw,26px);overflow:hidden;text-overflow:ellipsis;margin:
 .lateline{font-size:12px;font-weight:700;color:var(--danger);margin-top:4px}
 .cat.lates{border:2px solid var(--danger)}
 /* Als Nächstes */
-.plancheck{background:var(--accent-soft);border:2px solid var(--accent);border-radius:var(--radius);padding:14px;margin:0 0 14px}
-.plancheck[hidden]{display:none}
+.plancheck{background:var(--accent-soft);border:2px solid var(--accent);border-radius:var(--radius);padding:14px;margin:18px 0 14px}
+.plancheck[hidden]{display:none}.plancheck.still{background:none;border:0;padding:0}
 .pch{display:flex;align-items:center;gap:10px}.pch h3{flex:1;margin:0;font-size:18px;line-height:1.25}
-.pch span{flex:none;background:var(--accent);color:#1c1f24;font-weight:700;font-size:15px;border-radius:99px;padding:5px 12px;white-space:nowrap}.pch span.ok{background:var(--ok);color:#fff}
+.pch span{flex:none;background:var(--accent);color:#1c1f24;font-weight:700;font-size:15px;border-radius:99px;padding:5px 12px;white-space:nowrap}
 .plancheck button{display:flex;align-items:center;gap:12px;width:100%;text-align:left;font:inherit;color:inherit;border:0;cursor:pointer}
 .pcf{background:var(--card);border-radius:12px;margin-top:8px;overflow:hidden}.pcf>button{background:none;padding:11px 12px;min-height:48px}
 .plancheck button>span:not(.o){flex:1;min-width:0}.plancheck button b{display:block;font-weight:600;font-size:16px}.plancheck button small{display:block;color:var(--muted);font-size:13.5px;line-height:1.35}
 .plancheck button i{flex:none;font-style:normal;color:var(--muted);font-size:14px;white-space:nowrap}
-.plancheck .pci{border-top:1px solid var(--line)}.plancheck .pci .o{flex:none;width:22px;height:22px;border-radius:50%;border:2px solid var(--accent)}
-.pcf p{margin:0;padding:10px 12px;border-top:1px solid var(--line)}.plancheck>.pcgo{justify-content:center;background:var(--card);border-radius:12px;padding:12px;margin-top:10px;font-weight:600}
+.pci{display:flex;border-top:1px solid var(--line)}.pci button{background:none}.pci button:first-child{padding:10px 0 10px 12px;min-height:48px}
+.plancheck .pcx{flex:none;width:46px;justify-content:center;background:none;color:var(--muted);font-size:16px;padding:0;align-self:stretch}.pch .pcx{height:40px;margin:-6px -8px -6px -4px;align-self:center}
+.pci .o{flex:none;width:22px;height:22px;border-radius:50%;border:2px solid var(--accent)}
+.plancheck .pcs{justify-content:center;background:none;color:var(--muted);font-size:14px;padding:10px 12px;min-height:44px}.pcf .pcs{border-top:1px solid var(--line)}.plancheck>.pcs{margin-top:6px;padding-bottom:0}.plancheck>.pcgo{justify-content:center;background:var(--card);border-radius:12px;padding:12px;margin-top:10px;font-weight:600}
 .nextcard{background:var(--card);border:2px solid var(--accent);border-radius:var(--radius);padding:12px;margin:0 0 14px}
 .nextcard[hidden]{display:none}
 .nexthead{display:flex;align-items:center;gap:8px;margin:0 2px 10px}
@@ -320,8 +322,6 @@ body.planmode.planopen .tabbar{display:none}   /* Projekt im Grundriss offen: Re
     <div class="bar"><i id="pctBar" style="width:0"></i></div>
   </div>
 
-  <section class="plancheck" id="planCheck"></section>
-
   <div class="nextcard" id="nextCard">
     <div class="nexthead"><h3>⭐ Als Nächstes <span class="small" id="nextCount"></span></h3>
       <button type="button" class="sortbtn" data-sortmode="npos">↕ Reihenfolge</button></div>
@@ -339,6 +339,8 @@ body.planmode.planopen .tabbar{display:none}   /* Projekt im Grundriss offen: Re
     </select>
   </div>
   <div class="list" id="list" data-sort="pos"></div>
+
+  <section class="plancheck" id="planCheck" hidden></section>
 </div>
 
 <!-- Notizen und Einkauf: zwei schnelle Listen, gleiche Ansicht (Text je nach Reiter) -->
@@ -513,7 +515,7 @@ body.planmode.planopen .tabbar{display:none}   /* Projekt im Grundriss offen: Re
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 // Bei jeder Änderung hochzählen – und version.json auf denselben Wert setzen!
-const APP_VERSION = '1.0.58';
+const APP_VERSION = '1.0.59';
 const KEY = 'hausausbau-v1'; // Schlüssel bewusst unverändert, damit vorhandene Daten bleiben
 
 // Supabase: dasselbe Projekt wie Haushaltsbuch und Familienplaner (gleicher Login, gleicher Haushalt).
@@ -530,6 +532,10 @@ const LS_SEEN    = 'bauablaufplan.gelesen';   // Version, deren „Was ist neu�
 /* „Was ist neu“: Bei jeder Version oben einen Eintrag ergänzen (kurz, in Alltagssprache).
    Ist die App neuer als die zuletzt gelesene Version, erscheint das Fenster beim Öffnen von selbst. */
 const NEWS = [
+  { v: '1.0.59', d: '31.12.2026', items: [
+    '„Was fehlt noch im Grundriss?“ steht jetzt ganz unten in der Übersicht. Erledigte Punkte und fertige Stockwerke verschwinden von selbst.',
+    'Mit ✕ blendest du einzelne Punkte, ein Stockwerk oder die ganze Karte aus. „Wieder anzeigen“ holt alles zurück.',
+  ] },
   { v: '1.0.58', d: '31.12.2026', items: [
     '„Was fehlt noch im Grundriss?“ zeigt die offenen Punkte jetzt direkt auf der Startseite, je Stockwerk. Antippen springt genau zu der Stelle im Plan.',
     '„Boden“ ist umgezogen: Du findest ihn jetzt im Grundriss links in der Leiste, am Handy in der Karte unter dem Plan. Deine bisherigen Werte sind noch da.',
@@ -930,8 +936,8 @@ function render(){
   });
 
   // „Als Nächstes“ (nur in der Übersicht, nicht beim Suchen): nur Aufgaben mit Stufe „Als Nächstes“
-  $('#nextCard').hidden = $('#planCheck').hidden = inCat || !!q;
-  if (!inCat && !q) pcRender();
+  $('#nextCard').hidden = pcOff = inCat || !!q;
+  pcRender();
   if (!inCat && !q) {
     const nx = nextTasks();
     // Sichtbar sind immer die ersten 5 der Rangliste; im Sortiermodus alle, mit Trennlinie nach Platz 5.
@@ -2385,18 +2391,36 @@ const roomKey = r => String(r || '').trim().toLowerCase();
 function planRooms(){ try { const a = JSON.parse(lsGet(LS_PLANROOMS)); return Array.isArray(a) ? a.filter(x => typeof x === 'string') : []; } catch { return []; } }
 /* Karte „Was fehlt noch im Grundriss?“: Checkliste aus dem Plan, letzter Stand unter LS_PLANCHECK. Damit sie stimmt und der Reiter „Grundriss“ sofort da ist,
    lädt der Plan kurz nach dem Start im Hintergrund (pcLoad). Antippen springt im Plan genau zu diesem Punkt. */
-let planReady = false, pcWait = null, pcOpen = '', pcLate = false;
+let planReady = false, pcWait = null, pcOpen = '', pcLate = false, pcOff = false;   // pcOff = Gewerk offen oder Suche
 function pcGet(){ try { const c = JSON.parse(lsGet(LS_PLANCHECK)); return c && (c.none || (c.all > 0 && Array.isArray(c.floors))) ? c : null; } catch { return null; } }
-function pcRender(){
-  const c = pcGet(), left = c && !c.none ? c.all - c.done : 0, head = (t, n) => `<div class="pch"><h3>📐 ${t}</h3>${n}</div>`;
-  if (!c || c.none) { $('#planCheck').innerHTML = head('Was fehlt noch im Grundriss?', '') + `<p class="small" style="margin:6px 0 0">${c ? 'Sobald dein Haus gezeichnet ist, steht hier, welche Maße und Angaben noch fehlen.' : pcLate ? 'Der Plan antwortet gerade nicht.' : 'Der Plan wird geladen …'}</p>` + (c || pcLate ? '<button type="button" class="pcgo" data-pc="">Zum Grundriss</button>' : ''); return; }
-  $('#planCheck').innerHTML = head(left ? 'Was fehlt noch im Grundriss?' : 'Grundriss vollständig', left ? `<span>${left} offen</span>` : '<span class="ok">✓ fertig</span>') + `<div class="bar"><i style="width:${Math.round(100 * c.done / c.all)}%"></i></div>` + c.floors.map(f => {
-    const no = f.items.filter(e => !e.ok), yes = f.items.filter(e => e.ok), on = pcOpen === f.id, N = no.map(e => e.t);
-    return `<div class="pcf"><button type="button" data-pcf="${esc(f.id)}" aria-expanded="${on}"><span><b>${esc(f.name)}</b>${on ? '' : `<small>${no.length ? esc(N.length > 4 ? N.slice(0, 3).join(', ') + ` und ${N.length - 3} weitere` : N.join(', ')) : 'alles eingetragen'}</small>`}</span><i>${no.length ? no.length + ' offen' : '✓'} ${on ? '▾' : '›'}</i></button>` +
-      (on ? no.map(e => `<button type="button" class="pci" data-pc="${esc(f.id)}" data-k="${esc(e.k)}"><span class="o"></span><span><b>${esc(e.t)}</b><small>${esc(e.sub)}</small></span><i>eintragen ›</i></button>`).join('') + (yes.length ? `<p class="small">✓ Erledigt: ${esc(yes.map(e => e.t).join(', '))}</p>` : '') : '') + '</div>'; }).join('');
+function pcRender(){   // Erledigtes erscheint nicht, von Hand Ausgeblendetes nur als Zeile zum Zurückholen
+  const el = $('#planCheck'), c = pcGet(), H = new Set(pcHide()), head = n => `<div class="pch"><h3>📐 Was fehlt noch im Grundriss?</h3>${n}</div>`, x = (key, name) => `<button type="button" class="pcx" data-pcx="${esc(key)}" aria-label="${esc(name)} ausblenden" title="Ausblenden">✕</button>`;
+  el.hidden = pcOff; el.classList.remove('still');
+  if (!c || c.none) { if (H.has('*')) el.hidden = true; el.innerHTML = head('') + `<p class="small" style="margin:6px 0 0">${c ? 'Sobald dein Haus gezeichnet ist, steht hier, welche Maße und Angaben noch fehlen.' : pcLate ? 'Der Plan antwortet gerade nicht.' : 'Der Plan wird geladen …'}</p>` + (c || pcLate ? '<button type="button" class="pcgo" data-pc="">Zum Grundriss</button>' : ''); return; }
+  const off = (f, e) => H.has('*') || H.has(f.id + '|*') || H.has(f.id + '|' + e.k), F = c.floors.map(f => ({ f, no: f.items.filter(e => !e.ok && !off(f, e)) })), left = F.reduce((n, q) => n + q.no.length, 0);
+  const done = c.floors.reduce((n, f) => n + f.items.filter(e => e.ok).length, 0), gone = c.floors.reduce((n, f) => n + f.items.filter(e => !e.ok).length, 0) - left;
+  if (!left && !gone) { el.hidden = true; el.innerHTML = ''; return; }   // alles eingetragen
+  const back = gone ? `<button type="button" class="pcs" data-pcback="1">${left ? '' : '📐 Grundriss: '}${gone} ausgeblendet · wieder anzeigen</button>` : '';
+  if (!left) { el.classList.add('still'); el.innerHTML = back; return; }
+  el.innerHTML = head(`<span>${left} offen</span>${x('*', 'Karte')}`) + `<div class="bar"><i style="width:${Math.round(100 * done / (done + left))}%"></i></div>` + F.filter(q => q.no.length).map(({ f, no }) => {
+    const on = pcOpen === f.id, N = no.map(e => e.t);
+    return `<div class="pcf"><button type="button" data-pcf="${esc(f.id)}" aria-expanded="${on}"><span><b>${esc(f.name)}</b>${on ? '' : `<small>${esc(N.length > 4 ? N.slice(0, 3).join(', ') + ` und ${N.length - 3} weitere` : N.join(', '))}</small>`}</span><i>${no.length} offen ${on ? '▾' : '›'}</i></button>` +
+      (on ? no.map(e => `<div class="pci"><button type="button" data-pc="${esc(f.id)}" data-k="${esc(e.k)}"><span class="o"></span><span><b>${esc(e.t)}</b><small>${esc(e.sub)}</small></span><i>eintragen ›</i></button>${x(f.id + '|' + e.k, e.t)}</div>`).join('') + `<button type="button" class="pcs" data-pcx="${esc(f.id)}|*">${esc(f.name)} ganz ausblenden</button>` : '') + '</div>'; }).join('') + back;
+}
+/* Ausgeblendetes: ['*' = ganze Karte, 'Stockwerk|*', 'Stockwerk|Punkt'], eigener Eintrag in state.notes, damit es auf PC und iPhone gleich ist.
+   Er sieht aus wie der alte Boden-Eintrag (#lvl|, rooms leer), damit ihn auch ältere Versionen nicht als Einkauf anzeigen. */
+const pcNote = () => state.notes.find(n => n.id === matId('lvl', 'aus'));
+function pcHide(){ const n = pcNote(), d = n && lvRec(n); return d && Array.isArray(d.hide) ? d.hide.filter(v => typeof v === 'string') : []; }
+function pcHideSet(L){
+  const id = matId('lvl', 'aus'), old = pcNote(), text = `Grundriss: ausgeblendete Punkte\n#lvl|${JSON.stringify({ rooms: [], hide: L })}`;
+  if (old) old.text = text; else state.notes.push({ id, text, liste: 'einkauf', done: false, createdAt: Date.now(), doneAt: null });
+  touchNote(id); save(); pcRender();
 }
 $('#planCheck').addEventListener('click', e => {
-  const t = e.target.closest('[data-pcf]'), g = e.target.closest('[data-pc]'); if (t) { pcOpen = pcOpen === t.dataset.pcf ? '' : t.dataset.pcf; pcRender(); return; } if (!g) return;
+  const at = q => e.target.closest(q), x = at('[data-pcx]'), t = at('[data-pcf]'), g = at('[data-pc]');
+  if (at('[data-pcback]')) { pcHideSet([]); return; }
+  if (x) { const v = x.dataset.pcx, L = pcHide(); pcHideSet(v === '*' ? ['*'] : v.endsWith('|*') ? [...L.filter(k => !k.startsWith(v.slice(0, -1))), v] : [...L, v]); return; }
+  if (t) { pcOpen = pcOpen === t.dataset.pcf ? '' : t.dataset.pcf; pcRender(); return; } if (!g) return;
   if (g.dataset.pc) pcWait = { fid: g.dataset.pc, k: g.dataset.k }; showTab('plan'); if (planReady) pcSend();
 });
 function pcSend(){ const w = pcWait; pcWait = null; if (w && ui.tab === 'plan') $('#planFrame').contentWindow.postMessage({ type: 'bau-check', ...w }, '*'); }
@@ -2472,7 +2496,7 @@ const LV0 = { fix: '', fixh: null, ff: 1000, belag: 3, estrich: 52, roll: 30, ma
   rooms: [['Wohnzimmer', 1170, null], ['Küche', 1170, 1130], ['Flur', 1250, 1230], ['Bad', 1260, 1220], ['Ankleide', 1170, 1135]]
     .map(([n, lo, hi], i) => ({ id: 'r' + i, n, a: null, lo, hi, p: [], d: '' })) };
 function lvRec(n){ const i = n.text.indexOf('\n#lvl|'); if (i < 0) return null; try { const d = JSON.parse(n.text.slice(i + 6)); return d && Array.isArray(d.rooms) ? { ...LV0, ...d } : null; } catch { return null; } }
-function lvGet(){ for (const n of state.notes) { const d = lvRec(n); if (d) return d; } return JSON.parse(JSON.stringify(LV0)); }
+function lvGet(){ for (const n of state.notes) { const d = lvRec(n); if (d && !d.hide) return d; } return JSON.parse(JSON.stringify(LV0)); }
 function lvSave(d){
   const id = matId('lvl', 'eg'), text = `Bodenhöhen ab Meterriss\n#lvl|${JSON.stringify(d)}`, old = state.notes.find(n => n.id === id);
   if (old) { if (old.text === text) return; old.text = text; } else state.notes.push({ id, text, liste: 'einkauf', done: false, createdAt: Date.now(), doneAt: null });

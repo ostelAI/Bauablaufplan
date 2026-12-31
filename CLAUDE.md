@@ -63,6 +63,8 @@ Aufgaben werden nach **Gewerken** sortiert, abgehakt, und der Fortschritt wird a
   Der Vergleich zeigt nur Trockenbau, Fußboden und Fußbodenheizung (`pvIn`), der Rest kommt über den Knopf unten (`LS_PVALL`).
 - Zuordnung Aufgabe ↔ Raum über den Namen (`room` der Aufgabe = Raumname im Plan, trim + klein).
 - Checkliste „Was fehlt noch?“ gehört dem Grundriss (dort `chkItems`). Er meldet `grundriss-check { done, all, floors: [{ id, name, items: [{ k, t, ok, sub }] }] }` oder `{ none }`, die Karte `#planCheck` zeigt die offenen Punkte je Stockwerk (`pcRender`, letzter Stand `bauablaufplan.grundriss-check`). Antippen öffnet sie mit `bau-check { fid, k }` genau dort. Texte aus dem Plan immer durch `esc`.
+  Die Karte steht seit 1.0.59 **ganz unten** in der Übersicht (Christians Wunsch: oben gehören die Aufgaben hin). Erledigtes erscheint nicht, ist alles eingetragen, verschwindet sie.
+  Von Hand Ausgeblendetes (`pcHide`): eigener Eintrag in `state.notes` mit `#lvl|{ rooms: [], hide: ['*' | 'Stockwerk|*' | 'Stockwerk|Punkt'] }`, wird abgeglichen, `lvGet` überspringt ihn.
 - Der Plan lädt 1,2 s nach dem Start im Hintergrund (`planLoad`), immer mit derselben Adresse, sonst legt der Service Worker jedes Mal eine neue Kopie ab.
 - Die Zeichnung speichert der Grundrissplaner selbst (IndexedDB) und gleicht sie seit 1.0.9 / Grundrissplaner 1.2.4
   selbst über Supabase ab: Tabellen `bau_grundriss` (eine Zeile je Projekt, JSON) und `bau_grundriss_bilder`
