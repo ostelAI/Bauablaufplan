@@ -291,6 +291,8 @@ Aufgaben hinzufügen, abhaken, nach Gewerken sortieren, den Fortschritt sehen un
   Fehler dahinter: Der Sprung ging verloren, wenn der Plan noch nicht geladen war. Kein Nachtrag in Supabase nötig.
 - 31.12.2026: **1.0.59 – Checkliste nach unten, Erledigtes weg.** Wunsch: Es bleibt ein Bauablaufplan, deshalb steht „Was fehlt noch im Grundriss?“ jetzt ganz unten in der Übersicht. Eingetragene Punkte und
   fertige Stockwerke verschwinden von selbst, mit ✕ lässt sich Offenes von Hand ausblenden und wieder zurückholen (gilt auf allen Geräten). Kein Nachtrag in Supabase nötig.
+- 31.12.2026: **1.0.60 – Außenmaße in „Haus nach Maß“ (Grundrissplaner 1.2.54).** Fehler: Die Vorlage legte die Außenmaße auf die Wandmitte, das Haus wurde um eine Wandstärke zu groß. Jetzt gehen die Wände
+  nach innen. Am Bauablaufplan selbst ist nichts geändert.
 
 ## Offen / Ideen
 

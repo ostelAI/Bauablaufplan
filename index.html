@@ -515,7 +515,7 @@ body.planmode.planopen .tabbar{display:none}   /* Projekt im Grundriss offen: Re
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 // Bei jeder Änderung hochzählen – und version.json auf denselben Wert setzen!
-const APP_VERSION = '1.0.59';
+const APP_VERSION = '1.0.60';
 const KEY = 'hausausbau-v1'; // Schlüssel bewusst unverändert, damit vorhandene Daten bleiben
 
 // Supabase: dasselbe Projekt wie Haushaltsbuch und Familienplaner (gleicher Login, gleicher Haushalt).
@@ -532,6 +532,9 @@ const LS_SEEN    = 'bauablaufplan.gelesen';   // Version, deren „Was ist neu�
 /* „Was ist neu“: Bei jeder Version oben einen Eintrag ergänzen (kurz, in Alltagssprache).
    Ist die App neuer als die zuletzt gelesene Version, erscheint das Fenster beim Öffnen von selbst. */
 const NEWS = [
+  { v: '1.0.60', d: '31.12.2026', items: [
+    'Grundriss, „Haus nach Maß“: Die eingegebenen Außenmaße sind jetzt wirklich die Außenkanten, die Wände gehen nach innen. Die Außenwand kann auch eine eigene Stärke haben.',
+  ] },
   { v: '1.0.59', d: '31.12.2026', items: [
     '„Was fehlt noch im Grundriss?“ steht jetzt ganz unten in der Übersicht. Erledigte Punkte und fertige Stockwerke verschwinden von selbst.',
     'Mit ✕ blendest du einzelne Punkte, ein Stockwerk oder die ganze Karte aus. „Wieder anzeigen“ holt alles zurück.',
