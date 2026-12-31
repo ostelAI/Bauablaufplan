@@ -65,9 +65,16 @@ h1{font-size:clamp(20px,6vw,26px);overflow:hidden;text-overflow:ellipsis;margin:
 .lateline{font-size:12px;font-weight:700;color:var(--danger);margin-top:4px}
 .cat.lates{border:2px solid var(--danger)}
 /* Als Nächstes */
-.plancheck{display:block;width:100%;text-align:left;font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:12px 16px;margin:0 0 14px;cursor:pointer}
+.plancheck{background:var(--accent-soft);border:2px solid var(--accent);border-radius:var(--radius);padding:14px;margin:0 0 14px}
 .plancheck[hidden]{display:none}
-.plancheck .t{display:flex;gap:10px;align-items:baseline}.plancheck .t b{flex:1}.plancheck .t span{color:var(--muted);font-size:14px;white-space:nowrap}
+.pch{display:flex;align-items:center;gap:10px}.pch h3{flex:1;margin:0;font-size:18px;line-height:1.25}
+.pch span{flex:none;background:var(--accent);color:#1c1f24;font-weight:700;font-size:15px;border-radius:99px;padding:5px 12px;white-space:nowrap}.pch span.ok{background:var(--ok);color:#fff}
+.plancheck button{display:flex;align-items:center;gap:12px;width:100%;text-align:left;font:inherit;color:inherit;border:0;cursor:pointer}
+.pcf{background:var(--card);border-radius:12px;margin-top:8px;overflow:hidden}.pcf>button{background:none;padding:11px 12px;min-height:48px}
+.plancheck button>span:not(.o){flex:1;min-width:0}.plancheck button b{display:block;font-weight:600;font-size:16px}.plancheck button small{display:block;color:var(--muted);font-size:13.5px;line-height:1.35}
+.plancheck button i{flex:none;font-style:normal;color:var(--muted);font-size:14px;white-space:nowrap}
+.plancheck .pci{border-top:1px solid var(--line)}.plancheck .pci .o{flex:none;width:22px;height:22px;border-radius:50%;border:2px solid var(--accent)}
+.pcf p{margin:0;padding:10px 12px;border-top:1px solid var(--line)}.plancheck>.pcgo{justify-content:center;background:var(--card);border-radius:12px;padding:12px;margin-top:10px;font-weight:600}
 .nextcard{background:var(--card);border:2px solid var(--accent);border-radius:var(--radius);padding:12px;margin:0 0 14px}
 .nextcard[hidden]{display:none}
 .nexthead{display:flex;align-items:center;gap:8px;margin:0 2px 10px}
@@ -281,40 +288,10 @@ body.planmode.planopen .tabbar{display:none}   /* Projekt im Grundriss offen: Re
 @media print{
   :root{--bg:#fff;--card:#fff;--text:#000;--muted:#555;--line:#ccc}
   body{padding:0}
-  #viewLevel .noprint,header,.tabbar,.fab,.news,.backdrop,.sheet,.dlg,#viewPlan,#viewTasks,#matTabs,#noteForm,#viewNotes .tools,#noteIntro,.matacts,.matseg,.hbtns,.pvline button,.doneblock{display:none!important}
+  header,.tabbar,.fab,.news,.backdrop,.sheet,.dlg,#viewPlan,#viewTasks,#matTabs,#noteForm,#viewNotes .tools,#noteIntro,.matacts,.matseg,.hbtns,.pvline button,.doneblock{display:none!important}
   .mrow,.note{break-inside:avoid}
 }
 .news .new{border-left:3px solid var(--accent);padding-left:10px}
-/* Boden: Höhen ab Meterriss und Ausgleichsschüttung */
-#viewLevel h3{margin:0 0 4px;font-size:17px}
-#viewLevel p{margin:6px 0;font-size:14px;line-height:1.45}
-#viewLevel label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
-#viewLevel input,#viewLevel select{width:100%;min-width:0;padding:11px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text);font-size:16px;font-family:inherit}
-#viewLevel svg{display:block;width:100%;max-width:440px;height:auto;margin:8px auto}
-#viewLevel svg text{fill:var(--text);font-size:12px}
-#viewLevel ol{margin:6px 0;padding-left:20px;font-size:14px;line-height:1.5}
-.lvbox{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px;margin:10px 0;break-inside:avoid}
-.lvbox summary{font-weight:600;cursor:pointer;min-height:28px}
-#viewLevel .two{align-items:flex-end}
-.lvpts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-.lvpts label{margin:4px 0 2px!important}
-.lvpts input{text-align:right;padding:11px 6px!important}
-.lvhead{display:flex;gap:8px;align-items:center}
-.lvhead input{font-weight:600}
-.lvhead button{flex:0 0 44px;height:44px;border:0;background:none;color:var(--danger);font-size:18px;cursor:pointer}
-.lvres{border-top:1px solid var(--line);margin-top:12px;padding-top:8px}
-.lvres .pvline{border:0;padding:3px 0}.lvres .pvline>b{white-space:nowrap}
-.lvwarn{border:1px solid var(--accent);background:var(--accent-soft);border-radius:10px;padding:10px 12px;font-size:14px;margin:8px 0;line-height:1.45}
-.lvwarn.bad{border-color:var(--danger)}
-.lvroom>summary{display:flex;gap:10px;align-items:center;list-style:none}
-.lvroom>summary::-webkit-details-marker{display:none}
-.lvroom>summary b{flex:1;min-width:0}
-.lvroom>summary span{color:var(--muted);font-weight:400;font-size:13px;text-align:right}
-.lvroom>summary::after{content:'›';color:var(--muted);font-size:20px;line-height:1}
-.lvroom[open]>summary::after{transform:rotate(90deg)}
-#viewLevel .lvmap circle{cursor:pointer}
-#viewLevel .btn{width:100%;margin-top:12px}
-#viewLevel :disabled{opacity:.55}
 </style>
 </head>
 <body>
@@ -343,7 +320,7 @@ body.planmode.planopen .tabbar{display:none}   /* Projekt im Grundriss offen: Re
     <div class="bar"><i id="pctBar" style="width:0"></i></div>
   </div>
 
-  <button type="button" class="plancheck" id="planCheck"></button>
+  <section class="plancheck" id="planCheck"></section>
 
   <div class="nextcard" id="nextCard">
     <div class="nexthead"><h3>⭐ Als Nächstes <span class="small" id="nextCount"></span></h3>
@@ -383,7 +360,6 @@ body.planmode.planopen .tabbar{display:none}   /* Projekt im Grundriss offen: Re
 </div>
 
 <!-- Boden: Höhen ab Meterriss, siehe „Boden“ im Skript -->
-<div class="wrap" id="viewLevel" hidden></div>
 
 <!-- Grundriss: der Grundrissplaner (eigene App/eigenes Repo) als iframe, siehe „Grundriss“ im Skript -->
 <div id="viewPlan" hidden><iframe id="planFrame" title="Grundriss" allow="fullscreen" allowfullscreen></iframe></div>
@@ -394,7 +370,6 @@ body.planmode.planopen .tabbar{display:none}   /* Projekt im Grundriss offen: Re
   <button type="button" id="tabTasks" class="on"><b>✅</b>Aufgaben</button>
   <button type="button" id="tabNotes"><b>📝<span class="badge" id="noteBadge" hidden></span></b>Notizen</button>
   <button type="button" id="tabShop"><b>🛒<span class="badge" id="shopBadge" hidden></span></b>Einkauf</button>
-  <button type="button" id="tabLevel"><b>📏</b>Boden</button>
   <button type="button" id="tabPlan"><b>📐</b>Grundriss</button>
 </nav>
 
@@ -538,7 +513,7 @@ body.planmode.planopen .tabbar{display:none}   /* Projekt im Grundriss offen: Re
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 // Bei jeder Änderung hochzählen – und version.json auf denselben Wert setzen!
-const APP_VERSION = '1.0.57';
+const APP_VERSION = '1.0.58';
 const KEY = 'hausausbau-v1'; // Schlüssel bewusst unverändert, damit vorhandene Daten bleiben
 
 // Supabase: dasselbe Projekt wie Haushaltsbuch und Familienplaner (gleicher Login, gleicher Haushalt).
@@ -555,6 +530,12 @@ const LS_SEEN    = 'bauablaufplan.gelesen';   // Version, deren „Was ist neu�
 /* „Was ist neu“: Bei jeder Version oben einen Eintrag ergänzen (kurz, in Alltagssprache).
    Ist die App neuer als die zuletzt gelesene Version, erscheint das Fenster beim Öffnen von selbst. */
 const NEWS = [
+  { v: '1.0.58', d: '31.12.2026', items: [
+    '„Was fehlt noch im Grundriss?“ zeigt die offenen Punkte jetzt direkt auf der Startseite, je Stockwerk. Antippen springt genau zu der Stelle im Plan.',
+    '„Boden“ ist umgezogen: Du findest ihn jetzt im Grundriss links in der Leiste, am Handy in der Karte unter dem Plan. Deine bisherigen Werte sind noch da.',
+    'Der Grundriss lädt im Hintergrund vor und ist beim Antippen schneller da.',
+    'Grundriss: Durchgänge, Türen und Fenster springen nicht mehr an Stellen, an denen ein unsichtbarer Rest einer gelöschten Wand steckt.',
+  ] },
   { v: '1.0.57', d: '30.12.2026', items: [
     'Neue Karte „Was fehlt noch im Grundriss?“ auf der Startseite: Antippen zeigt je Stockwerk, welche Maße und Angaben noch offen sind. Die Liste hakt sich selbst ab.',
   ] },
@@ -1003,7 +984,7 @@ function render(){
     : `<div class="empty">${ui.status==='open' && !q ? 'Nichts offen hier 🎉' : 'Keine Aufgaben gefunden'}</div>`;
 
   renderNotes();
-  if (ui.tab === 'level' && !$('#viewLevel').contains(document.activeElement)) lvRender();   // beim Eintippen nicht dazwischenfunken
+  lvSend();
 
   // Räume für Vorschläge
   const rooms = [...new Set(state.tasks.map(t => t.room).filter(Boolean).concat(planRooms()))].sort((a, b) => a.localeCompare(b, 'de'));
@@ -1577,13 +1558,11 @@ function renderNotes(){
 }
 function showTab(tab){
   const prev = ui.tab;
-  ui.tab = LISTS[tab] || tab === 'plan' || tab === 'level' ? tab : 'tasks';
+  ui.tab = LISTS[tab] || tab === 'plan' ? tab : 'tasks';
   const lst = !!LISTS[ui.tab], plan = ui.tab === 'plan';
   $('#viewNotes').hidden = !lst;
   $('#viewTasks').hidden = ui.tab !== 'tasks';
   $('#viewPlan').hidden = !plan;
-  $('#viewLevel').hidden = ui.tab !== 'level';
-  $('#tabLevel').classList.toggle('on', ui.tab === 'level');
   document.body.classList.toggle('planmode', plan);
   $('#tabTasks').classList.toggle('on', ui.tab === 'tasks');
   $('#tabNotes').classList.toggle('on', ui.tab === 'notes');
@@ -1595,11 +1574,9 @@ function showTab(tab){
   window.scrollTo(0, 0); render();
   if (plan) planOpen();
   if (ui.tab === 'shop') matStart(); else if (prev === 'shop') matStop();
-  if (ui.tab === 'level') lvStart(); else if (prev === 'level') lvStop();
 }
 $('#tabTasks').onclick = () => showTab('tasks');
 $('#tabPlan').onclick = () => showTab('plan');
-$('#tabLevel').onclick = () => showTab('level');
 $('#tabNotes').onclick = () => showTab('notes');
 $('#tabShop').onclick = () => showTab('shop');
 $('#noteForm').addEventListener('submit', e => {
@@ -1669,7 +1646,7 @@ $('#noteClear').onclick = async () => {
   const gone = new Set(done.map(x => x.id));
   state.notes = state.notes.filter(x => !gone.has(x.id)); save(); renderNotes();
 };
-{ const t = lsGet(LS_TAB); if (t === 'plan' || t === 'level') setTimeout(() => showTab(t)); else if (LISTS[t]) { ui.tab = t; $('#viewNotes').hidden = false; $('#viewTasks').hidden = true; if (t === 'shop') setTimeout(matStart);
+{ const t = lsGet(LS_TAB); if (t === 'plan') setTimeout(() => showTab(t)); else if (LISTS[t]) { ui.tab = t; $('#viewNotes').hidden = false; $('#viewTasks').hidden = true; if (t === 'shop') setTimeout(matStart);
   $('#tabTasks').classList.remove('on'); $('#tab' + (t === 'shop' ? 'Shop' : 'Notes')).classList.add('on'); } }
 
 /* ============================== Einkauf: Material aus dem Grundriss ==============================
@@ -2391,32 +2368,45 @@ document.addEventListener('click', e => {
    → bau-progress { rooms: { 'küche': { open, done, total } } }   Aufgaben je Raum (Raumname klein, ohne Leerzeichen außen)
    ← grundriss-hello                                              Plan ist bereit → Fortschritt schicken
    ← grundriss-rooms { rooms: [...] }                             Raumnamen aus dem Plan (Vorschläge im Feld „Raum“)
-   ← grundriss-check { pid, name, done, all, floors }            Stand der Checkliste „Was fehlt noch?“ → Karte auf der Startseite
-   → bau-check                                                    Karte angetippt → Checkliste im Plan öffnen
+   ← grundriss-check { pid, name, done, all, floors } | { none }  Checkliste „Was fehlt noch?“ → Karte auf der Startseite, floors: [{ id, name, items: [{ k, t, ok, sub }] }]
+   → bau-check { fid, k }                                         Punkt angetippt → Checkliste im Plan bei diesem Punkt öffnen
    ← grundriss-room { name }                                      Raum angetippt → Blatt mit seinen Aufgaben
    ← grundriss-nav { hide }                                       Projekt offen → Reiter unten ausblenden, im Hauptmenü des Plans wieder zeigen
    → bau-material { on }                                          Reiter „Einkauf“ offen / verlassen, siehe „Einkauf: Material aus dem Grundriss“
    ← grundriss-material { pid, name, reserve, secs } | { none }   Material fürs ganze Haus: secs = [{ tab, sec, rows: [{ k, n, need, buy, info, u, req, got, packs, pn }] }]
    ← grundriss-einkauf                                            Knopf in der Materialliste des Plans → Reiter „Einkauf“
-   → bau-level { on }                                             Reiter „Boden“ offen / verlassen, siehe „Boden: verbunden mit dem Grundriss“
-   ← grundriss-level { pid, name, opt, opts, covs, floors } | { none }   Höhen ab Meterriss und Vorschlag je Raum
-   → bau-level-set { op, fid, rid, … }                            Eingabe im Reiter „Boden“ (mp, fix, opt, cov, apply, take)
+   → bau-altwerte { rooms, fix }                                  Werte aus dem früheren Reiter „Boden“, siehe „Boden: alte Werte“
+   ← grundriss-altwerte { map }                                   im Plan übernommen oder ausgeblendet
    → bau-open                                                     Reiter „Grundriss“ angetippt → zuletzt benutztes Projekt öffnen
    Die Zeichnung speichert und gleicht der Grundrissplaner selbst ab (IndexedDB + Supabase bau_grundriss*, Nachtrag 1.0.9). */
 const LS_PLANROOMS = 'bauablaufplan.grundriss-raeume', LS_PLANCHECK = 'bauablaufplan.grundriss-check';
 const PLAN_URL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? 'http://localhost:8765/?embed=bau&safe=1' : '../Grundrissapp/?embed=bau&safe=1';
 const roomKey = r => String(r || '').trim().toLowerCase();
 function planRooms(){ try { const a = JSON.parse(lsGet(LS_PLANROOMS)); return Array.isArray(a) ? a.filter(x => typeof x === 'string') : []; } catch { return []; } }
-/* Karte „Was fehlt noch im Grundriss?“: letzter gemeldeter Stand, der Plan wird dafür nicht extra geladen */
-let planReady = false, pcWait = false;
+/* Karte „Was fehlt noch im Grundriss?“: Checkliste aus dem Plan, letzter Stand unter LS_PLANCHECK. Damit sie stimmt und der Reiter „Grundriss“ sofort da ist,
+   lädt der Plan kurz nach dem Start im Hintergrund (pcLoad). Antippen springt im Plan genau zu diesem Punkt. */
+let planReady = false, pcWait = null, pcOpen = '', pcLate = false;
+function pcGet(){ try { const c = JSON.parse(lsGet(LS_PLANCHECK)); return c && (c.none || (c.all > 0 && Array.isArray(c.floors))) ? c : null; } catch { return null; } }
 function pcRender(){
-  let c = null; try { c = JSON.parse(lsGet(LS_PLANCHECK)); } catch {}
-  const ok = c && c.all > 0, all = ok && c.done >= c.all;
-  $('#planCheck').innerHTML = `<div class="t"><b>${all ? '✅ Grundriss vollständig' : '📐 Was fehlt noch im Grundriss?'}</b><span>${ok ? `${c.done} von ${c.all} ›` : 'ansehen ›'}</span></div>` +
-    (ok ? `<div class="bar"><i style="width:${Math.round(100 * c.done / c.all)}%"></i></div>` : '');
+  const c = pcGet(), left = c && !c.none ? c.all - c.done : 0, head = (t, n) => `<div class="pch"><h3>📐 ${t}</h3>${n}</div>`;
+  if (!c || c.none) { $('#planCheck').innerHTML = head('Was fehlt noch im Grundriss?', '') + `<p class="small" style="margin:6px 0 0">${c ? 'Sobald dein Haus gezeichnet ist, steht hier, welche Maße und Angaben noch fehlen.' : pcLate ? 'Der Plan antwortet gerade nicht.' : 'Der Plan wird geladen …'}</p>` + (c || pcLate ? '<button type="button" class="pcgo" data-pc="">Zum Grundriss</button>' : ''); return; }
+  $('#planCheck').innerHTML = head(left ? 'Was fehlt noch im Grundriss?' : 'Grundriss vollständig', left ? `<span>${left} offen</span>` : '<span class="ok">✓ fertig</span>') + `<div class="bar"><i style="width:${Math.round(100 * c.done / c.all)}%"></i></div>` + c.floors.map(f => {
+    const no = f.items.filter(e => !e.ok), yes = f.items.filter(e => e.ok), on = pcOpen === f.id, N = no.map(e => e.t);
+    return `<div class="pcf"><button type="button" data-pcf="${esc(f.id)}" aria-expanded="${on}"><span><b>${esc(f.name)}</b>${on ? '' : `<small>${no.length ? esc(N.length > 4 ? N.slice(0, 3).join(', ') + ` und ${N.length - 3} weitere` : N.join(', ')) : 'alles eingetragen'}</small>`}</span><i>${no.length ? no.length + ' offen' : '✓'} ${on ? '▾' : '›'}</i></button>` +
+      (on ? no.map(e => `<button type="button" class="pci" data-pc="${esc(f.id)}" data-k="${esc(e.k)}"><span class="o"></span><span><b>${esc(e.t)}</b><small>${esc(e.sub)}</small></span><i>eintragen ›</i></button>`).join('') + (yes.length ? `<p class="small">✓ Erledigt: ${esc(yes.map(e => e.t).join(', '))}</p>` : '') : '') + '</div>'; }).join('');
 }
-$('#planCheck').onclick = () => { pcWait = true; showTab('plan'); if (planReady) pcSend(); };
-function pcSend(){ if (!pcWait) return; pcWait = false; if (ui.tab === 'plan') $('#planFrame').contentWindow.postMessage({ type: 'bau-check' }, '*'); }
+$('#planCheck').addEventListener('click', e => {
+  const t = e.target.closest('[data-pcf]'), g = e.target.closest('[data-pc]'); if (t) { pcOpen = pcOpen === t.dataset.pcf ? '' : t.dataset.pcf; pcRender(); return; } if (!g) return;
+  if (g.dataset.pc) pcWait = { fid: g.dataset.pc, k: g.dataset.k }; showTab('plan'); if (planReady) pcSend();
+});
+function pcSend(){ const w = pcWait; pcWait = null; if (w && ui.tab === 'plan') $('#planFrame').contentWindow.postMessage({ type: 'bau-check', ...w }, '*'); }
+function pcGot(d){
+  const n = v => Number.isInteger(v) && v >= 0, t = v => String(v ?? '').slice(0, 200);
+  if (d.none) lsSet(LS_PLANCHECK, '{"none":1}');
+  else if (n(d.done) && n(d.all) && Array.isArray(d.floors)) lsSet(LS_PLANCHECK, JSON.stringify({ done: d.done, all: d.all, floors: d.floors.map(f => ({ id: t(f.id), name: t(f.name), items: (Array.isArray(f.items) ? f.items : []).map(e => ({ k: t(e.k), t: t(e.t), sub: t(e.sub), ok: e.ok ? 1 : 0 })) })) }));
+  pcRender();
+}
+setTimeout(() => { planLoad(); setTimeout(() => { pcLate = !planReady; pcRender(); }, 40000); }, 1200);
 function planLayout(){
   const hb = document.querySelector('header').getBoundingClientRect().bottom;
   document.body.style.setProperty('--plantop', Math.max(0, Math.round(hb)) + 'px');
@@ -2425,7 +2415,7 @@ function planLayout(){
 }
 function planLoad(){   // true = wird jetzt erst geladen
   const fr = $('#planFrame'); if (fr.getAttribute('src')) return false;
-  fr.src = PLAN_URL + '&t=' + Date.now(); return true;   // safe=1: Ränder fürs iPhone hält dieser Rahmen frei. Erst beim ersten Öffnen laden; t umgeht den Browser-Zwischenspeicher → immer die neueste Grundriss-Version
+  fr.src = PLAN_URL; return true;   // safe=1: Ränder fürs iPhone hält dieser Rahmen frei. Immer dieselbe Adresse: Der Service Worker des Grundrisses fragt nach, ob es eine neue Version gibt, und lädt nur dann
 }
 function planOpen(){
   planLayout();
@@ -2445,10 +2435,10 @@ function planSendProgress(){
 window.addEventListener('message', e => {
   if (e.source !== $('#planFrame').contentWindow || !e.data) return;
   const d = e.data;
-  if (d.type === 'grundriss-hello') { planReady = true; planSendProgress(); pcSend(); if (ui.tab === 'shop') matAsk(true); if (ui.tab === 'level') lvPost({ type: 'bau-level', on: true }); }
+  if (d.type === 'grundriss-hello') { planReady = true; planSendProgress(); pcSend(); if (ui.tab === 'shop') matAsk(true); lvSend(true); }
   else if (d.type === 'grundriss-material') matGot(d);
-  else if (d.type === 'grundriss-level') lvGot(d);
-  else if (d.type === 'grundriss-check') { if (Number.isInteger(d.done) && Number.isInteger(d.all)) { lsSet(LS_PLANCHECK, JSON.stringify({ done: d.done, all: d.all })); pcRender(); } }
+  else if (d.type === 'grundriss-altwerte' && d.map) lvTaken(d.map);
+  else if (d.type === 'grundriss-check') pcGot(d);
   else if (d.type === 'grundriss-einkauf') { ui.mtab = 'all'; showTab('shop'); }
   else if (d.type === 'grundriss-rooms' && Array.isArray(d.rooms)) { lsSet(LS_PLANROOMS, JSON.stringify(d.rooms.filter(x => typeof x === 'string').slice(0, 300))); render(); }
   else if (d.type === 'grundriss-room' && typeof d.name === 'string') openRoom(d.name);
@@ -2473,20 +2463,14 @@ function renderRoom(){
 $('#rsClose').onclick = closeSheets;
 $('#rsAdd').onclick = () => openTask(null, ui.room);
 
-/* ============================== Boden: Höhen ab Meterriss ==============================
-   Alle Maße in mm, vom Meterriss nach unten. Ein Eintrag in state.notes (liste 'einkauf', nie erledigt), letzte Zeile #lvl|{json}:
-   { fix, fixh, ff, belag, estrich, roll, mat, min, sack, preis, res, rooms: [{ id, n, a, lo, hi, p: [8], d }] }
-   fixh = Meterriss über Fixpunkt, ff = fertiger Boden unter Meterriss, lo/hi = größtes/kleinstes Maß (tiefste/höchste Stelle), d = Dämmung ('' = Vorschlag).
-   Solange nichts geändert wurde, gilt LV0 (Christians Messung vom 30.12.2026), ohne gespeicherten Eintrag. */
-const LV_MAT = {
-  tb: { n: 'Zementgebundenes EPS-Granulat, ab 15 mm (z. B. Thermobound TB 250 plan)', min: 15, sack: 50 },
-  tz: { n: 'Zementgebundenes EPS-Granulat, ab 30 mm (z. B. Thermozell 250)', min: 30, sack: 80 },
-  own: { n: 'Anderes Produkt', min: 20, sack: 50 } };
+/* ============================== Boden: alte Werte ==============================
+   Den Reiter „Boden“ gab es hier von 1.0.54 bis 1.0.57, jetzt ist er die Seite „Boden“ im Grundriss (dort renderLevel). Geblieben ist sein Eintrag in
+   state.notes (liste 'einkauf', nie erledigt), letzte Zeile #lvl|{json}: { fix, fixh, ff, …, rooms: [{ id, n, lo, hi, p: [8], plan }] }, Maße in mm ab Meterriss.
+   lvSend schickt die Werte an den Plan. Der bietet sie an, solange der Raum dort nicht gemessen ist, und meldet zurück: plan = Raum im Plan oder 'weg' = ausgeblendet.
+   Solange nichts gespeichert ist, gilt LV0 (Messung vom 30.12.2026). */
 const LV0 = { fix: '', fixh: null, ff: 1000, belag: 3, estrich: 52, roll: 30, mat: 'tb', min: 15, sack: 50, preis: null, res: 10,
   rooms: [['Wohnzimmer', 1170, null], ['Küche', 1170, 1130], ['Flur', 1250, 1230], ['Bad', 1260, 1220], ['Ankleide', 1170, 1135]]
     .map(([n, lo, hi], i) => ({ id: 'r' + i, n, a: null, lo, hi, p: [], d: '' })) };
-const LV_POS = ['Ecke 1', 'Ecke 2', 'Ecke 3', 'Ecke 4', 'Mitte', 'Rand 6', 'Rand 7', 'Rand 8'];
-const LV_INS = [0, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120, 130, 140, 150, 160];
 function lvRec(n){ const i = n.text.indexOf('\n#lvl|'); if (i < 0) return null; try { const d = JSON.parse(n.text.slice(i + 6)); return d && Array.isArray(d.rooms) ? { ...LV0, ...d } : null; } catch { return null; } }
 function lvGet(){ for (const n of state.notes) { const d = lvRec(n); if (d) return d; } return JSON.parse(JSON.stringify(LV0)); }
 function lvSave(d){
@@ -2495,260 +2479,17 @@ function lvSave(d){
   touchNote(id); save();
 }
 const lvOk = v => v >= 500 && v <= 2500;   // plausibles Maß in mm
-function lvCalc(d, r){   // ein Raum: { state: 'few' | 'low' | 'ok', … }, Dicken in mm, Schüttung in Litern
-  const pts = (r.p || []).filter(lvOk), all = pts.concat([r.lo, r.hi].filter(lvOk));   // Tippfehler nicht mitrechnen
-  if (!(lvOk(r.lo) && lvOk(r.hi)) && pts.length < 2) return { state: 'few', n: pts.length };
-  const hi = Math.min(...all), lo = Math.max(...all), base = d.ff + d.belag + d.estrich + d.roll, room = hi - base - d.min;   // room = Platz für Dämmung an der höchsten Stelle
-  const auto = Math.max(...LV_INS.filter(x => x <= Math.max(0, room))), ins = r.d === '' || r.d == null ? auto : +r.d, top = base + ins;
-  const avg = l => l.reduce((a, b) => a + b, 0) / l.length, mean = avg(pts.length >= 4 ? pts : all) - top;
-  const out = { n: pts.length, rough: pts.length < 4, hi, lo, auto, ins, top, tmin: hi - top, tmax: lo - top, mean };
-  out.state = out.tmin < d.min ? 'low' : 'ok'; out.miss = d.min - out.tmin;
-  out.lm2 = mean * (1 + d.res / 100); out.l = r.a > 0 ? out.lm2 * r.a : null;   // 1 mm auf 1 m² = 1 Liter
-  return out;
-}
-const lvMm = v => nf(v) + ' mm';
-const lvLine = (a, b, sm) => `<div class="pvline"><div>${a}${sm ? `<small>${sm}</small>` : ''}</div><b>${b}</b></div>`;
-function lvRoomRes(d, r){
-  const c = lvCalc(d, r);
-  if (c.state === 'few') return `<div class="lvwarn">${r.lo > 0 && !(r.hi > 0) ? 'Die höchste Stelle (kleinstes Maß) fehlt noch.' : r.hi > 0 && !(r.lo > 0) ? 'Die tiefste Stelle (größtes Maß) fehlt noch.' : 'Noch keine Maße.'} Trag sie ein oder miss mindestens 4 Punkte.</div>`;
-  let h = '';
-  if (c.state === 'low') h += `<div class="lvwarn bad">An der höchsten Stelle ${c.tmin < 0 ? `fehlen ${lvMm(-c.tmin)}, der Aufbau passt nicht` : `bleiben nur ${lvMm(c.tmin)} für die Schüttung`}. Nötig sind ${lvMm(d.min)}. ${c.ins > c.auto ? 'Nimm dünneres Styropor' : `Der fertige Boden muss mindestens ${lvMm(c.miss)} höher`}.</div>`;
-  h += lvLine('Styropor unter dem Rolljet', c.ins ? lvMm(c.ins) : 'keins', c.ins === c.auto ? 'so dick, wie es an der höchsten Stelle passt' : 'von dir gewählt');
-  h += lvLine('Schüttung abziehen auf', lvMm(c.top), 'Oberkante Schüttung, ab Meterriss nach unten');
-  h += lvLine('Dicke der Schüttung', `${nf(c.tmin)} bis ${lvMm(c.tmax)}`, `im Schnitt ${lvMm(c.mean)}, Höhenunterschied im Raum ${lvMm(c.lo - c.hi)}`);
-  if (c.state === 'ok') h += c.l == null ? lvLine('Bedarf', nf(c.lm2) + ' l je m²', 'Fläche eintragen, dann stehen hier die Säcke') : lvLine('Bedarf', nf(c.l) + ' l', `etwa ${nf(Math.ceil(c.l / d.sack - 1e-6))} Säcke à ${nf(d.sack)} l, mit ${nf(d.res)} % Reserve`);
-  if (c.rough) h += `<p class="small">Grob geschätzt: ${c.n ? `erst ${c.n} von mindestens 4 Punkten` : 'nur höchste und tiefste Stelle bekannt'}.</p>`;
-  return h;
-}
-function lvSum(d){
-  const R = d.rooms.map(r => ({ r, c: lvCalc(d, r) })), ok = R.filter(x => x.c.state === 'ok' && x.c.l != null), l = ok.reduce((a, x) => a + x.c.l, 0), open = R.filter(x => !ok.includes(x));
-  const why = x => x.c.state === 'few' ? 'Maße fehlen' : x.c.state === 'low' ? 'Höhe passt nicht' : 'Fläche fehlt', bags = Math.ceil(l / d.sack - 1e-6);
-  let h = '<h3>Bedarf zusammen</h3>';
-  if (ok.length) {
-    h += `<div class="big">${nf(bags)} Säcke à ${nf(d.sack)} l</div><p>${nf(l)} Liter Schüttung für ${nf(ok.reduce((a, x) => a + x.r.a, 0), 1)} m², mit ${nf(d.res)} % Reserve${d.preis > 0 ? `, zusammen ${eur(bags * d.preis)}` : ''}.</p>`;
-    const I = new Map(); for (const x of ok) if (x.c.ins) I.set(x.c.ins, (I.get(x.c.ins) || 0) + x.r.a);
-    for (const [k, a] of [...I].sort((x, y) => x[0] - y[0])) h += lvLine(`Styropor ${lvMm(k)}`, nf(a, 1) + ' m²', 'ohne Verschnitt');
-  }
-  if (open.length) h += `<div class="lvwarn">Noch nicht dabei: ${open.map(x => `${esc(x.r.n || 'Raum')} (${why(x)})`).join(', ')}.</div>`;
-  const K = R.filter(x => x.c.state !== 'few').sort((a, b) => a.c.hi - b.c.hi)[0];
-  if (K) h += `<p>Höchste Stelle im Haus: <b>${esc(K.r.n || 'Raum')}</b>, ${lvMm(K.c.hi)} unter dem Meterriss. Sie bestimmt, wie viel Styropor dort noch passt.</p>`;
-  return h;
-}
-function lvFixText(d){
-  if (!(d.fixh > 0)) return 'Miss am Fixpunkt senkrecht hoch bis zum Meterriss und trag das Maß ein.';
-  const x = d.fixh - d.ff; return `Der fertige Boden liegt damit ${x === 0 ? 'genau auf Höhe vom Fixpunkt' : `${lvMm(Math.abs(x))} ${x > 0 ? 'über' : 'unter'} dem Fixpunkt`}.`;
-}
-function lvSvg(d){   // Schnitt, nicht maßstäblich
-  const L = [[d.bn || 'Mikrozement', d.belag, 8, '--muted'], ['Estrich mit Rohr', d.estrich, 26, '--line'], ['Rolljet', d.roll, 18, '--accent-soft'], ['Styropor', null, 20, '--ok-soft'], [d.an || 'Schüttung', null, 24, '--accent']]; let y = 92, g = '';
-  for (const [n, v, h, c] of L) { g += n === 'Schüttung' ? `<path d="M96 ${y}H215V${y + 14}L175 ${y + 26}L135 ${y + 12}L96 ${y + 22}Z" fill="var(${c})" opacity=".55"/>` : `<rect x="96" y="${y}" width="119" height="${h}" fill="var(${c})" stroke="var(--muted)" stroke-width=".6"/>`; g += `<text x="222" y="${y + h / 2 + 4}">${n}${v ? ' ' + nf(v) : ''}</text>`; y += h; }
-  return `<svg viewBox="0 0 340 222" role="img" aria-label="Schnitt: vom Fixpunkt zum Meterriss, von dort nach unten bis zur Rohdecke">
-    <line x1="10" y1="24" x2="330" y2="24" stroke="var(--danger)" stroke-width="2" stroke-dasharray="7 4"/><text x="222" y="17" font-weight="700">Meterriss</text>
-    <rect x="10" y="100" width="52" height="8" fill="var(--text)"/><text x="10" y="123">Fixpunkt</text><path d="M36 98V28M32 34L36 26L40 34" fill="none" stroke="var(--text)" stroke-width="1.5"/>
-    <path d="M205 26V90M201 84L205 91L209 84" fill="none" stroke="var(--text)" stroke-width="1.2"/><text x="222" y="62">bis Boden: ${nf(d.ff)}</text>
-    ${g}<path d="M96 ${y - 2}L135 ${y - 12}L175 ${y + 2}L215 ${y - 10}V${y + 14}H96Z" fill="var(--muted)" opacity=".5"/><text x="100" y="${y + 12}">${d.rn || 'Betonbohlen'}</text>
-    <path d="M84 26V${y - 5}M80 ${y - 12}L84 ${y - 4}L88 ${y - 12}" fill="none" stroke="var(--danger)" stroke-width="1.8"/><text x="100" y="50" font-weight="700">← messen</text></svg>`;
-}
-const LV_MAP = `<svg viewBox="0 0 340 118" role="img" aria-label="Lage der Messpunkte im Raum"><rect x="85" y="6" width="170" height="106" rx="4" fill="none" stroke="var(--muted)" stroke-width="2"/>${[[103, 24, 1], [237, 24, 2], [237, 94, 3], [103, 94, 4], [170, 59, 5], [170, 24, 6], [237, 59, 7], [170, 94, 8]].map(([x, y, n]) => `<circle cx="${x}" cy="${y}" r="11" fill="${n < 6 ? 'var(--accent)' : 'var(--accent-soft)'}"/><text x="${x}" y="${y + 4}" text-anchor="middle" style="${n < 6 ? 'fill:#1c1f24' : ''}">${n}</text>`).join('')}</svg>`;
-const lvIn = (k, v, l, ph) => `<div><label>${l}<input data-lv="${k}" inputmode="decimal" autocomplete="off" value="${esc(numOut(v))}" placeholder="${ph || ''}"></label></div>`;
-function lvLocal(){   // ohne Grundriss: Eingabe und Rechnung nur hier
-  const d = lvGet(), open = new Set([...document.querySelectorAll('#viewLevel details[open]')].map(x => x.id));
-  $('#viewLevel').innerHTML = `
-    <h2 style="margin:8px 2px 0;font-size:22px">📏 Bodenhöhen</h2>
-    <p class="small" style="margin:4px 2px 0">Alle Maße in Millimetern, vom Meterriss senkrecht nach unten bis auf die Rohdecke (Betonbohlen, nach dem Rückbau).</p>
-    <div class="lvbox"><h3>1. Fixpunkt und Meterriss</h3>
-      <p>Der Fixpunkt ist eine Stelle, die beim Umbau bleibt, zum Beispiel die Türschwelle zum Treppenhaus. Von ihm aus trägst du den Meterriss einmal an und überträgst ihn mit dem Laser in alle Räume.</p>
-      ${lvSvg(d)}
-      <label>Mein Fixpunkt<input data-lv="fix" data-text="1" autocomplete="off" value="${esc(d.fix)}" placeholder="z. B. Oberkante Schwelle Wohnungstür"></label>
-      <div class="two">${lvIn('fixh', d.fixh, 'Meterriss über Fixpunkt', 'z. B. 1000')}${lvIn('ff', d.ff, 'Fertiger Boden unter Meterriss')}</div>
-      <p id="lvFix">${lvFixText(d)}</p>
-      <details id="lvHow" class="noprint"><summary>So misst du</summary><ol>
-        <li>Fixpunkt mit einem Strich markieren und fotografieren.</li>
-        <li>Laser aufstellen, Meterriss über dem Fixpunkt anzeichnen und das Maß oben eintragen.</li>
-        <li>Die Laserlinie in jedem Raum an die Wand übertragen. Stellst du den Laser um, richte ihn wieder an einem vorhandenen Strich aus.</li>
-        <li>Je Raum 4 bis 8 Punkte messen, in den Ecken etwa 30 cm von der Wand weg. Beulen und Stahlträger extra als höchste Stelle eintragen.</li>
-        <li>Zum Schluss noch einmal am Fixpunkt nachmessen. Weicht es mehr als 2 mm ab, stimmt eine Übertragung nicht.</li></ol></details></div>
-    <details class="lvbox" id="lvLayers"><summary>2. Aufbau und Schüttung</summary>
-      <div class="two">${lvIn('belag', d.belag, 'Mikrozement')}${lvIn('estrich', d.estrich, 'Estrich mit Rohr')}${lvIn('roll', d.roll, 'Rolljet')}</div>
-      <p class="small">52 mm Estrich sind 17 mm Rohr und 35 mm darüber. Was dein Fließestrich braucht, steht im Datenblatt.</p>
-      <label>Schüttung<select data-lv="mat">${Object.entries(LV_MAT).map(([k, m]) => `<option value="${k}"${k === d.mat ? ' selected' : ''}>${esc(m.n)}</option>`).join('')}</select></label>
-      <div class="two">${lvIn('min', d.min, 'Mindestdicke mm')}${lvIn('sack', d.sack, 'Liter je Sack')}</div>
-      <div class="two">${lvIn('preis', d.preis, 'Preis je Sack in €', 'optional')}${lvIn('res', d.res, 'Reserve in %')}</div>
-      <p class="small">Lose Trockenschüttung nur nehmen, wenn der Hersteller sie unter Fließestrich freigibt.</p></details>
-    <div class="section">3. Räume</div>
-    <details class="lvbox noprint" id="lvMap"><summary>Wo messe ich?</summary>${LV_MAP}<p>1 bis 5 zuerst: vier Ecken und die Mitte. 6 bis 8 in großen oder welligen Räumen dazu.</p></details>
-    ${d.rooms.map(r => `<div class="lvbox" data-room="${esc(r.id)}">
-      <div class="lvhead"><input data-lv="n" data-text="1" value="${esc(r.n)}" aria-label="Raumname" placeholder="Raum"><button type="button" class="noprint" data-lvdel="${esc(r.id)}" aria-label="Raum löschen">✕</button></div>
-      <div class="two">${lvIn('a', r.a, 'Fläche in m²', 'm²')}<div><label>Styropor<select data-lv="d"><option value="">Vorschlag</option>${LV_INS.map(x => `<option value="${x}"${r.d !== '' && r.d != null && +r.d === x ? ' selected' : ''}>${x ? x + ' mm' : 'keins'}</option>`).join('')}</select></label></div></div>
-      <div class="two">${lvIn('lo', r.lo, 'Größtes Maß (tiefste Stelle)')}${lvIn('hi', r.hi, 'Kleinstes Maß (höchste Stelle)')}</div>
-      <div class="lvpts">${LV_POS.map((n, i) => lvIn('p' + i, r.p && r.p[i], n)).join('')}</div>
-      <p class="lvwarn lvcm" hidden></p><div class="lvres">${lvRoomRes(d, r)}</div></div>`).join('')}
-    <button type="button" class="linkbtn noprint" id="lvAdd">+ Raum</button>
-    <div class="pvbox best" id="lvSum">${lvSum(d)}</div>`;
-  for (const id of open) { const x = document.getElementById(id); if (x) x.open = true; }
-  document.querySelectorAll('#viewLevel [data-room]').forEach(lvCheck);
-}
-function lvCheck(box){   // Tippfehler und cm statt mm auffangen
-  const bad = [...box.querySelectorAll('[data-lv=lo],[data-lv=hi],.lvpts input')].filter(i => { const v = numIn(i.value); return i.value.trim() && !lvOk(v); });
-  const w = box.querySelector('.lvcm'); w.hidden = !bad.length; w.textContent = bad.length ? `Bitte prüfen: ${bad.map(i => i.value).join(', ')}. Erwartet werden Millimeter, also 1170 statt 117 oder 1,17. Solange rechnet die App ohne diesen Wert.` : '';
-}
-$('#viewLevel').addEventListener('input', e => {
-  const k = e.target.dataset.lv; if (!k) return;
-  const d = lvGet(), box = e.target.closest('[data-room]'), o = box ? d.rooms.find(r => r.id === box.dataset.room) : d; if (!o) return;
-  const v = e.target.dataset.text || e.target.tagName === 'SELECT' ? e.target.value : numIn(e.target.value);
-  if (/^p\d$/.test(k)) { o.p = LV_POS.map((_, i) => (o.p && o.p[i]) ?? null); o.p[+k[1]] = v; }
-  else o[k] = v == null && !box && !['fixh', 'preis'].includes(k) ? (k === 'sack' ? LV_MAT[d.mat].sack : LV0[k]) : k === 'sack' && !(v > 0) ? LV_MAT[d.mat].sack : v;
-  if (k === 'mat') { d.min = LV_MAT[v].min; d.sack = LV_MAT[v].sack; $('#viewLevel [data-lv=min]').value = d.min; $('#viewLevel [data-lv=sack]').value = d.sack; }
-  lvSave(d);
-  $('#lvFix').textContent = lvFixText(d); $('#lvSum').innerHTML = lvSum(d);
-  document.querySelectorAll('#viewLevel [data-room]').forEach(b => { const r = d.rooms.find(x => x.id === b.dataset.room); if (r && (!box || b === box)) b.querySelector('.lvres').innerHTML = lvRoomRes(d, r); });
-  if (box) lvCheck(box);
-});
-$('#viewLevel').addEventListener('change', e => { if (e.target.dataset.lv === 'ff') { const s = $('#viewLevel svg'); if (s) s.outerHTML = lvSvg(lvGet()); } });
-$('#viewLevel').addEventListener('click', async e => {
-  if (e.target.closest('#lvAdd')) { const d = lvGet(); d.rooms.push({ id: uid(), n: '', a: null, lo: null, hi: null, p: [], d: '' }); lvSave(d); lvRender(); const b = document.querySelectorAll('#viewLevel [data-room]'); b[b.length - 1].querySelector('input').focus(); return; }
-  const del = e.target.closest('[data-lvdel]'); if (!del) return;
-  const name = lvGet().rooms.find(r => r.id === del.dataset.lvdel)?.n || 'Raum';
-  if (!await ask(`${name} mit allen Messpunkten löschen?`)) return;
-  const d = lvGet(); d.rooms = d.rooms.filter(r => r.id !== del.dataset.lvdel); lvSave(d); lvRender();
-});
-
-/* ============================== Boden: verbunden mit dem Grundriss ==============================
-   Seit 1.0.56 gehören Messpunkte, Fixpunkt und Aufbau dem Grundriss (dort r.mp, f.mr, settings.mrPlan). Dieser Reiter lädt den Plan im Hintergrund, zeigt
-   seine Werte (grundriss-level) und schickt Eingaben zurück (bau-level-set). Gerechnet wird nur im Grundriss.
-   lvLocal mit dem eigenen Eintrag #lvl| gilt nur noch, solange es keinen Plan mit Räumen gibt. Werte von dort übernimmt lvPending in den Plan, r.plan = Raum im Plan, 'weg' = ausgeblendet. */
-const LS_LEVEL = 'bauablaufplan.level', LS_LVF = 'bauablaufplan.level-stock';
-let lvP = { st: '', d: null }, lvTimer = null, lvKey = '', lvWait = null; const lvMore = {}, lvDirty = new Map();   // lvDirty = eingetippt, im Plan noch nicht bestätigt
-try { const c = JSON.parse(lsGet(LS_LEVEL)); if (c && Array.isArray(c.floors)) lvP.d = c; } catch {}
-function lvPost(m){ const fr = $('#planFrame'); if (fr.contentWindow && fr.getAttribute('src')) fr.contentWindow.postMessage(m, '*'); }
-function lvStart(){
-  lvP.st = 'load'; clearTimeout(lvTimer); lvTimer = setTimeout(() => { if (lvP.st === 'load') { lvP.st = 'late'; if (ui.tab === 'level') lvRender(); } }, 25000);
-  if (!planLoad()) lvPost({ type: 'bau-level', on: true }); lvRender();
-}
-function lvStop(){ lvFlush(); clearTimeout(lvTimer); lvP.st = ''; lvPost({ type: 'bau-level', on: false }); }
-function lvGot(d){
-  clearTimeout(lvTimer);
-  if (Array.isArray(d.floors)) { lvP = { st: 'ok', d }; lsSet(LS_LEVEL, JSON.stringify(d)); } else if (d.none) { lvP = { st: 'none', d: null }; lsSet(LS_LEVEL, ''); } else lvP.st = 'late';
-  if (ui.tab === 'level') lvRender();
-}
-function lvRender(){
-  if (lvP.d && lvP.d.floors.length) { lvPlan(); return; } lvKey = '';
-  if (lvP.st === 'load') { $('#viewLevel').innerHTML = '<h2 style="margin:8px 2px 0;font-size:22px">📏 Bodenhöhen</h2><p class="small" style="margin:8px 2px">Der Grundriss wird geladen …</p>'; return; }
-  lvLocal(); $('#viewLevel h2').insertAdjacentHTML('afterend', `<div class="lvwarn">${lvP.st === 'late' ? 'Der Grundriss antwortet gerade nicht. Öffne den Reiter später noch einmal.' : 'Im Grundriss ist noch kein Raum gezeichnet. Bis dahin stehen deine Werte nur hier, danach übernimmst du sie mit einem Tipp in den Plan.'}</div>`);
-}
 const lvVals = (r, ff) => {   // alte Einträge → Werte in der Reihenfolge der Messpunkte, höchste und tiefste Stelle auf freie Plätze
   const V = (r.p || []).slice(0, 8).map(v => lvOk(v) ? v : null); while (V.length && V[V.length - 1] == null) V.pop();
   for (const x of [r.lo, r.hi]) if (lvOk(x) && !V.includes(x)) { const i = V.indexOf(null); if (i >= 0) V[i] = x; else if (V.length < 8) V.push(x); } return V.map(v => v == null ? null : Math.round(v - (ff - 1000))); };
-function lvPending(d){ const all = d.floors.flatMap(x => x.rooms), L = lvGet(); return L.rooms.filter(r => r.plan !== 'weg' && lvVals(r, L.ff).length && !all.some(q => (q.id === r.plan || roomKey(q.name) === roomKey(r.n)) && q.v.some(Boolean))); }
-function lvFloor(d){   // gewähltes Stockwerk, sonst das mit den meisten Messungen oder passenden Raumnamen
-  const w = lsGet(LS_LVF), N = new Set(lvGet().rooms.map(r => roomKey(r.n))), rate = f => f.rooms.filter(r => r.v.some(Boolean)).length * 100 + f.rooms.filter(r => N.has(roomKey(r.name))).length;
-  return d.floors.find(f => f.id === w) || [...d.floors].sort((a, b) => rate(b) - rate(a))[0];
+let lvLast = '';
+function lvSend(now){
+  if (!planReady) return; const L = lvGet(), R = L.rooms.filter(r => r.plan !== 'weg').map(r => ({ id: r.id, n: r.n, rid: r.plan, v: lvVals(r, L.ff) })).filter(r => r.v.length);
+  const m = { type: 'bau-altwerte', rooms: R, fix: L.fix || L.fixh ? { n: L.fix, up: ((L.fixh || 1000) - (L.ff - 1000)) / 1000 } : null }, k = JSON.stringify(m); if (k === lvLast && !now) return;
+  lvLast = k; $('#planFrame').contentWindow.postMessage(m, '*');
 }
-const lvCnt = r => Math.min(8, Math.max(5, r.v.length, lvMore[r.id] || 0)), lvName = r => r.name || 'Raum ohne Namen', lvM2 = r => nf(r.a, 1) + ' m²';
-const lvParse = t => { let s = String(t || '').trim(); if (!s) return null; s = s.replace(/[^\d.,]/g, ''); s = /^\d{1,2}\.\d{3}$/.test(s) ? s.replace('.', '') : s.replace(',', '.'); const x = parseFloat(s), v = Math.round(x < 10 ? x * 1000 : x < 400 ? x * 10 : x); return v >= 300 && v <= 5000 ? v : NaN; };   // 1170, 117 oder 1,17
-const lvSel = (k, L, l) => `<label>${l}<select data-lp="opt" data-k="${k}">${L.map(([v, n]) => `<option value="${esc(v)}">${esc(n)}</option>`).join('')}</select></label>`;
-function lvMap(r){   // Raumform mit nummerierten Messpunkten
-  const w = Math.max(...r.pts.map(p => p[0])), h = Math.max(...r.pts.map(p => p[1])), k = Math.min(312 / w, 170 / h), X = p => (14 + p[0] * k).toFixed(1), Y = p => (14 + p[1] * k).toFixed(1);
-  return `<svg class="lvmap" viewBox="${-(340 - w * k - 28) / 2} 0 340 ${Math.round(h * k + 28)}" role="img" aria-label="Lage der Messpunkte"><path d="M${r.pts.map(p => X(p) + ' ' + Y(p)).join('L')}Z" fill="none" stroke="var(--muted)" stroke-width="2"/>${r.at.slice(0, lvCnt(r)).map((p, i) => `<circle data-lpt="${i}" cx="${X(p)}" cy="${Y(p)}" r="12" fill="${r.v[i] ? 'var(--accent)' : 'var(--card)'}" stroke="var(--accent)" stroke-width="1.6"/><text x="${X(p)}" y="${(+Y(p) + 4).toFixed(1)}" text-anchor="middle" pointer-events="none" style="${r.v[i] ? 'fill:#1c1f24' : ''}">${i + 1}</text>`).join('')}</svg>`;
-}
-function lvRes(r){
-  if (r.lo == null) return '<p class="small">Noch nichts gemessen. Trag 4 bis 8 Punkte ein, 1170, 117 oder 1,17 geht alles.</p>';
-  const span = r.lo === r.hi ? lvMm(r.lo) : `${nf(r.lo)} bis ${lvMm(r.hi)}`, few = r.cnt < 4 ? `<p class="small">Erst ${r.cnt} von mindestens 4 Punkten gemessen, die Menge ist noch grob.</p>` : '';
-  if (r.miss) return lvLine('Gemessen', span) + `<div class="lvwarn bad">Der Aufbau passt nicht: An Messpunkt ${r.pt} fehlen ${lvMm(r.miss)}. Nimm eine dünnere Dämmrolle, einen dünneren Ausgleich oder leg den Meterriss höher.</div>${few}`;
-  return lvLine('Gemessen', span, r.lo === r.hi ? '' : `Unterschied ${lvMm(r.hi - r.lo)}, höchste Stelle bei Punkt ${r.pt}`) + r.lay.filter(l => l[1]).map(l => lvLine(esc(l[0]), esc(l[1]))).join('') + lvLine('Ausgleich abziehen auf', lvMm(r.top), 'ab Meterriss nach unten')
-    + lvLine('Bedarf Ausgleich', nf(r.lit) + ' l', esc(r.need)) + few + (r.warn ? '<p class="small">Unter 30 mm muss der Ausgleich fest am Rohboden haften: sauber und vorbehandelt nach Datenblatt.</p>' : '')
-    + (r.st === 'same' ? '<p class="small">✓ Steht so im Grundriss.</p>' : r.st === 'other' ? '<p class="small">Im Grundriss steht noch ein anderer Aufbau.</p>' : '');
-}
-function lvTotal(d, f){
-  const ok = f.rooms.filter(r => r.lay), neu = ok.filter(r => r.st !== 'same'), leer = f.rooms.filter(r => r.lo == null), bad = f.rooms.filter(r => r.miss);
-  return `<h3>Bedarf zusammen</h3>${f.need ? `<p><b>${esc(f.need)}</b>${d.reserve ? `, mit ${nf(d.reserve)} % Reserve` : ''}</p>` : '<p>Sobald ein Raum gemessen ist, steht hier die Menge.</p>'}${f.note ? `<div class="lvwarn">${esc(f.note)}</div>` : ''}
-    ${bad.length ? `<p>Passt noch nicht: ${esc(bad.map(lvName).join(', '))}.</p>` : ''}${leer.length ? `<p>Noch nicht gemessen: ${esc(leer.map(lvName).join(', '))}.</p>` : ''}
-    ${d.ask ? '<div class="lvwarn">Der fertige Boden ist jetzt höher. Im Grundriss wartet dazu eine Frage zu den Fensterhöhen.</div><button type="button" class="btn primary noprint" data-lpact="plan">Zum Grundriss</button>'
-      : neu.length ? `<button type="button" class="btn primary noprint" data-lpact="apply">Aufbau für ${neu.length} ${neu.length > 1 ? 'Räume' : 'Raum'} in den Grundriss übernehmen</button><p class="small">Danach stehen die Mengen auch im Einkauf.</p>` : ok.length ? '<p>✓ Der Aufbau steht im Grundriss, die Mengen stehen im Einkauf.</p><button type="button" class="linkbtn noprint" data-lpact="shop">Zum Einkauf</button>' : ''}`;
-}
-function lvPlan(){
-  const d = lvP.d, f = lvFloor(d), root = $('#viewLevel'), pend = lvPending(d), L = lvGet(), key = JSON.stringify([d.pid, d.name, f.id, d.floors.map(x => [x.id, x.name]), f.rooms.map(r => [r.id, r.name, r.a, lvCnt(r)]), pend.map(r => r.id)]);
-  if (key !== lvKey || !root.querySelector('#lpHead')) {
-    const open = new Set([...root.querySelectorAll('details[open]')].map(x => x.id)), a = root.contains(document.activeElement) && document.activeElement.dataset.f ? { f: document.activeElement.dataset.f, v: document.activeElement.value } : null; lvKey = key;
-    const free = f.rooms.filter(r => !r.v.some(Boolean));
-    root.innerHTML = `
-    <h2 style="margin:8px 2px 0;font-size:22px">📏 Bodenhöhen</h2>
-    <p class="small" style="margin:4px 2px 0" id="lpHead"></p>
-    ${d.floors.length > 1 ? `<label>Stockwerk<select data-lp="floor">${d.floors.map(x => `<option value="${esc(x.id)}"${x === f ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>` : ''}
-    ${pend.length ? `<div class="lvbox noprint" id="lpPend"><h3>Deine bisherigen Werte</h3><p>Diese Maße stehen noch nicht im Grundriss. Wähl je Zeile den Raum im Plan, dann übernehme ich sie.</p>
-      ${pend.map(r => { const V = lvVals(r, L.ff).filter(Boolean), hit = free.find(q => roomKey(q.name) === roomKey(r.n)); return `<label>${esc(r.n || 'Raum')}: ${V.map(v => nf(v)).join(', ')} mm<select data-take="${esc(r.id)}"><option value="">noch nicht übernehmen</option>${free.map(q => `<option value="${esc(q.id)}"${q === hit ? ' selected' : ''}>${esc(lvName(q))}, ${lvM2(q)}</option>`).join('')}</select></label>`; }).join('')}
-      <button type="button" class="btn primary" data-lpact="take">In den Grundriss übernehmen</button><p class="small">Die Werte landen der Reihe nach auf Messpunkt 1, 2 und so weiter. Passt die Stelle nicht, zieh den Punkt am PC im Grundriss dorthin. Fehlt ein Raum in der Liste, zeichne ihn dort zuerst.</p><button type="button" class="linkbtn" data-lpact="hide">Werte nicht übernehmen, ausblenden</button></div>` : ''}
-    <div class="lvbox"><h3>1. Fixpunkt und Meterriss</h3>
-      <p>Der Fixpunkt ist eine Stelle, die beim Umbau bleibt, zum Beispiel die Türschwelle zum Treppenhaus. Von ihm aus trägst du den Meterriss einmal an und überträgst ihn mit dem Laser in alle Räume. Er liegt 1,00 m über dem fertigen Boden.</p>
-      <div data-o="svg"></div>
-      <label>Mein Fixpunkt<input data-lp="fn" data-f="fn" autocomplete="off" placeholder="z. B. Schwelle Wohnungstür"></label>
-      <label>Meterriss über dem Fixpunkt in mm<input data-lp="fu" data-f="fu" inputmode="decimal" autocomplete="off" placeholder="z. B. 1000"></label>
-      <p data-o="fix"></p>
-      <details id="lvHow" class="noprint"><summary>So misst du</summary><ol>
-        <li>Fixpunkt mit einem Strich markieren und fotografieren.</li>
-        <li>Laser aufstellen, Meterriss über dem Fixpunkt anzeichnen und das Maß oben eintragen.</li>
-        <li>Die Laserlinie in jedem Raum an die Wand übertragen. Stellst du den Laser um, richte ihn wieder an einem vorhandenen Strich aus.</li>
-        <li>Je Raum 4 bis 8 Punkte vom Meterriss senkrecht nach unten bis auf den Rohboden messen. Beulen und Stahlträger als eigenen Punkt eintragen.</li>
-        <li>Zum Schluss noch einmal am Fixpunkt nachmessen. Weicht es mehr als 2 mm ab, stimmt eine Übertragung nicht.</li></ol></details></div>
-    <details class="lvbox" id="lvLayers"><summary>2. Aufbau und Ausgleich</summary>
-      ${lvSel('lev', d.opts.lev, 'Ausgleich')}${lvSel('base', d.opts.base, 'Rohboden')}<div class="two">${lvSel('tack', d.opts.tack, 'Dämmrolle (Rolljet)')}${lvSel('scr', d.opts.scr, 'Estrich')}</div>
-      <p class="small">Das Styropor wird so dick, wie es an der höchsten Stelle passt. Den Rest füllt der Ausgleich, der Estrich bleibt überall gleich dick.</p></details>
-    <div class="section">3. Räume</div>
-    ${f.rooms.map(r => `<details class="lvbox lvroom" id="lvr-${esc(r.id)}" data-prm="${esc(r.id)}"><summary><b>${esc(lvName(r))}</b><span data-o="sub"></span></summary>
-      <div data-o="map"></div>
-      <div class="lvpts">${Array.from({ length: lvCnt(r) }, (_, i) => `<div><label>Punkt ${i + 1}<input data-lp="v" data-i="${i}" data-f="${esc(r.id)}|${i}" inputmode="decimal" autocomplete="off" placeholder="mm"></label></div>`).join('')}</div>
-      ${lvCnt(r) < 8 ? '<button type="button" class="linkbtn noprint" data-lpact="more">+ Messpunkt</button>' : ''}
-      <p class="lvwarn lvcm" hidden></p>
-      <label>Bodenbelag<select data-lp="cov">${d.covs.map(([k, n]) => `<option value="${esc(k)}">${esc(n)}</option>`).join('')}</select></label>
-      <div class="lvres" data-o="res"></div></details>`).join('')}
-    <div class="pvbox best" id="lpSum"></div>`;
-    for (const id of open) { const x = document.getElementById(id); if (x) x.open = true; }
-    if (a) { const x = root.querySelector(`[data-f="${CSS.escape(a.f)}"]`); if (x) { x.value = a.v; x.focus(); } }
-  }
-  const put = (e, h) => { if (e && e.innerHTML !== h && e._h !== h) { e._h = h; e.innerHTML = h; } }, val = (e, k, v) => { if (!e) return; if (lvDirty.has(k)) { if (lvDirty.get(k) !== v) return; lvDirty.delete(k); } if (e !== document.activeElement) e.value = v == null ? '' : typeof v === 'number' ? String(v) : v; };
-  const live = lvP.st === 'ok', o = d.opt, cov = d.covs.find(c => c[0] === (f.rooms.find(r => r.lay) || f.rooms[0]).cov), up = f.fix ? Math.round(f.fix.up * 1000) : null;
-  $('#lpHead').textContent = `Aus dem Grundriss „${d.name}“. Was du hier einträgst, steht auch im Plan und umgekehrt.${live ? '' : lvP.st === 'late' ? ' Der Grundriss antwortet gerade nicht, das ist der letzte Stand.' : ' Wird aufgefrischt …'}`;
-  put(root.querySelector('[data-o=svg]'), lvSvg({ ff: 1000, belag: null, bn: cov ? cov[1].replace(/ \(.*/, '') : 'Belag', estrich: d.scr, roll: +o.tack, an: 'Ausgleich', rn: { bohle: 'Betonbohlen', fest: 'Rohboden', holz: 'Holzdecke' }[o.base] }));
-  val(root.querySelector('[data-lp=fn]'), f.id + '|fn', f.fix ? f.fix.n : ''); val(root.querySelector('[data-lp=fu]'), f.id + '|fu', up); root.querySelector('[data-o=fix]').textContent = lvFixText({ fixh: up, ff: 1000 });
-  root.querySelectorAll('[data-lp=opt]').forEach(e => { e.value = String(o[e.dataset.k]); });
-  for (const r of f.rooms) {
-    const b = document.getElementById('lvr-' + r.id); if (!b) continue; const q = s => b.querySelector(s);
-    q('[data-o=sub]').textContent = r.lo == null ? `${lvM2(r)}, noch messen` : `${lvM2(r)}, ${r.lo === r.hi ? nf(r.lo) : nf(r.lo) + ' bis ' + nf(r.hi)} mm`;
-    put(q('[data-o=map]'), lvMap(r)); put(q('[data-o=res]'), lvRes(r)); q('[data-lp=cov]').value = r.cov;
-    b.querySelectorAll('[data-lp=v]').forEach(e => val(e, r.id + '|' + e.dataset.i, r.v[+e.dataset.i] || null));
-  }
-  put($('#lpSum'), lvTotal(d, f)); root.querySelectorAll('input,select,.btn').forEach(e => { e.disabled = !live && !e.matches('[data-lp=floor]'); });
-}
-function lvPush(m){ if (lvP.st === 'ok') lvPost({ type: 'bau-level-set', fid: lvFloor(lvP.d).id, ...m }); }
-function lvFlush(){ if (lvWait) clearTimeout(lvWait.t); const m = lvWait && lvWait.m; lvWait = null; if (m) lvPush(m); }
-function lvLater(k, m){ if (lvWait && lvWait.k !== k) lvFlush(); if (lvWait) clearTimeout(lvWait.t); lvWait = { k, m, t: setTimeout(lvFlush, 700) }; }
-function lvBad(b, typing){ const L = [...b.querySelectorAll('[data-lp=v]')].filter(e => Number.isNaN(lvParse(e.value))), w = b.querySelector('.lvcm'); if (typing && L.length && w.hidden) return; w.hidden = !L.length; w.textContent = L.length ? `Bitte prüfen: ${L.map(e => e.value).join(', ')}. Erwartet wird das Maß vom Meterriss bis zum Rohboden, zum Beispiel 1170.` : ''; }
-$('#viewLevel').addEventListener('input', e => {
-  const t = e.target, k = t.dataset.lp; if (!k || t.tagName === 'SELECT' || !lvP.d) return; const f = lvFloor(lvP.d);
-  if (k === 'v') { const b = t.closest('[data-prm]'), v = lvParse(t.value), key = b.dataset.prm + '|' + t.dataset.i; lvDirty.set(key, v); lvBad(b, true); if (Number.isNaN(v)) { if (lvWait && lvWait.k === key) { clearTimeout(lvWait.t); lvWait = null; } return; } lvLater(key, { op: 'mp', rid: b.dataset.prm, i: +t.dataset.i, v }); return; }
-  const n = $('#viewLevel [data-lp=fn]').value, u = lvParse($('#viewLevel [data-lp=fu]').value); lvDirty.set(f.id + '|' + k, k === 'fn' ? t.value.trim() : u); if (Number.isNaN(u)) return;
-  lvLater('fix', { op: 'fix', n, up: (u || 1000) / 1000 });
-});
-$('#viewLevel').addEventListener('change', e => {
-  const t = e.target, k = t.dataset.lp; if (!k || !lvP.d) return;
-  if (k === 'floor') { lvFlush(); lsSet(LS_LVF, t.value); lvRender(); } else if (k === 'opt') lvPush({ op: 'opt', k: t.dataset.k, v: t.value }); else if (k === 'cov') lvPush({ op: 'cov', rid: t.closest('[data-prm]').dataset.prm, k: t.value });
-  else { lvFlush(); if (k === 'v') { const v = lvParse(t.value); if (v > 0) t.value = v; lvBad(t.closest('[data-prm]')); } }
-});
-$('#viewLevel').addEventListener('keydown', e => { if (e.key !== 'Enter' || e.target.dataset.lp !== 'v') return; const L = [...e.target.closest('[data-prm]').querySelectorAll('[data-lp=v]')], n = L[L.indexOf(e.target) + 1]; e.preventDefault(); if (n) { n.focus(); n.select(); } else e.target.blur(); });
-$('#viewLevel').addEventListener('toggle', e => { if (e.target.open && e.target.classList.contains('lvroom')) document.querySelectorAll('#viewLevel .lvroom[open]').forEach(x => { if (x !== e.target) x.open = false; }); }, true);   // immer nur ein Raum offen
-$('#viewLevel').addEventListener('click', async e => {
-  const pt = e.target.closest('[data-lpt]'); if (pt) { const x = pt.closest('[data-prm]').querySelector(`[data-lp=v][data-i="${pt.dataset.lpt}"]`); if (x && !x.disabled) { x.focus(); x.select(); } return; }
-  const b = e.target.closest('[data-lpact]'); if (!b || !lvP.d) return; const d = lvP.d, f = lvFloor(d), act = b.dataset.lpact; lvFlush();
-  if (act === 'plan') showTab('plan'); else if (act === 'shop') { ui.mtab = 'all'; showTab('shop'); }
-  else if (act === 'more') { const r = f.rooms.find(q => q.id === b.closest('[data-prm]').dataset.prm), n = lvCnt(r) + 1; lvMore[r.id] = n; lvRender(); const x = document.querySelector(`#viewLevel [data-f="${CSS.escape(r.id)}|${n - 1}"]`); if (x) x.focus(); }
-  else if (act === 'apply') { const L = f.rooms.filter(r => r.lay && r.st !== 'same'), alt = L.filter(r => r.st === 'other'); if (alt.length && !await ask(`In diesen Räumen steht im Grundriss schon ein Aufbau: ${alt.map(lvName).join(', ')}. Ersetzen?`, false, 'Ersetzen')) return; lvPush({ op: 'apply', rids: L.map(r => r.id) }); }
-  else if (act === 'hide') { if (!await ask('Diese alten Werte nicht mehr anzeigen? Im Grundriss ändert sich nichts.', false, 'Ausblenden')) return; const L = lvGet(), P = new Set(lvPending(d).map(r => r.id)); for (const r of L.rooms) if (P.has(r.id)) r.plan = 'weg'; lvSave(L); lvRender(); }
-  else if (act === 'take') {
-    const L = lvGet(), S = [...document.querySelectorAll('#viewLevel [data-take]')].filter(s => s.value).map(s => ({ r: L.rooms.find(r => r.id === s.dataset.take), rid: s.value })).filter(x => x.r);
-    if (!S.length) { ask('Wähl zuerst bei mindestens einem Raum aus, wo er im Plan liegt.', true); return; } if (new Set(S.map(x => x.rid)).size < S.length) { ask('Zwei Zeilen zeigen auf denselben Raum im Plan. Bitte prüfen.', true); return; }
-    lvPush({ op: 'take', items: S.map(x => ({ rid: x.rid, name: x.r.n, v: lvVals(x.r, L.ff) })), fix: L.fix || L.fixh ? { n: L.fix, up: ((L.fixh || 1000) - (L.ff - 1000)) / 1000 } : null });
-    for (const x of S) x.r.plan = x.rid; lvSave(L); lvRender();
-  }
-});
+function lvTaken(map){ const L = lvGet(); let n = 0; for (const r of L.rooms) if (typeof map[r.id] === 'string') { r.plan = map[r.id].slice(0, 40); n++; } if (n) lvSave(L); }
+for (const k of ['bauablaufplan.level', 'bauablaufplan.level-stock']) try { localStorage.removeItem(k); } catch {}
 
 /* ============================== Was ist neu ==============================
    Nach einem Update öffnet sich das Fenster von selbst mit dem neuesten Eintrag (ältere auf Knopfdruck) und bleibt, bis „Gelesen“ getippt wird.

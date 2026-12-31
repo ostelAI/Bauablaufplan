@@ -62,19 +62,18 @@ Aufgaben werden nach **Gewerken** sortiert, abgehakt, und der Fortschritt wird a
   Shops, die automatische Abrufe ablehnen (Blitz, OBI, daemmung.shop, baustoffshop.de, Hornbach bei vielen Aufrufen), nicht umgehen.
   Der Vergleich zeigt nur Trockenbau, Fußboden und Fußbodenheizung (`pvIn`), der Rest kommt über den Knopf unten (`LS_PVALL`).
 - Zuordnung Aufgabe ↔ Raum über den Namen (`room` der Aufgabe = Raumname im Plan, trim + klein).
-- Checkliste „Was fehlt noch?“ (seit 1.0.57) gehört dem Grundriss (dort `chkItems`). Er meldet `grundriss-check { done, all }`, die Karte `#planCheck` zeigt den letzten Stand (`bauablaufplan.grundriss-check`) und öffnet sie mit `bau-check`.
+- Checkliste „Was fehlt noch?“ gehört dem Grundriss (dort `chkItems`). Er meldet `grundriss-check { done, all, floors: [{ id, name, items: [{ k, t, ok, sub }] }] }` oder `{ none }`, die Karte `#planCheck` zeigt die offenen Punkte je Stockwerk (`pcRender`, letzter Stand `bauablaufplan.grundriss-check`). Antippen öffnet sie mit `bau-check { fid, k }` genau dort. Texte aus dem Plan immer durch `esc`.
+- Der Plan lädt 1,2 s nach dem Start im Hintergrund (`planLoad`), immer mit derselben Adresse, sonst legt der Service Worker jedes Mal eine neue Kopie ab.
 - Die Zeichnung speichert der Grundrissplaner selbst (IndexedDB) und gleicht sie seit 1.0.9 / Grundrissplaner 1.2.4
   selbst über Supabase ab: Tabellen `bau_grundriss` (eine Zeile je Projekt, JSON) und `bau_grundriss_bilder`
   (Planvorlagen/Fotos als data:-URL), Nachtrag 1.0.9 in `schema.sql`. Gleiche Sitzung und gleicher Haushalt wie hier.
   Code dort im Abschnitt „Abgleich über Supabase“ (`Sync`).
 
-## Boden (Reiter 📏, seit 1.0.54, seit 1.0.56 mit dem Grundriss verbunden)
+## Boden (seit 1.0.58 im Grundriss)
 
-- Messpunkte, Fixpunkt, Belag und Aufbau gehören dem **Grundriss** (dort `r.mp`, `f.mr`, `r.mpCov`, `settings.mrPlan`), auch gerechnet wird nur dort. Der Reiter schickt beim Öffnen
-  `bau-level { on: true }`, zeigt `grundriss-level` an (`lvPlan`) und schickt Eingaben als `bau-level-set { op: mp | fix | opt | cov | apply | take, … }`. Letzter Stand: `bauablaufplan.level`.
-- Texte aus dem Plan immer durch `esc`. `lvDirty` hält Getipptes fest, bis der Plan es bestätigt, `lvLater` sammelt Tastendrücke 700 ms.
+- Den Reiter „Boden“ gibt es hier nicht mehr, er ist die Seite „Boden“ im Grundriss (dort `renderLevel`). Christian will ihn nicht unten in der Reiterleiste.
 - Der alte eigene Eintrag in `state.notes` (`liste: 'einkauf'`, nie `done`, letzte Zeile `#lvl|{json}`) bleibt: `lvRec(n)` erkennt ihn, `auxRec` schließt ihn überall aus, ohne Eintrag gilt `LV0`.
-  Er gilt nur noch ohne Plan (`lvLocal`, `lvCalc`). Steht etwas davon noch nicht im Plan, bietet `lvPending` die Übernahme an. `rooms[].plan` = Raum im Plan oder `'weg'` = ausgeblendet.
+  `lvSend` schickt die Werte als `bau-altwerte`, der Grundriss bietet sie an und meldet `grundriss-altwerte { map }`, `lvTaken` merkt es in `rooms[].plan` (Raum im Plan oder `'weg'`).
 
 ## Datenmodell
 

@@ -286,6 +286,9 @@ Aufgaben hinzufügen, abhaken, nach Gewerken sortieren, den Fortschritt sehen un
   Selbstmischen, Richtpreise dazu (nicht nachgeprüft). Kein Nachtrag in Supabase nötig.
 - 30.12.2026: **1.0.57 – Karte „Was fehlt noch im Grundriss?“ (Grundrissplaner 1.2.52).** Wunsch: ein einfacher Überblick, wo noch Rohbauhöhen, Deckenstärken, Aufbauhöhen, abgehängte Decken usw. fehlen,
   der sich selbst abhakt. Die Checkliste steht im Grundriss, die Karte auf der Startseite zeigt den letzten Stand und öffnet sie. Kein Nachtrag in Supabase nötig.
+- 31.12.2026: **1.0.58 – „Boden“ im Grundriss, Checkliste auf der Startseite (Grundrissplaner 1.2.53).** Der Nutzer wollte „Boden“ nicht unten in der Reiterleiste, sondern im Grundriss links in der Leiste, das
+  Laden dauerte zu lange, und die Karte „Was fehlt noch im Grundriss?“ war leicht zu übersehen und führte nur zum Plan. Jetzt stehen die offenen Punkte direkt auf der Karte, Antippen springt zur Stelle.
+  Fehler dahinter: Der Sprung ging verloren, wenn der Plan noch nicht geladen war. Kein Nachtrag in Supabase nötig.
 
 ## Offen / Ideen
 
